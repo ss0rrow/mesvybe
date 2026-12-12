@@ -161,8 +161,15 @@ input:focus{border-color:#a879ff}
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script
+  src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
+  onload="document.getElementById('debugStatus').textContent='Supabase загружен'"
+  onerror="document.getElementById('debugStatus').textContent='ОШИБКА: Supabase не загрузился'">
+</script>
 <script>
+  <div id="debugStatus" style="color:white;padding:10px">
+  Проверяем подключение Supabase...
+</div>
 
 // ВСТАВЬ СВОИ ПРЕЖНИЕ ДАННЫЕ:
 const SUPABASE_URL = "https://rxycxafvjevgwcnrucpr.supabase.co";
