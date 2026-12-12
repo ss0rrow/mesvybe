@@ -180,18 +180,7 @@ supabase.auth.onAuthStateChange((event, session) => {
 });
   
 
-    if(error) throw error;
-
-    user = data.user;
-    isPasswordRecovery = true;
-    $("recoveryCodePanel").style.display = "none";
-    $("resetPanel").style.display = "flex";
-    $("auth").style.display = "none";
-
-  }catch(err){
-    $("recoveryCodeMsg").textContent = err.message;
-  }
-};
+   
 
 
 $("saveNewPassword").onclick = async () => {
