@@ -1,0 +1,395 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101114">
+<title>VYBE — Авторизация</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  min-height: 100vh;
+  background: #101114;
+  color: white;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  height: 75px;
+  padding: 0 7%;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #292a30;
+}
+
+.logo {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.logo span {
+  color: #a78bfa;
+}
+
+main {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 18px;
+}
+
+.container {
+  width: 100%;
+  max-width: 420px;
+  background: #191a20;
+  border: 1px solid #303139;
+  border-radius: 22px;
+  padding: 35px;
+  animation: appear .5s ease;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.icon {
+  width: 55px;
+  height: 55px;
+  background: #292a30;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 25px;
+  font-size: 27px;
+}
+
+h1 {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+
+.subtitle {
+  color: #92939e;
+  font-size: 14px;
+  margin-top: 10px;
+  line-height: 1.6;
+}
+
+.tabs {
+  display: flex;
+  background: #101114;
+  padding: 5px;
+  border-radius: 11px;
+  margin: 28px 0;
+}
+
+.tab {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #92939e;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tab.active {
+  background: #292a30;
+  color: white;
+}
+
+.field {
+  margin-bottom: 19px;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 9px;
+  color: #d4d4d8;
+}
+
+input {
+  width: 100%;
+  height: 49px;
+  border: 1px solid #34353d;
+  background: #101114;
+  border-radius: 10px;
+  padding: 0 14px;
+  color: white;
+  font-size: 14px;
+  outline: none;
+}
+
+input:focus {
+  border-color: #a78bfa;
+}
+
+input::placeholder {
+  color: #666873;
+}
+
+.password-wrap {
+  position: relative;
+}
+
+.password-wrap input {
+  padding-right: 65px;
+}
+
+.show {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: #a78bfa;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.hint {
+  font-size: 11px;
+  color: #777985;
+  margin-top: 8px;
+}
+
+.submit {
+  width: 100%;
+  height: 50px;
+  border: none;
+  border-radius: 11px;
+  background: #ffffff;
+  color: #101114;
+  font-weight: 750;
+  font-size: 14px;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: .2s;
+}
+
+.submit:hover {
+  background: #dcd7e8;
+}
+
+.submit:active {
+  transform: scale(.98);
+}
+
+.message {
+  display: none;
+  background: #292a30;
+  border: 1px solid #41424b;
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 16px;
+  color: #c4b5fd;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #777985;
+  font-size: 12px;
+}
+
+@media(max-width: 450px) {
+  .container {
+    padding: 27px 22px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">VYBE<span>.</span></div>
+</header>
+
+<main>
+  <div class="container">
+
+    <div class="icon">💬</div>
+
+    <h1 id="title">С возвращением</h1>
+    <p class="subtitle" id="subtitle">
+      Войди в свой аккаунт VYBE и продолжай общение.
+    </p>
+
+    <div class="tabs">
+      <button class="tab active" id="loginTab"
+        onclick="switchMode('login')">
+        Вход
+      </button>
+
+      <button class="tab" id="registerTab"
+        onclick="switchMode('register')">
+        Регистрация
+      </button>
+    </div>
+
+    <form id="authForm">
+
+      <div class="field">
+        <label>Никнейм</label>
+        <input
+          id="username"
+          type="text"
+          placeholder="Твой никнейм"
+          minlength="3"
+          maxlength="20"
+          autocomplete="username"
+          required>
+        <p class="hint">Только английские буквы и цифры.</p>
+      </div>
+
+      <div class="field">
+        <label>Пароль</label>
+        <div class="password-wrap">
+          <input
+            id="password"
+            type="password"
+            placeholder="Твой пароль"
+            minlength="8"
+            autocomplete="current-password"
+            required>
+          <button type="button" class="show"
+            onclick="togglePassword()">
+            Показать
+          </button>
+        </div>
+      </div>
+
+      <div class="field" id="confirmField" hidden>
+        <label>Повтори пароль</label>
+        <input
+          id="confirmPassword"
+          type="password"
+          placeholder="Повтори пароль">
+      </div>
+
+      <button class="submit" id="submitButton" type="submit">
+        Войти в VYBE
+      </button>
+
+      <div class="message" id="message"></div>
+
+    </form>
+  </div>
+</main>
+
+<footer>
+  © 2026 VYBE Messenger · MesVybe
+</footer>
+
+<script>
+let mode = "login";
+
+const form = document.getElementById("authForm");
+const username = document.getElementById("username");
+const password = document.getElementById("password");
+const confirmPassword = document.getElementById("confirmPassword");
+const confirmField = document.getElementById("confirmField");
+const message = document.getElementById("message");
+
+function switchMode(newMode) {
+  mode = newMode;
+
+  document.getElementById("loginTab")
+    .classList.toggle("active", mode === "login");
+
+  document.getElementById("registerTab")
+    .classList.toggle("active", mode === "register");
+
+  document.getElementById("title").textContent =
+    mode === "login" ? "С возвращением" : "Создай аккаунт";
+
+  document.getElementById("subtitle").textContent =
+    mode === "login"
+    ? "Войди в свой аккаунт VYBE и продолжай общение."
+    : "Присоединяйся к VYBE и общайся с друзьями.";
+
+  document.getElementById("submitButton").textContent =
+    mode === "login" ? "Войти в VYBE" : "Создать аккаунт";
+
+  confirmField.hidden = mode !== "register";
+  confirmPassword.required = mode === "register";
+
+  password.autocomplete =
+    mode === "login" ? "current-password" : "new-password";
+
+  confirmPassword.value = "";
+  message.style.display = "none";
+}
+
+function togglePassword() {
+  const hidden = password.type === "password";
+
+  password.type = hidden ? "text" : "password";
+
+  document.querySelector(".show").textContent =
+    hidden ? "Скрыть" : "Показать";
+}
+
+form.addEventListener("submit", function(event) {
+  event.preventDefault();
+
+  message.style.display = "none";
+
+  const nick = username.value.trim();
+  const pass = password.value;
+
+  if (!/^[a-zA-Z0-9]{3,20}$/.test(nick)) {
+    showMessage("Никнейм должен содержать 3–20 английских букв или цифр.");
+    return;
+  }
+
+  if (pass.length < 8) {
+    showMessage("Пароль должен содержать минимум 8 символов.");
+    return;
+  }
+
+  if (mode === "register") {
+    if (pass !== confirmPassword.value) {
+      showMessage("Пароли не совпадают.");
+      return;
+    }
+
+    showMessage("Интерфейс готов! Настоящую регистрацию подключим через сервер.");
+    return;
+  }
+
+  showMessage("Интерфейс готов! Подключение входа через сервер будет следующим этапом.");
+});
+
+function showMessage(text) {
+  message.textContent = text;
+  message.style.display = "block";
+}
+</script>
+
+</body>
+</html>
