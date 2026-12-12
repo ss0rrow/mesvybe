@@ -163,8 +163,13 @@ $("authForm").onsubmit=async e=>{
       if(!/^[A-Za-z0-9_]{3,20}$/.test(username))
         throw new Error("Ник: 3–20 английских букв, цифр или _.");
       const {data,error}=await supabase.auth.signUp({
-        email,password,options:{data:{username}}
-      });
+  email,
+  password,
+  options:{
+    data:{username},
+    emailRedirectTo:"https://ss0rrow.github.io/mesvybe/app.html"
+  }
+});
       if(error) throw error;
       if(data.session) await startApp(data.user);
       else note("authMsg","Регистрация создана! Подтверди Email, затем войди.");
