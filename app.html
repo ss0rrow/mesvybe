@@ -73,6 +73,26 @@ input:focus{border-color:#a879ff}
 <button type="button" class="smallbtn" id="forgotPassword">
   Забыли пароль?
 </button>
+
+<div id="recoveryCodePanel" style="display:none;margin-top:15px">
+  <input
+    id="recoveryCode"
+    type="text"
+    inputmode="numeric"
+    maxlength="6"
+    placeholder="Код из письма"
+  >
+
+  <button
+    type="button"
+    class="primary"
+    id="verifyRecoveryCode"
+  >
+    Подтвердить код
+  </button>
+
+  <div class="msg" id="recoveryCodeMsg"></div>
+</div>
   </form>
   <div class="msg" id="authMsg"></div>
 </div>
