@@ -1,0 +1,496 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101114">
+<title>MesVybe — VYBE Messenger</title>
+<meta name="description" content="VYBE — мессенджер для общения без границ.">
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #101114;
+  color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+header {
+  height: 76px;
+  padding: 0 7%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #25262b;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -1px;
+}
+
+.logo-icon {
+  width: 35px;
+  height: 35px;
+  border-radius: 11px;
+  background: #292a30;
+  display: grid;
+  place-items: center;
+}
+
+.logo-icon svg {
+  width: 23px;
+  height: 23px;
+}
+
+nav {
+  display: flex;
+  gap: 30px;
+}
+
+nav a {
+  color: #a1a1aa;
+  text-decoration: none;
+  font-size: 14px;
+  transition: .2s;
+}
+
+nav a:hover {
+  color: white;
+}
+
+.hero {
+  min-height: 650px;
+  padding: 100px 20px 70px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+}
+
+.tag {
+  border: 1px solid #34353d;
+  background: #1c1d22;
+  color: #c4b5fd;
+  border-radius: 30px;
+  padding: 9px 16px;
+  font-size: 12px;
+  margin-bottom: 30px;
+}
+
+h1 {
+  font-size: clamp(45px, 8vw, 82px);
+  letter-spacing: -4px;
+  line-height: 1.08;
+  max-width: 850px;
+}
+
+h1 span {
+  color: #a78bfa;
+}
+
+.hero p {
+  color: #999ba6;
+  font-size: 17px;
+  line-height: 1.7;
+  max-width: 520px;
+  margin-top: 25px;
+}
+
+.buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 35px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.btn {
+  padding: 15px 25px;
+  border-radius: 12px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 650;
+  transition: .2s;
+}
+
+.primary {
+  background: #ffffff;
+  color: #101114;
+}
+
+.primary:hover {
+  background: #dcd7e8;
+  transform: translateY(-2px);
+}
+
+.secondary {
+  border: 1px solid #34353d;
+  color: white;
+}
+
+.secondary:hover {
+  background: #22232a;
+}
+
+.preview {
+  margin-top: 75px;
+  width: min(440px, 90vw);
+  background: #191a20;
+  border: 1px solid #33343b;
+  border-radius: 22px;
+  padding: 22px;
+  text-align: left;
+  box-shadow: 0 25px 90px #00000055;
+}
+
+.preview-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #303139;
+}
+
+.preview-head strong {
+  font-size: 18px;
+}
+
+.online {
+  color: #a78bfa;
+  font-size: 12px;
+}
+
+.chat {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 17px 0;
+  border-bottom: 1px solid #292a30;
+}
+
+.avatar {
+  width: 43px;
+  height: 43px;
+  background: #30313b;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: bold;
+}
+
+.chat-info {
+  flex: 1;
+}
+
+.chat-info strong {
+  font-size: 14px;
+}
+
+.chat-info p {
+  color: #92939e;
+  font-size: 12px;
+  margin-top: 5px;
+}
+
+.chat time {
+  color: #777985;
+  font-size: 11px;
+}
+
+section {
+  padding: 90px 7%;
+}
+
+.section-title {
+  text-align: center;
+  font-size: 38px;
+  letter-spacing: -1.5px;
+}
+
+.section-description {
+  text-align: center;
+  color: #92939e;
+  margin-top: 15px;
+  line-height: 1.6;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  max-width: 1100px;
+  margin: 50px auto 0;
+}
+
+.feature {
+  background: #191a20;
+  border: 1px solid #303139;
+  border-radius: 17px;
+  padding: 28px;
+  transition: .25s;
+}
+
+.feature:hover {
+  transform: translateY(-5px);
+  border-color: #77718d;
+}
+
+.feature-icon {
+  font-size: 28px;
+  margin-bottom: 20px;
+}
+
+.feature h3 {
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+
+.feature p {
+  color: #999ba6;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.about {
+  background: #17181d;
+  text-align: center;
+}
+
+.about p {
+  max-width: 650px;
+  margin: 25px auto 0;
+  color: #a1a1aa;
+  line-height: 1.8;
+}
+
+footer {
+  padding: 35px 7%;
+  border-top: 1px solid #292a30;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  color: #85858f;
+  font-size: 13px;
+}
+
+footer a {
+  color: #a1a1aa;
+  text-decoration: none;
+}
+
+@media (max-width: 700px) {
+  header {
+    padding: 0 5%;
+  }
+
+  nav {
+    gap: 13px;
+  }
+
+  nav a {
+    font-size: 12px;
+  }
+
+  .hero {
+    padding-top: 80px;
+    min-height: auto;
+  }
+
+  h1 {
+    letter-spacing: -2px;
+  }
+
+  .hero p {
+    font-size: 15px;
+  }
+
+  .features {
+    grid-template-columns: 1fr;
+  }
+
+  section {
+    padding: 70px 6%;
+  }
+
+  .section-title {
+    font-size: 30px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24" fill="none"
+        stroke="white" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 5.5A3.5 3.5 0 0 1 7.5 2h10A3.5 3.5 0 0 1 21 5.5v7a3.5 3.5 0 0 1-3.5 3.5H13l-4 4v-4h-1.5A3.5 3.5 0 0 1 4 12.5z"/>
+        <path d="M3 9v8a3 3 0 0 0 3 3h7"/>
+      </svg>
+    </div>
+    MesVybe
+  </div>
+
+  <nav>
+    <a href="#features">Возможности</a>
+    <a href="#about">О проекте</a>
+  </nav>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="tag">НОВОЕ ПОКОЛЕНИЕ ОБЩЕНИЯ</div>
+
+    <h1>
+      Общение<br>
+      без <span>границ.</span>
+    </h1>
+
+    <p>
+      VYBE — мессенджер, который всегда рядом.
+      Общайся с друзьями, создавай группы
+      и оставайся на связи даже во время игры.
+    </p>
+
+    <div class="buttons">
+      <a href="#features" class="btn primary">
+        Открыть возможности
+      </a>
+
+      <a href="#about" class="btn secondary">
+        Узнать о VYBE
+      </a>
+    </div>
+
+    <div class="preview">
+      <div class="preview-head">
+        <strong>VYBE Messenger</strong>
+        <span class="online">● Online</span>
+      </div>
+
+      <div class="chat">
+        <div class="avatar">A</div>
+        <div class="chat-info">
+          <strong>Alex</strong>
+          <p>Привет! Как дела?</p>
+        </div>
+        <time>12:42</time>
+      </div>
+
+      <div class="chat">
+        <div class="avatar">G</div>
+        <div class="chat-info">
+          <strong>Gaming Group</strong>
+          <p>Кто сегодня играет?</p>
+        </div>
+        <time>12:38</time>
+      </div>
+
+      <div class="chat">
+        <div class="avatar">M</div>
+        <div class="chat-info">
+          <strong>Max</strong>
+          <p>Увидимся вечером</p>
+        </div>
+        <time>12:20</time>
+      </div>
+    </div>
+  </div>
+
+  <section id="features">
+    <h2 class="section-title">Всё для общения</h2>
+    <p class="section-description">
+      Нужные функции. Ничего лишнего.
+    </p>
+
+    <div class="features">
+      <div class="feature">
+        <div class="feature-icon">💬</div>
+        <h3>Личные чаты</h3>
+        <p>
+          Общайся с друзьями в удобных
+          личных переписках.
+        </p>
+      </div>
+
+      <div class="feature">
+        <div class="feature-icon">👥</div>
+        <h3>Группы и каналы</h3>
+        <p>
+          Создавай сообщества,
+          приглашай друзей и делись новостями.
+        </p>
+      </div>
+
+      <div class="feature">
+        <div class="feature-icon">⚡</div>
+        <h3>Floating Chat</h3>
+        <p>
+          Открывай плавающий чат
+          поверх других Android-приложений.
+        </p>
+      </div>
+
+      <div class="feature">
+        <div class="feature-icon">🎙️</div>
+        <h3>Голосовые сообщения</h3>
+        <p>
+          Отправляй голосовые сообщения
+          своим друзьям.
+        </p>
+      </div>
+
+      <div class="feature">
+        <div class="feature-icon">🔔</div>
+        <h3>Уведомления</h3>
+        <p>
+          Не пропускай важные сообщения
+          и события.
+        </p>
+      </div>
+
+      <div class="feature">
+        <div class="feature-icon">🎨</div>
+        <h3>Персонализация</h3>
+        <p>
+          Настраивай оформление
+          и свой профиль.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="about" id="about">
+    <h2 class="section-title">Знакомься с VYBE.</h2>
+    <p>
+      Мы создаём мессенджер, в котором
+      общение становится проще.
+      VYBE объединяет друзей, группы
+      и удобные инструменты общения
+      в одном приложении.
+    </p>
+  </section>
+</main>
+
+<footer>
+  <span>© 2026 MesVybe. VYBE Messenger.</span>
+  <a href="#about">О проекте</a>
+</footer>
+
+</body>
+</html>
