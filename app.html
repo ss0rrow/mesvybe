@@ -282,6 +282,7 @@ async function getProfile(id){
   }
 };
 $("authForm").onsubmit=async e=>{
+  alert("Форма входа работает!");
   e.preventDefault();
   $("authButton").disabled=true;
   note("authMsg","Подключаемся...");
