@@ -165,12 +165,12 @@ const $ = id => document.getElementById(id);
 let mode = "register";
 let user = null;
 let currentChat = null;
-  let isPasswordRecovery = false;
+let isPasswordRecovery = false;
 
 supabase.auth.onAuthStateChange((event, session) => {
-  if(event === "PASSWORD_RECOVERY"){
+  if(event === "PASSWORD_RECOVERY" && session){
     isPasswordRecovery = true;
-user = session.user;
+    user = session.user;
     $("resetPanel").style.display = "flex";
     $("app").style.display = "none";
     $("auth").style.display = "none";
