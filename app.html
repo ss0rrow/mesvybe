@@ -127,6 +127,30 @@ let mode = "register";
 let user = null;
 let currentChat = null;
 let currentFriend = null;
+let messagesSubscription = null;
+
+function subscribeToMessages(chatId){
+  if(messagesSubscription){
+    supabase.removeChannel(messagesSubscription);
+    messagesSubscription = null;
+  }
+
+  messagesSubscription = supabase
+    .channel("chat-" + chatId)
+    .on(
+      "postgres_changes",
+      {
+        event: "INSERT",
+        schema: "public",
+        table: "messages",
+        filter: "conversation_id=eq." + chatId
+      },
+      async () => {
+        await loadMessages();
+      }
+    )
+    .subscribe();
+}
 
 function note(id,text){$(id).textContent=text}
 function escapeText(s){
