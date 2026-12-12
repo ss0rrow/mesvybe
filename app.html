@@ -167,7 +167,7 @@ alert("Обычный JavaScript работает!");
 const SUPABASE_URL = "https://rxycxafvjevgwcnrucpr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_LUevzayF5fDnvXzFT66n5w_TkcLEU2U";
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = id => document.getElementById(id);
 let mode = "register";
