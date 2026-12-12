@@ -4,15 +4,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#09090d">
 <title>VYBE — Messenger</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;touch-action:manipulation;-webkit-text-size-adjust:100%}
-body{background:#09090d;color:#fff;font-family:Arial,sans-serif}
-button,input{font:inherit}
+html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{background:#09090d;color:#fff}
+button,input,select{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}
 .hidden{display:none!important}
+#boot{position:fixed;inset:0;background:#09090d;display:flex;align-items:center;justify-content:center;z-index:10000;color:#b58aff;font-weight:bold;font-size:25px;letter-spacing:3px}
 .auth{max-width:410px;margin:9vh auto;padding:28px;background:#111116;border:1px solid #292631;border-radius:22px}
 .logo{text-align:center;font-size:30px;font-weight:800;letter-spacing:3px;color:#b58aff;margin-bottom:8px}
 .sub{text-align:center;color:#888;margin-bottom:25px;font-size:13px}
@@ -20,9 +22,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .tab{flex:1;padding:12px;border:0;border-radius:10px;background:#211e29;color:#aaa}
 .tab.active{background:#7544bd;color:white}
 label{display:block;color:#bbb;font-size:13px;margin:14px 0 7px}
-input{width:100%;padding:13px;background:#1a1920;border:1px solid #34303d;border-radius:10px;color:white;outline:none}
-input:focus{border-color:#a879ff}
-.primary{width:100%;padding:13px;border:0;border-radius:10px;background:#8955d8;color:white;font-weight:bold;margin-top:12px}
+input,select{width:100%;padding:13px;background:#1a1920;border:1px solid #34303d;border-radius:10px;color:white;outline:none}
+input:focus,select:focus{border-color:#a879ff}
+.primary{padding:12px 15px;border:0;border-radius:10px;background:#8955d8;color:white;font-weight:bold}
+.auth .primary{width:100%;margin-top:12px}
 .msg{color:#c6a5ff;text-align:center;font-size:13px;margin-top:12px;overflow-wrap:anywhere}
 .app{max-width:1200px;margin:auto;min-height:100vh;padding:14px}
 .top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292631;padding:10px 0 16px;gap:10px}
@@ -33,9 +36,8 @@ input:focus{border-color:#a879ff}
 .panel{display:flex;flex-direction:column}
 .panelhead{padding:17px;border-bottom:1px solid #292631}
 .paneltitle{font-size:20px;font-weight:bold;margin-bottom:13px}
-.chatsearch input{padding:11px 13px;background:#1a1920}
 .chatlist{overflow-y:auto;flex:1;padding:7px}
-.chatitem{display:flex;align-items:center;gap:11px;padding:12px;border-radius:11px;cursor:pointer;margin:3px 0;min-width:0}
+.chatitem{display:flex;align-items:center;gap:11px;padding:12px;border-radius:11px;cursor:pointer;margin:3px 0;min-width:0;transition:background .18s}
 .chatitem:hover{background:#1b1922}
 .chatitem.active{background:#302343}
 .avatar{width:42px;height:42px;flex-shrink:0;border-radius:50%;background:#7544bd;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:17px;overflow:hidden}
@@ -46,7 +48,6 @@ input:focus{border-color:#a879ff}
 .emptylist{padding:20px;color:#888;text-align:center;font-size:13px;line-height:1.5}
 .extras{border-top:1px solid #292631;padding:10px 14px;max-height:240px;overflow-y:auto}
 .section{font-size:12px;color:#b58aff;font-weight:bold;margin:13px 0 8px}
-.section:first-child{margin-top:0}
 .item{padding:10px;background:#1a1920;border-radius:10px;margin:6px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .item button{border:0;background:#7544bd;color:white;padding:8px 10px;border-radius:8px;font-size:12px}
 .item .name{overflow-wrap:anywhere;font-size:13px;min-width:0}
@@ -62,43 +63,53 @@ input:focus{border-color:#a879ff}
 .messages{flex:1;padding:15px;overflow-y:auto;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:3px}
 .message-row{display:flex;width:100%;min-width:0;justify-content:flex-start;margin:3px 0}
 .message-row.mine{justify-content:flex-end}
-.bubble{display:block;flex:0 1 auto;width:fit-content;max-width:min(82%,520px);min-width:0;padding:10px 12px;border-radius:13px;background:#24212d;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap;align-self:flex-start}
+.bubble{display:block;flex:0 1 auto;width:fit-content;max-width:min(82%,520px);min-width:0;padding:10px 12px;border-radius:13px;background:#24212d;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap;align-self:flex-start;animation:pop .16s ease-out;user-select:none;-webkit-user-select:none}
 .message-row.mine .bubble{background:#57358b}
-.bubble-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.bubble-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;user-select:text}
 .bubble img.message-photo{display:block;max-width:100%;width:auto;max-height:300px;object-fit:contain;border-radius:9px;margin-bottom:5px}
 .time{display:block;font-size:10px;color:#c5b8d5;margin-top:5px;text-align:right}
 .edited{font-size:9px;color:#c5b8d5;margin-right:4px}
-.message-actions{display:flex;justify-content:flex-end;gap:5px;margin-top:7px;flex-wrap:wrap}
-.message-actions button{border:0;border-radius:6px;padding:5px 7px;background:#342b43;color:#ddd;font-size:10px}
-.message-row.mine .message-actions button{background:#7655a1}
 .send{display:flex;gap:8px;padding:12px;border-top:1px solid #292631;align-items:center}
 .send input{flex:1;min-width:0}
 .send button{border:0;background:#8955d8;color:white;border-radius:10px;padding:12px}
-.send .attach{background:#292431;padding:12px}
+.send .attach{background:#292431}
 .empty{color:#888;text-align:center;margin:auto;padding:25px;line-height:1.6}
 #debugStatus{font-size:11px;color:#777;text-align:center;padding:8px}
-#resetPanel,.modal{display:none;position:fixed;inset:0;z-index:9999;background:#09090deF;align-items:center;justify-content:center;padding:18px}
-.resetBox,.modalbox{background:#15151d;padding:22px;border:1px solid #302b3a;border-radius:18px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto}
-.modalbox h2{margin-top:0}
-.modalbox p{color:#aaa;font-size:13px;line-height:1.5}
+.modal{display:none;position:fixed;inset:0;z-index:9999;background:#09090deF;align-items:center;justify-content:center;padding:16px}
+.modalbox{background:#15151d;padding:22px;border:1px solid #302b3a;border-radius:18px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;animation:pop .18s ease-out}
+.modalbox h2{margin:0 0 12px}
+.modalbox p{color:#aaa;font-size:13px;line-height:1.5;margin:10px 0}
 .modalactions{display:flex;gap:8px;margin-top:15px}
 .modalactions button{flex:1}
-.danger{background:#8c303b!important}
 .member-choice{display:flex;align-items:center;gap:9px;padding:9px;background:#1b1922;border-radius:8px;margin:6px 0}
 .member-choice input{width:auto}
 .member-choice label{margin:0;flex:1}
-.settings-line{margin:12px 0}
+.profile-preview{display:flex;align-items:center;gap:14px;padding:15px;background:#1b1922;border-radius:14px;margin:14px 0}
+.profile-preview .avatar{width:68px;height:68px;font-size:24px}
+.theme-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.theme-card{border:2px solid #393342;border-radius:12px;padding:9px;cursor:pointer;text-align:center}
+.theme-card.selected{border-color:#a879ff}
+.theme-sample{height:70px;border-radius:8px;margin-bottom:7px;padding:9px;display:flex;gap:5px;align-items:flex-end}
+.theme-sample span{height:22px;width:45%;border-radius:8px}
+.theme-dark{background:#09090d}.theme-dark span:first-child{background:#24212d}.theme-dark span:last-child{background:#7544bd}
+.theme-light{background:#f1eff5}.theme-light span:first-child{background:#e8e4ed}.theme-light span:last-child{background:#d8c4f5}
+.preview-label{font-size:12px;color:#aaa}
+.message-menu{display:grid;gap:7px;margin-top:15px}
+.message-menu button{padding:12px;border:0;border-radius:9px;background:#25212e;color:white;text-align:left}
+.message-menu button.danger{background:#73333c}
 body.light{background:#f1eff5;color:#211d28}
-body.light .auth,body.light .panel,body.light .chat,body.light .modalbox,body.light .resetBox{background:#fff;color:#211d28;border-color:#ddd}
-body.light input{background:#f5f3f8;color:#211d28;border-color:#ddd}
-body.light .item,body.light .chatitem:hover,body.light .chatitem.active{background:#eee9f6}
+body.light .auth,body.light .panel,body.light .chat,body.light .modalbox{background:#fff;color:#211d28;border-color:#ddd}
+body.light input,body.light select{background:#f5f3f8;color:#211d28;border-color:#ddd}
+body.light .item,body.light .chatitem:hover,body.light .chatitem.active,body.light .profile-preview{background:#eee9f6}
 body.light .bubble{background:#e8e4ed;color:#211d28}
 body.light .message-row.mine .bubble{background:#d8c4f5;color:#211d28}
 body.light .smallbtn,body.light .headactions button{background:#eee;color:#211d28;border-color:#ddd}
 body.light .chathead,body.light .send,body.light .top{border-color:#ddd}
 body.light .tab{background:#eee;color:#555}
 body.light .tab.active{background:#7544bd;color:white}
-body.light .message-actions button{background:#d8c4f5;color:#211d28}
+body.light .message-menu button{background:#eee;color:#211d28}
+body.light .message-menu button.danger{background:#f2dadd;color:#702b35}
+@keyframes pop{from{opacity:0;transform:translateY(4px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:700px){
  .app{padding:10px}
  .layout{display:block;height:calc(100vh - 85px);min-height:0}
@@ -117,7 +128,9 @@ body.light .message-actions button{background:#d8c4f5;color:#211d28}
 </head>
 <body>
 
-<div class="auth" id="auth">
+<div id="boot">◉ VYBE</div>
+
+<div class="auth hidden" id="auth">
  <div class="logo">◉ VYBE</div>
  <div class="sub">Your chats. Everywhere.</div>
  <div class="tabs">
@@ -144,25 +157,23 @@ body.light .message-actions button{background:#d8c4f5;color:#211d28}
   <div class="brand">◉ VYBE</div>
   <div style="display:flex;align-items:center;gap:7px">
    <span class="muted" id="myName"></span>
+   <button class="smallbtn hidden" id="adminButton" type="button">Админ</button>
    <button class="smallbtn" id="settingsButton" type="button">⚙</button>
    <button class="smallbtn" id="logout" type="button">Выйти</button>
   </div>
  </div>
-
  <div class="layout" id="layout">
   <div class="panel">
    <div class="panelhead">
     <div class="paneltitle">Сообщения</div>
-    <div class="chatsearch"><input id="chatSearch" placeholder="⌕  Поиск чатов..."></div>
-    <button class="primary" id="createGroupButton" type="button">＋ Создать группу</button>
+    <input id="chatSearch" placeholder="⌕  Поиск чатов...">
+    <button class="primary" id="createGroupButton" type="button" style="width:100%;margin-top:10px">＋ Создать группу</button>
    </div>
-   <div class="chatlist" id="conversations">
-    <div class="emptylist">Загрузка чатов...</div>
-   </div>
+   <div class="chatlist" id="conversations"><div class="emptylist">Загрузка чатов...</div></div>
    <div class="extras">
     <div class="section">ПОИСК ПОЛЬЗОВАТЕЛЕЙ</div>
     <input id="searchInput" placeholder="Введи никнейм">
-    <button class="primary" id="searchButton" type="button">Найти</button>
+    <button class="primary" id="searchButton" type="button" style="width:100%;margin-top:7px">Найти</button>
     <div id="searchResults"></div>
     <div class="section">ЗАЯВКИ В ДРУЗЬЯ</div>
     <div id="requests"><div class="muted">Загрузка...</div></div>
@@ -170,7 +181,6 @@ body.light .message-actions button{background:#d8c4f5;color:#211d28}
     <div id="friends"><div class="muted">Пока нет друзей</div></div>
    </div>
   </div>
-
   <div class="chat">
    <div class="chathead">
     <button class="backbtn" id="backToChats" type="button">←</button>
@@ -179,14 +189,9 @@ body.light .message-actions button{background:#d8c4f5;color:#211d28}
      <div class="chatheadname" id="chatTitle">Личные сообщения</div>
      <div class="chatheadstatus" id="chatStatus">Выбери чат</div>
     </div>
-    <div class="headactions">
-     <button id="chatInfoButton" type="button">Участники</button>
-     <button id="blockButton" type="button">Блок</button>
-    </div>
+    <div class="headactions"><button id="chatInfoButton" type="button">Участники</button></div>
    </div>
-   <div class="messages" id="messages">
-    <div class="empty">Выбери друга, чтобы начать переписку 💜</div>
-   </div>
+   <div class="messages" id="messages"><div class="empty">Выбери чат, чтобы начать переписку 💜</div></div>
    <form class="send" id="sendForm">
     <input id="messageInput" placeholder="Напиши сообщение..." autocomplete="off" disabled>
     <input id="photoInput" type="file" accept="image/*" class="hidden">
@@ -198,12 +203,12 @@ body.light .message-actions button{background:#d8c4f5;color:#211d28}
  <div class="msg" id="appMsg"></div>
 </div>
 
-<div id="resetPanel">
- <div class="resetBox">
+<div id="resetPanel" class="modal">
+ <div class="modalbox">
   <h2>Новый пароль</h2>
-  <p style="color:#999">Придумай новый пароль для VYBE</p>
+  <p>Придумай новый пароль для VYBE.</p>
   <input id="newPassword" type="password" placeholder="Новый пароль" minlength="8">
-  <button id="saveNewPassword" class="primary" type="button">Сохранить пароль</button>
+  <button id="saveNewPassword" class="primary" type="button" style="width:100%;margin-top:10px">Сохранить пароль</button>
   <p id="resetMsg" class="msg"></p>
  </div>
 </div>
@@ -217,8 +222,8 @@ body.light .message-actions button{background:#d8c4f5;color:#211d28}
   </div>
  </div>
 </div>
+<div id="debugStatus">VYBE</div>
 
-<div id="debugStatus">Подключаем Supabase...</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 "use strict";
@@ -227,32 +232,27 @@ const SUPABASE_URL="https://rxycxafvjevgwcnrucpr.supabase.co";
 const SUPABASE_KEY="sb_publishable_LUevzayF5fDnvXzFT66n5w_TkcLEU2U";
 const OWNER_ID="3c6e7041-1e1d-4119-b73c-f817ad9b3e40";
 const $=id=>document.getElementById(id);
-const note=(id,text)=>{$(id).textContent=text;};
+const note=(id,t)=>{$(id).textContent=t};
 
-let supabaseClient=null,mode="register",user=null,profile=null;
-let currentChat=null,currentFriend=null,currentType=null;
+let supabaseClient=null,user=null,profile=null,mode="register";
+let currentChat=null,currentFriend=null,currentType=null,currentGroup=null;
 let messagesSubscription=null,pollTimer=null,starting=false;
-let chatProfiles={},friendsCache=[],currentGroup=null;
-let currentBlock=false;
+let friendsCache=[],chatProfiles={};
 
 function escapeText(s){
- return String(s??"").replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- })[c]);
+ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-function showError(id,err){
- console.error(err);
- note(id,err?.message||String(err));
-}
-function initials(s){return String(s||"V").charAt(0).toUpperCase();}
+function showError(id,e){console.error(e);note(id,e?.message||String(e))}
+function initials(s){return String(s||"V").charAt(0).toUpperCase()}
 function openModal(html,saveFn){
  $("modalContent").innerHTML=html;
  $("modal").style.display="flex";
  $("modalSave").classList.toggle("hidden",!saveFn);
  $("modalSave").onclick=saveFn||null;
 }
-function closeModal(){$("modal").style.display="none";}
+function closeModal(){$("modal").style.display="none"}
 $("modalCancel").onclick=closeModal;
+
 function setMode(m){
  mode=m;
  $("nickBlock").classList.toggle("hidden",m!=="register");
@@ -266,15 +266,14 @@ $("regTab").onclick=()=>setMode("register");
 $("loginTab").onclick=()=>setMode("login");
 
 async function getProfile(id){
- const {data,error}=await supabaseClient.from("profiles")
-  .select("id,username,avatar_url,theme").eq("id",id).maybeSingle();
+ const {data,error}=await supabaseClient.from("profiles").select("id,username,avatar_url,theme").eq("id",id).maybeSingle();
  if(error)throw error;
- if(!data)throw new Error("Профиль не найден. Возможно, он ещё не создан.");
+ if(!data)throw new Error("Профиль не найден. Проверь создание профиля после регистрации.");
  return data;
 }
 function applyTheme(theme){
  let chosen=theme;
- if(theme==="system")chosen=window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
+ if(theme==="system")chosen=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
  document.body.classList.toggle("light",chosen==="light");
 }
 async function startApp(u){
@@ -284,17 +283,18 @@ async function startApp(u){
   user=u;
   profile=await getProfile(user.id);
   $("myName").textContent=profile.username;
+  $("adminButton").classList.toggle("hidden",user.id!==OWNER_ID);
   applyTheme(profile.theme||"system");
   $("auth").classList.add("hidden");
   $("app").classList.remove("hidden");
   await refreshAll();
   await restoreLastChat();
   note("appMsg","");
- }catch(err){
-  showError("authMsg",err);
+ }catch(e){
+  showError("authMsg",e);
   $("app").classList.add("hidden");
   $("auth").classList.remove("hidden");
- }finally{starting=false;}
+ }finally{starting=false;$("boot").classList.add("hidden")}
 }
 function showRecovery(){
  $("resetPanel").style.display="flex";
@@ -303,368 +303,313 @@ function showRecovery(){
 }
 async function init(){
  try{
-  if(!window.supabase?.createClient)throw new Error("Библиотека Supabase не загрузилась. Обнови страницу.");
+  if(!window.supabase?.createClient)throw new Error("Supabase не загрузился. Обнови страницу.");
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-  note("debugStatus","Supabase готов к работе");
   supabaseClient.auth.onAuthStateChange((event,session)=>{
-   if(event==="PASSWORD_RECOVERY"&&session){user=session.user;showRecovery();}
+   if(event==="PASSWORD_RECOVERY"&&session){user=session.user;showRecovery()}
   });
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
   if(data.session)await startApp(data.session.user);
- }catch(err){showError("authMsg",err);note("debugStatus","Ошибка запуска VYBE");}
+  else{$("auth").classList.remove("hidden");$("boot").classList.add("hidden")}
+  note("debugStatus","VYBE подключён");
+ }catch(e){
+  showError("authMsg",e);note("debugStatus","Ошибка запуска");
+  $("auth").classList.remove("hidden");$("boot").classList.add("hidden");
+ }
 }
 
 $("authForm").onsubmit=async e=>{
  e.preventDefault();
- const button=$("authButton");
- if(button.disabled)return;
- button.disabled=true;note("authMsg","Подключаемся...");
+ const b=$("authButton");if(b.disabled)return;b.disabled=true;note("authMsg","Подключаемся...");
  try{
   const email=$("email").value.trim(),password=$("password").value;
   if(mode==="register"){
    const username=$("nick").value.trim();
    if(!/^[A-Za-z0-9_]{3,20}$/.test(username))throw new Error("Ник: 3–20 английских букв, цифр или _.");
-   const {data,error}=await supabaseClient.auth.signUp({
-    email,password,options:{data:{username},emailRedirectTo:"https://ss0rrow.github.io/mesvybe/app.html"}
-   });
+   const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{username},emailRedirectTo:"https://ss0rrow.github.io/mesvybe/app.html"}});
    if(error)throw error;
    if(data.session)await startApp(data.user);
    else note("authMsg","Регистрация создана! Подтверди Email, затем войди.");
   }else{
    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-   if(error)throw error;
-   await startApp(data.user);
+   if(error)throw error;await startApp(data.user);
   }
- }catch(err){showError("authMsg",err);}
- finally{button.disabled=false;}
+ }catch(e){showError("authMsg",e)}finally{b.disabled=false}
 };
 $("forgotPassword").onclick=async()=>{
- const email=$("email").value.trim();
- if(!email){note("authMsg","Сначала введи Email.");return;}
+ const email=$("email").value.trim();if(!email){note("authMsg","Сначала введи Email.");return}
  try{
   const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:"https://ss0rrow.github.io/mesvybe/app.html"});
-  if(error)throw error;
-  note("authMsg","Письмо отправлено. Проверь почту.");
- }catch(err){showError("authMsg",err);}
+  if(error)throw error;note("authMsg","Письмо отправлено. Проверь почту.");
+ }catch(e){showError("authMsg",e)}
 };
 $("saveNewPassword").onclick=async()=>{
- const password=$("newPassword").value;
- if(password.length<8){note("resetMsg","Минимум 8 символов.");return;}
+ const password=$("newPassword").value;if(password.length<8){note("resetMsg","Минимум 8 символов.");return}
  try{
-  const {error}=await supabaseClient.auth.updateUser({password});
-  if(error)throw error;
-  note("resetMsg","Пароль изменён!");
-  setTimeout(()=>location.reload(),1200);
- }catch(err){showError("resetMsg",err);}
+  const {error}=await supabaseClient.auth.updateUser({password});if(error)throw error;
+  note("resetMsg","Пароль изменён!");setTimeout(()=>location.reload(),1200);
+ }catch(e){showError("resetMsg",e)}
 };
-$("logout").onclick=async()=>{
- try{stopMessageUpdates();await supabaseClient.auth.signOut();location.reload();}
- catch(err){showError("appMsg",err);}
-};
+$("logout").onclick=async()=>{stopMessageUpdates();await supabaseClient.auth.signOut();location.reload()};
 $("backToChats").onclick=()=>$("layout").classList.remove("chat-open");
 
-async function refreshAll(){
- await loadRequests();await loadFriends();await loadConversations();
-}
+async function refreshAll(){await loadRequests();await loadFriends();await loadConversations()}
 async function loadRequests(){
- const {data,error}=await supabaseClient.from("friend_requests")
-  .select("id,sender_id,created_at").eq("receiver_id",user.id)
-  .eq("status","pending").order("created_at",{ascending:false});
+ const {data,error}=await supabaseClient.from("friend_requests").select("id,sender_id,created_at").eq("receiver_id",user.id).eq("status","pending").order("created_at",{ascending:false});
  if(error)throw error;
  const el=$("requests");el.innerHTML="";
- if(!data.length){el.innerHTML='<div class="muted">Нет новых заявок</div>';return;}
+ if(!data.length){el.innerHTML='<div class="muted">Нет новых заявок</div>';return}
  for(const r of data){
-  const p=await getProfile(r.sender_id),div=document.createElement("div");
-  div.className="item";
-  div.innerHTML=`<span class="name">${escapeText(p.username)}</span><button type="button">Принять</button>`;
+  const p=await getProfile(r.sender_id),div=document.createElement("div");div.className="item";
+  div.innerHTML=`<span class="name">${escapeText(p.username)}</span><button>Принять</button>`;
   div.querySelector("button").onclick=async()=>{
    try{
     const {error}=await supabaseClient.from("friend_requests").update({status:"accepted"}).eq("id",r.id).eq("receiver_id",user.id);
-    if(error)throw error;
-    await refreshAll();note("appMsg","Заявка принята!");
-   }catch(err){showError("appMsg",err);}
-  };
-  el.appendChild(div);
+    if(error)throw error;await refreshAll();note("appMsg","Заявка принята!");
+   }catch(e){showError("appMsg",e)}
+  };el.appendChild(div);
  }
 }
 async function loadFriends(){
- const {data,error}=await supabaseClient.from("friend_requests")
-  .select("sender_id,receiver_id").eq("status","accepted")
-  .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`);
+ const {data,error}=await supabaseClient.from("friend_requests").select("sender_id,receiver_id").eq("status","accepted").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`);
  if(error)throw error;
- friendsCache=[];
- const el=$("friends");el.innerHTML="";
- if(!data.length){el.innerHTML='<div class="muted">Пока нет друзей</div>';return;}
+ friendsCache=[];const el=$("friends");el.innerHTML="";
+ if(!data.length){el.innerHTML='<div class="muted">Пока нет друзей</div>';return}
  for(const r of data){
-  const id=r.sender_id===user.id?r.receiver_id:r.sender_id;
-  const p=await getProfile(id);friendsCache.push(p);
+  const id=r.sender_id===user.id?r.receiver_id:r.sender_id,p=await getProfile(id);friendsCache.push(p);
   const div=document.createElement("div");div.className="item";
-  div.innerHTML=`<span class="name">${escapeText(p.username)}</span><button type="button">Написать</button>`;
-  div.querySelector("button").onclick=()=>openChat(id,p.username);
-  el.appendChild(div);
+  div.innerHTML=`<span class="name">${escapeText(p.username)}</span><button>Написать</button>`;
+  div.querySelector("button").onclick=()=>openChat(id,p.username);el.appendChild(div);
  }
 }
 $("searchButton").onclick=async()=>{
  const q=$("searchInput").value.trim(),el=$("searchResults");el.innerHTML="";
- if(q.length<3){el.textContent="Введи минимум 3 символа";return;}
+ if(q.length<3){el.textContent="Введи минимум 3 символа";return}
  try{
   const {data,error}=await supabaseClient.from("profiles").select("id,username").ilike("username",q).limit(10);
-  if(error)throw error;
-  const users=data.filter(p=>p.id!==user.id);
-  if(!users.length){el.textContent="Пользователь не найден";return;}
-  for(const p of users){
+  if(error)throw error;const list=data.filter(p=>p.id!==user.id);
+  if(!list.length){el.textContent="Пользователь не найден";return}
+  for(const p of list){
    const div=document.createElement("div");div.className="item";
-   div.innerHTML=`<span class="name">${escapeText(p.username)}</span><button type="button">Добавить</button>`;
-   div.querySelector("button").onclick=()=>sendRequest(p.id);
-   el.appendChild(div);
+   div.innerHTML=`<span class="name">${escapeText(p.username)}</span><button>Добавить</button>`;
+   div.querySelector("button").onclick=()=>sendRequest(p.id);el.appendChild(div);
   }
- }catch(err){showError("appMsg",err);}
+ }catch(e){showError("appMsg",e)}
 };
+$("searchInput").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("searchButton").click()}};
 async function sendRequest(target){
  try{
   const {error}=await supabaseClient.from("friend_requests").insert({sender_id:user.id,receiver_id:target});
-  if(error){if(error.code==="23505")throw new Error("Заявка уже отправлена.");throw error;}
+  if(error){if(error.code==="23505")throw new Error("Заявка уже отправлена.");throw error}
   note("appMsg","Заявка отправлена!");
- }catch(err){showError("appMsg",err);}
+ }catch(e){showError("appMsg",e)}
 }
-$("searchInput").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("searchButton").click();}};
 
 async function loadConversations(){
  const el=$("conversations");el.innerHTML="";chatProfiles={};
- const filter=$("chatSearch").value.trim().toLowerCase();
- let count=0;
- const {data:dm,error}=await supabaseClient.from("conversations")
-  .select("id,user1_id,user2_id").or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`);
+ const filter=$("chatSearch").value.trim().toLowerCase();let count=0;
+ const {data:dm,error}=await supabaseClient.from("conversations").select("id,user1_id,user2_id").or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`);
  if(error)throw error;
  for(const c of dm||[]){
-  const other=c.user1_id===user.id?c.user2_id:c.user1_id;
-  let p;try{p=await getProfile(other);}catch(e){continue;}
+  const other=c.user1_id===user.id?c.user2_id:c.user1_id;let p;
+  try{p=await getProfile(other)}catch(e){continue}
   chatProfiles[c.id]={friendId:other,name:p.username};
   if(filter&&!p.username.toLowerCase().includes(filter))continue;
-  count++;
-  addChatItem(el,{id:c.id,name:p.username,avatar:p.avatar_url,type:"dm",friendId:other});
+  count++;addChatItem(el,{id:c.id,name:p.username,avatar:p.avatar_url,type:"dm",friendId:other});
  }
- const {data:members,error:me}=await supabaseClient.from("group_members")
-  .select("group_id,chat_groups(id,name,avatar_url,created_at)").eq("user_id",user.id);
+ const {data:members,error:me}=await supabaseClient.from("group_members").select("group_id,chat_groups(id,name,avatar_url)").eq("user_id",user.id);
  if(me)console.warn("Группы:",me);
  for(const m of members||[]){
   const g=m.chat_groups;if(!g)continue;
   if(filter&&!g.name.toLowerCase().includes(filter))continue;
-  count++;
-  addChatItem(el,{id:g.id,name:g.name,avatar:g.avatar_url,type:"group"});
+  count++;addChatItem(el,{id:g.id,name:g.name,avatar:g.avatar_url,type:"group"});
  }
  if(!count)el.innerHTML='<div class="emptylist">Пока нет чатов.<br>Добавь друга или создай группу 💜</div>';
 }
 function addChatItem(el,item){
- const div=document.createElement("div");div.className="chatitem";
- div.dataset.chatId=item.id;div.dataset.type=item.type;
+ const div=document.createElement("div");div.className="chatitem";div.dataset.chatId=item.id;div.dataset.type=item.type;
  if(currentChat===item.id&&currentType===item.type)div.classList.add("active");
- const avatar=item.avatar?`<img src="${escapeText(item.avatar)}" alt="">`:escapeText(initials(item.name));
- div.innerHTML=`<div class="avatar">${avatar}</div><div class="chatinfo"><div class="chatname">${escapeText(item.name)}</div><div class="chatpreview">${item.type==="group"?"Групповой чат":"Личные сообщения"}</div></div>`;
+ const av=item.avatar?`<img src="${escapeText(item.avatar)}" alt="">`:escapeText(initials(item.name));
+ div.innerHTML=`<div class="avatar">${av}</div><div class="chatinfo"><div class="chatname">${escapeText(item.name)}</div><div class="chatpreview">${item.type==="group"?"Групповой чат":"Личные сообщения"}</div></div>`;
  div.onclick=()=>item.type==="dm"?showConversation(item.id,item.friendId,item.name):showGroup(item.id,item.name,item.avatar);
  el.appendChild(div);
 }
 $("chatSearch").oninput=()=>loadConversations().catch(e=>showError("appMsg",e));
-
 async function openChat(friendId,name){
  try{
   const {data,error}=await supabaseClient.rpc("create_dm",{target_user:friendId});
-  if(error)throw error;
-  await loadConversations();await showConversation(data,friendId,name);
- }catch(err){showError("appMsg",err);}
+  if(error)throw error;await loadConversations();await showConversation(data,friendId,name);
+ }catch(e){showError("appMsg",e)}
 }
 async function restoreLastChat(){
  const saved=localStorage.getItem("vybe_last_chat_"+user.id);if(!saved)return;
  try{
-  const state=JSON.parse(saved);
-  if(state.type==="group"&&state.chatId){
-   const {data,error}=await supabaseClient.from("chat_groups").select("id,name,avatar_url").eq("id",state.chatId).maybeSingle();
-   if(error)throw error;if(data)await showGroup(data.id,data.name,data.avatar_url);
-   return;
+  const s=JSON.parse(saved);
+  if(s.type==="group"&&s.chatId){
+   const {data,error}=await supabaseClient.from("chat_groups").select("id,name,avatar_url").eq("id",s.chatId).maybeSingle();
+   if(error)throw error;if(data)await showGroup(data.id,data.name,data.avatar_url);return;
   }
-  if(!state.chatId||!state.friendId)return;
-  const {data,error}=await supabaseClient.from("conversations").select("id,user1_id,user2_id").eq("id",state.chatId).maybeSingle();
+  if(!s.chatId||!s.friendId)return;
+  const {data,error}=await supabaseClient.from("conversations").select("id,user1_id,user2_id").eq("id",s.chatId).maybeSingle();
   if(error)throw error;if(!data)return;
   const other=data.user1_id===user.id?data.user2_id:data.user1_id;
-  if(other!==state.friendId)return;
+  if(other!==s.friendId)return;
   const p=await getProfile(other);await showConversation(data.id,other,p.username);
- }catch(err){console.warn("Не удалось восстановить чат:",err);}
+ }catch(e){console.warn("Восстановление чата:",e)}
 }
 function setChatUI(id,name,avatar,type){
- currentChat=id;currentType=type;currentFriend=type==="dm"?currentFriend:null;
- currentGroup=type==="group"?id:null;
+ currentChat=id;currentType=type;currentGroup=type==="group"?id:null;
  $("chatTitle").textContent=name;
  $("chatAvatar").innerHTML=avatar?`<img src="${escapeText(avatar)}" alt="">`:escapeText(initials(name));
  $("chatStatus").textContent=type==="group"?"Групповой чат":"Личные сообщения";
  $("messageInput").disabled=false;$("sendButton").disabled=false;$("attachButton").disabled=false;
  $("layout").classList.add("chat-open");
- document.querySelectorAll(".chatitem").forEach(el=>el.classList.toggle("active",el.dataset.chatId===id&&el.dataset.type===type));
- localStorage.setItem("vybe_last_chat_"+user.id,JSON.stringify({chatId:id,type,friendId:currentFriend}));
+ document.querySelectorAll(".chatitem").forEach(x=>x.classList.toggle("active",x.dataset.chatId===id&&x.dataset.type===type));
+ localStorage.setItem("vybe_last_chat_"+user.id,JSON.stringify({chatId:id,type,friendId:type==="dm"?currentFriend:null}));
  $("chatInfoButton").textContent=type==="group"?"Участники":"Профиль";
- $("blockButton").classList.toggle("hidden",type!=="dm");
 }
-async function showConversation(chatId,friendId,name){
- currentFriend=friendId;setChatUI(chatId,name,null,"dm");
- await checkBlockState();await loadMessages();subscribeToMessages(chatId,"dm");
+async function showConversation(id,friendId,name){
+ currentFriend=friendId;setChatUI(id,name,null,"dm");
+ await loadMessages();subscribeToMessages(id,"dm");
 }
-async function showGroup(groupId,name,avatar){
- setChatUI(groupId,name,avatar,"group");
- await loadMessages();subscribeToMessages(groupId,"group");
+async function showGroup(id,name,avatar){
+ currentFriend=null;setChatUI(id,name,avatar,"group");
+ await loadMessages();subscribeToMessages(id,"group");
 }
 function stopMessageUpdates(){
- if(messagesSubscription){supabaseClient.removeChannel(messagesSubscription);messagesSubscription=null;}
- if(pollTimer){clearInterval(pollTimer);pollTimer=null;}
+ if(messagesSubscription){supabaseClient.removeChannel(messagesSubscription);messagesSubscription=null}
+ if(pollTimer){clearInterval(pollTimer);pollTimer=null}
 }
-function subscribeToMessages(chatId,type){
- stopMessageUpdates();
- const table=type==="group"?"group_messages":"messages";
- const column=type==="group"?"group_id":"conversation_id";
- messagesSubscription=supabaseClient.channel("vybe-"+type+"-"+chatId+"-"+user.id)
-  .on("postgres_changes",{event:"*",schema:"public",table,filter:column+"=eq."+chatId},()=>{
-   if(currentChat===chatId&&currentType===type)loadMessages();
-  }).subscribe((status,err)=>{
-   if(currentChat!==chatId)return;
-   if(status==="SUBSCRIBED")note("chatStatus",type==="group"?"Группа • онлайн":"В сети • обновления включены");
-   else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
-    console.warn("Realtime:",status,err);note("chatStatus","Резервное обновление");
-   }
-  });
- pollTimer=setInterval(()=>{if(currentChat===chatId&&currentType===type&&!document.hidden)loadMessages();},5000);
+function subscribeToMessages(id,type){
+ stopMessageUpdates();const table=type==="group"?"group_messages":"messages",column=type==="group"?"group_id":"conversation_id";
+ messagesSubscription=supabaseClient.channel("vybe-"+type+"-"+id+"-"+user.id)
+ .on("postgres_changes",{event:"*",schema:"public",table,filter:column+"=eq."+id},()=>{
+  if(currentChat===id&&currentType===type)loadMessages();
+ }).subscribe(status=>{
+  if(currentChat!==id)return;
+  $("chatStatus").textContent=status==="SUBSCRIBED"?"В сети • обновления включены":"Резервное обновление";
+ });
+ pollTimer=setInterval(()=>{if(currentChat===id&&currentType===type&&!document.hidden)loadMessages()},5000);
 }
 async function signedPhoto(path){
- if(!path)return null;
- if(/^https?:\/\//i.test(path))return path;
+ if(!path)return null;if(/^https?:\/\//i.test(path))return path;
  const {data,error}=await supabaseClient.storage.from("chat-media").createSignedUrl(path,3600);
- if(error){console.warn(error);return null;}
- return data.signedUrl;
+ if(error){console.warn(error);return null}return data.signedUrl;
 }
 async function loadMessages(){
  if(!currentChat)return;
- const chatId=currentChat,type=currentType,table=type==="group"?"group_messages":"messages";
- const column=type==="group"?"group_id":"conversation_id";
- const {data,error}=await supabaseClient.from(table)
-  .select("id,sender_id,content,created_at,image_url,edited_at")
-  .eq(column,chatId).order("created_at",{ascending:true}).limit(100);
- if(error){if(currentChat===chatId)showError("appMsg",error);return;}
- if(currentChat!==chatId||currentType!==type)return;
- const ids=(data||[]).map(m=>(type==="group"?"group:":"dm:")+m.id);
- let hidden=new Set();
+ const id=currentChat,type=currentType,table=type==="group"?"group_messages":"messages",column=type==="group"?"group_id":"conversation_id";
+ const {data,error}=await supabaseClient.from(table).select("id,sender_id,content,created_at,image_url,edited_at").eq(column,id).order("created_at",{ascending:true}).limit(100);
+ if(error){if(currentChat===id)showError("appMsg",error);return}
+ if(currentChat!==id||currentType!==type)return;
+ const ids=(data||[]).map(m=>(type==="group"?"group:":"dm:")+m.id);let hidden=new Set();
  if(ids.length){
   const {data:h,error:he}=await supabaseClient.from("message_hidden_for").select("message_id").eq("user_id",user.id).in("message_id",ids);
-  if(he)console.warn("Скрытые сообщения:",he);
-  else hidden=new Set((h||[]).map(x=>x.message_id));
+  if(he)console.warn("Скрытые сообщения:",he);else hidden=new Set((h||[]).map(x=>x.message_id));
  }
  const visible=(data||[]).filter(m=>!hidden.has((type==="group"?"group:":"dm:")+m.id));
- const el=$("messages"),near=el.scrollHeight-el.scrollTop-el.clientHeight<110;
- el.innerHTML="";
- if(!visible.length){el.innerHTML='<div class="empty">Начни переписку 💜</div>';return;}
+ const el=$("messages"),near=el.scrollHeight-el.scrollTop-el.clientHeight<110;el.innerHTML="";
+ if(!visible.length){el.innerHTML='<div class="empty">Начни переписку 💜</div>';return}
  for(const m of visible){
-  const own=m.sender_id===user.id,row=document.createElement("div");
-  row.className="message-row"+(own?" mine":"");
+  const own=m.sender_id===user.id,row=document.createElement("div");row.className="message-row"+(own?" mine":"");
   const bubble=document.createElement("div");bubble.className="bubble";
   if(m.image_url){
    const url=await signedPhoto(m.image_url);
-   if(url){const img=document.createElement("img");img.className="message-photo";img.src=url;img.alt="Фото";img.loading="lazy";bubble.appendChild(img);}
+   if(url){const img=document.createElement("img");img.className="message-photo";img.src=url;img.alt="Фото";img.loading="lazy";bubble.appendChild(img)}
   }
-  if(m.content){
-   const text=document.createElement("div");text.className="bubble-text";text.textContent=m.content;bubble.appendChild(text);
-  }
+  if(m.content){const t=document.createElement("div");t.className="bubble-text";t.textContent=m.content;bubble.appendChild(t)}
   const time=document.createElement("div");time.className="time";
   const date=new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
-  time.innerHTML=(m.edited_at?'<span class="edited">изменено</span>':"")+escapeText(date);
-  bubble.appendChild(time);
-  const actions=document.createElement("div");actions.className="message-actions";
-  if(own){
-   if(m.content){const edit=document.createElement("button");edit.textContent="Изменить";edit.onclick=()=>editMessage(m,type);actions.appendChild(edit);}
-   const all=document.createElement("button");all.textContent="Удалить у всех";all.onclick=()=>deleteMessage(m,type,true);actions.appendChild(all);
-  }
-  const mine=document.createElement("button");mine.textContent="Удалить у себя";mine.onclick=()=>deleteMessage(m,type,false);actions.appendChild(mine);
-  bubble.appendChild(actions);row.appendChild(bubble);el.appendChild(row);
+  time.innerHTML=(m.edited_at?'<span class="edited">изменено</span>':"")+escapeText(date);bubble.appendChild(time);
+  let holdTimer=null,held=false;
+  const showMenu=()=>{held=true;messageMenu(m,type,own)};
+  bubble.addEventListener("contextmenu",e=>{e.preventDefault();showMenu()});
+  bubble.addEventListener("pointerdown",e=>{
+   if(e.pointerType==="mouse"&&e.button!==0)return;
+   held=false;holdTimer=setTimeout(showMenu,550);
+  });
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>bubble.addEventListener(ev,()=>clearTimeout(holdTimer)));
+  bubble.addEventListener("click",e=>{if(held){e.preventDefault();e.stopPropagation();held=false}});
+  row.appendChild(bubble);el.appendChild(row);
  }
  if(near)el.scrollTop=el.scrollHeight;
 }
+function messageMenu(m,type,own){
+ let html='<h2>Сообщение</h2><p>Выбери действие.</p><div class="message-menu">';
+ if(own&&m.content)html+='<button id="menuEdit">✏️ Изменить сообщение</button>';
+ if(own)html+='<button id="menuDeleteAll" class="danger">Удалить у всех</button>';
+ html+='<button id="menuDeleteMe">Удалить у себя</button></div>';
+ openModal(html);
+ if(own&&m.content)$("menuEdit").onclick=()=>{closeModal();editMessage(m,type)};
+ if(own)$("menuDeleteAll").onclick=()=>{closeModal();deleteMessage(m,type,true)};
+ $("menuDeleteMe").onclick=()=>{closeModal();deleteMessage(m,type,false)};
+}
 async function editMessage(m,type){
- const next=prompt("Измени текст сообщения:",m.content||"");
- if(next===null)return;
- const content=next.trim();if(!content){note("appMsg","Пустое сообщение нельзя сохранить.");return;}
+ const next=prompt("Измени текст сообщения:",m.content||"");if(next===null)return;
+ const content=next.trim();if(!content){note("appMsg","Пустое сообщение нельзя сохранить.");return}
  try{
   const table=type==="group"?"group_messages":"messages";
   const {error}=await supabaseClient.from(table).update({content}).eq("id",m.id).eq("sender_id",user.id);
-  if(error)throw error;
-  await loadMessages();
- }catch(err){showError("appMsg",err);}
+  if(error)throw error;await loadMessages();
+ }catch(e){showError("appMsg",e)}
 }
-async function deleteMessage(m,type,forAll){
- const question=forAll?"Удалить сообщение у всех участников?":"Скрыть сообщение только у себя?";
- if(!confirm(question))return;
+async function deleteMessage(m,type,all){
+ if(!confirm(all?"Удалить сообщение у всех участников?":"Скрыть сообщение только у себя?"))return;
  try{
-  if(forAll){
+  if(all){
    const table=type==="group"?"group_messages":"messages";
    const {error}=await supabaseClient.from(table).delete().eq("id",m.id).eq("sender_id",user.id);
    if(error)throw error;
   }else{
    const key=(type==="group"?"group:":"dm:")+m.id;
-   const {error}=await supabaseClient.from("message_hidden_for").upsert({message_id:key,user_id:user.id},{onConflict:"message_id,user_id"});
-   if(error)throw error;
+   const {error}=await supabaseClient.from("message_hidden_for").insert({message_id:key,user_id:user.id});
+   if(error&&error.code!=="23505")throw error;
   }
   await loadMessages();
- }catch(err){showError("appMsg",err);}
+ }catch(e){showError("appMsg",e)}
 }
 $("sendForm").onsubmit=async e=>{
- e.preventDefault();
- const content=$("messageInput").value.trim();
- if(!currentChat||!user||!content)return;
- const button=$("sendButton");button.disabled=true;
+ e.preventDefault();const content=$("messageInput").value.trim();if(!currentChat||!content)return;
+ const b=$("sendButton");b.disabled=true;
  try{
   const table=currentType==="group"?"group_messages":"messages";
   const payload=currentType==="group"?{group_id:currentChat,sender_id:user.id,content}:{conversation_id:currentChat,sender_id:user.id,content};
-  const {error}=await supabaseClient.from(table).insert(payload);
-  if(error)throw error;
+  const {error}=await supabaseClient.from(table).insert(payload);if(error)throw error;
   $("messageInput").value="";await loadMessages();
- }catch(err){showError("appMsg",err);}
- finally{button.disabled=false;$("messageInput").focus();}
+ }catch(e){showError("appMsg",e)}finally{b.disabled=false;$("messageInput").focus()}
 };
 $("attachButton").onclick=()=>$("photoInput").click();
 $("photoInput").onchange=async()=>{
  const file=$("photoInput").files[0];if(!file)return;
- if(!file.type.startsWith("image/")){note("appMsg","Можно отправлять только изображения.");return;}
- if(file.size>8*1024*1024){note("appMsg","Фото должно быть меньше 8 МБ.");return;}
- if(!currentChat){note("appMsg","Сначала открой чат.");return;}
- const button=$("attachButton");button.disabled=true;note("appMsg","Загружаем фото...");
+ if(!file.type.startsWith("image/")){note("appMsg","Можно отправлять только изображения.");return}
+ if(file.size>8*1024*1024){note("appMsg","Фото должно быть меньше 8 МБ.");return}
+ if(!currentChat){note("appMsg","Сначала открой чат.");return}
+ const b=$("attachButton");b.disabled=true;note("appMsg","Загружаем фото...");
  try{
   const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg";
-  const filename=Date.now()+"-"+Math.random().toString(36).slice(2)+"."+ext;
-  const folder=currentType==="group"?"group":"dm";
-  const path=`${folder}/${currentChat}/${user.id}/${filename}`;
-  const {error:uploadError}=await supabaseClient.storage.from("chat-media").upload(path,file,{contentType:file.type,upsert:false});
-  if(uploadError)throw uploadError;
+  const path=`${currentType==="group"?"group":"dm"}/${currentChat}/${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+  const {error:up}=await supabaseClient.storage.from("chat-media").upload(path,file,{contentType:file.type,upsert:false});if(up)throw up;
   const table=currentType==="group"?"group_messages":"messages";
   const payload=currentType==="group"?{group_id:currentChat,sender_id:user.id,content:"",image_url:path}:{conversation_id:currentChat,sender_id:user.id,content:"",image_url:path};
-  const {error}=await supabaseClient.from(table).insert(payload);
-  if(error)throw error;
+  const {error}=await supabaseClient.from(table).insert(payload);if(error)throw error;
   await loadMessages();note("appMsg","Фото отправлено!");
- }catch(err){showError("appMsg",err);}
- finally{button.disabled=false;$("photoInput").value="";}
+ }catch(e){showError("appMsg",e)}finally{b.disabled=false;$("photoInput").value=""}
 };
 
 async function createGroup(){
- if(!friendsCache.length){note("appMsg","Сначала добавь друзей.");return;}
- let html='<h2>Новая группа</h2><label>Название группы</label><input id="groupNameInput" maxlength="40" placeholder="Например, Друзья">';
- html+='<p>Выбери участников:</p>';
+ if(!friendsCache.length){note("appMsg","Сначала добавь друзей.");return}
+ let html='<h2>Новая группа</h2><label>Название группы</label><input id="groupNameInput" maxlength="40" placeholder="Например, Друзья"><p>Выбери участников:</p>';
  for(const f of friendsCache)html+=`<div class="member-choice"><input type="checkbox" value="${escapeText(f.id)}" id="friend_${escapeText(f.id)}"><label for="friend_${escapeText(f.id)}">${escapeText(f.username)}</label></div>`;
  openModal(html,async()=>{
-  const name=$("groupNameInput").value.trim();
-  const ids=[...$("modalContent").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
-  if(!name){note("appMsg","Введи название группы.");return;}
+  const name=$("groupNameInput").value.trim(),ids=[...$("modalContent").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
+  if(!name){note("appMsg","Введи название группы.");return}
   try{
-   const {data,error}=await supabaseClient.from("chat_groups").insert({name,created_by:user.id}).select("id").single();
-   if(error)throw error;
+   const {data,error}=await supabaseClient.from("chat_groups").insert({name,created_by:user.id}).select("id").single();if(error)throw error;
    const rows=[{group_id:data.id,user_id:user.id,role:"owner"},...ids.map(id=>({group_id:data.id,user_id:id,role:"member"}))];
-   const {error:memberError}=await supabaseClient.from("group_members").insert(rows);
-   if(memberError)throw memberError;
+   const {error:me}=await supabaseClient.from("group_members").insert(rows);if(me)throw me;
    closeModal();await loadConversations();await showGroup(data.id,name,null);note("appMsg","Группа создана!");
-  }catch(err){showError("appMsg",err);}
+  }catch(e){showError("appMsg",e)}
  });
 }
 $("createGroupButton").onclick=createGroup;
@@ -672,33 +617,24 @@ $("createGroupButton").onclick=createGroup;
 async function showGroupMembers(){
  if(currentType!=="group")return;
  try{
-  const {data,error}=await supabaseClient.from("group_members").select("user_id,role").eq("group_id",currentChat);
-  if(error)throw error;
+  const {data,error}=await supabaseClient.from("group_members").select("user_id,role").eq("group_id",currentChat);if(error)throw error;
   let html="<h2>Участники группы</h2>";
-  for(const m of data||[]){
-   const p=await getProfile(m.user_id);
-   html+=`<div class="item"><span class="name">${escapeText(p.username)} <span class="muted">${escapeText(m.role)}</span></span></div>`;
-  }
-  const {data:group}=await supabaseClient.from("chat_groups").select("created_by").eq("id",currentChat).single();
-  const isOwner=group?.created_by===user.id;
-  if(isOwner){
+  for(const m of data||[]){const p=await getProfile(m.user_id);html+=`<div class="item"><span class="name">${escapeText(p.username)} <span class="muted">${escapeText(m.role)}</span></span></div>`}
+  const {data:g}=await supabaseClient.from("chat_groups").select("created_by").eq("id",currentChat).single();
+  const owner=g?.created_by===user.id;
+  if(owner){
    html+='<p>Добавить друга:</p>';
-   for(const f of friendsCache){
-    if((data||[]).some(x=>x.user_id===f.id))continue;
-    html+=`<div class="member-choice"><input type="checkbox" value="${escapeText(f.id)}"><label>${escapeText(f.username)}</label></div>`;
-   }
+   for(const f of friendsCache)if(!(data||[]).some(x=>x.user_id===f.id))html+=`<div class="member-choice"><input type="checkbox" value="${escapeText(f.id)}"><label>${escapeText(f.username)}</label></div>`;
   }
-  openModal(html,isOwner?async()=>{
+  openModal(html,owner?async()=>{
    const ids=[...$("modalContent").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
-   if(!ids.length){closeModal();return;}
+   if(!ids.length){closeModal();return}
    try{
-    const rows=ids.map(id=>({group_id:currentChat,user_id:id,role:"member"}));
-    const {error}=await supabaseClient.from("group_members").insert(rows);
-    if(error)throw error;
-    closeModal();note("appMsg","Участники добавлены.");
-   }catch(err){showError("appMsg",err);}
+    const {error}=await supabaseClient.from("group_members").insert(ids.map(id=>({group_id:currentChat,user_id:id,role:"member"})));
+    if(error)throw error;closeModal();note("appMsg","Участники добавлены.");
+   }catch(e){showError("appMsg",e)}
   }:null);
- }catch(err){showError("appMsg",err);}
+ }catch(e){showError("appMsg",e)}
 }
 $("chatInfoButton").onclick=async()=>{
  if(currentType==="group")await showGroupMembers();
@@ -708,39 +644,29 @@ $("chatInfoButton").onclick=async()=>{
  }
 };
 
-async function checkBlockState(){
- if(!currentFriend)return;
- try{
-  const {data,error}=await supabaseClient.from("user_blocks").select("id").eq("blocker_id",user.id).eq("blocked_id",currentFriend).maybeSingle();
-  if(error)throw error;
-  currentBlock=!!data;$("blockButton").textContent=currentBlock?"Разблокировать":"Заблокировать";
- }catch(err){console.warn(err);}
-}
-$("blockButton").onclick=async()=>{
- if(!currentFriend||currentType!=="dm")return;
- try{
-  const rpc=currentBlock?"vybe_unblock_user":"vybe_block_user";
-  const {error}=await supabaseClient.rpc(rpc,{target_id:currentFriend});
-  if(error)throw error;
-  await checkBlockState();
-  note("appMsg",currentBlock?"Пользователь заблокирован.":"Пользователь разблокирован.");
- }catch(err){showError("appMsg",err);}
-};
-
 async function openSettings(){
  const p=await getProfile(user.id);
+ const avatar=p.avatar_url?`<img src="${escapeText(p.avatar_url)}" alt="">`:escapeText(initials(p.username));
  openModal(`
-  <h2>Настройки профиля</h2>
+  <h2>Настройки</h2>
+  <div class="profile-preview">
+   <div class="avatar" id="settingsAvatarPreview">${avatar}</div>
+   <div><strong id="settingsNamePreview">${escapeText(p.username)}</strong><p>Твой профиль VYBE</p></div>
+  </div>
   <label>Никнейм</label><input id="settingNick" maxlength="20" value="${escapeText(p.username)}">
-  <label>Тема</label>
-  <select id="settingTheme" style="width:100%;padding:12px;background:#1a1920;color:white;border:1px solid #34303d;border-radius:10px">
+  <label>Аватар профиля</label><input id="settingAvatar" type="file" accept="image/*">
+  <label>Оформление</label>
+  <div class="theme-options">
+   <div class="theme-card" id="darkCard"><div class="theme-sample theme-dark"><span></span><span></span></div><div class="preview-label">Тёмная тема</div></div>
+   <div class="theme-card" id="lightCard"><div class="theme-sample theme-light"><span></span><span></span></div><div class="preview-label">Светлая тема</div></div>
+  </div>
+  <select id="settingTheme" style="margin-top:10px">
    <option value="dark">Тёмная</option><option value="light">Светлая</option><option value="system">Как на устройстве</option>
   </select>
-  <label>Аватар</label><input id="settingAvatar" type="file" accept="image/*">
-  <p>Старый никнейм станет свободным после успешного изменения.</p>
+  <p>После смены никнейма старый ник станет свободным.</p>
  `,async()=>{
   const username=$("settingNick").value.trim(),theme=$("settingTheme").value,file=$("settingAvatar").files[0];
-  if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){note("appMsg","Ник: 3–20 английских букв, цифр или _.");return;}
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){note("appMsg","Ник: 3–20 английских букв, цифр или _.");return}
   try{
    let avatar_url=p.avatar_url;
    if(file){
@@ -748,46 +674,54 @@ async function openSettings(){
     if(file.size>5*1024*1024)throw new Error("Аватар должен быть меньше 5 МБ.");
     const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"")||"jpg";
     const path=user.id+"/"+Date.now()+"."+ext;
-    const {error:up}=await supabaseClient.storage.from("avatars").upload(path,file,{contentType:file.type,upsert:true});
-    if(up)throw up;
+    const {error:up}=await supabaseClient.storage.from("avatars").upload(path,file,{contentType:file.type,upsert:true});if(up)throw up;
     avatar_url=supabaseClient.storage.from("avatars").getPublicUrl(path).data.publicUrl;
    }
    const {error}=await supabaseClient.from("profiles").update({username,avatar_url,theme}).eq("id",user.id);
-   if(error){if(error.code==="23505")throw new Error("Этот никнейм уже занят.");throw error;}
+   if(error){if(error.code==="23505")throw new Error("Этот никнейм уже занят.");throw error}
    await supabaseClient.auth.updateUser({data:{username}});
    profile=await getProfile(user.id);$("myName").textContent=profile.username;applyTheme(theme);
    closeModal();await loadConversations();note("appMsg","Настройки сохранены!");
-  }catch(err){showError("appMsg",err);}
+  }catch(e){showError("appMsg",e)}
  });
- $("settingTheme").value=p.theme||"system";
+ $("settingTheme").value=p.theme||"dark";
+ function updateThemePreview(){
+  const v=$("settingTheme").value;
+  $("darkCard").classList.toggle("selected",v==="dark");
+  $("lightCard").classList.toggle("selected",v==="light");
+  applyTheme(v);
+ }
+ $("settingTheme").onchange=updateThemePreview;
+ $("darkCard").onclick=()=>{$("settingTheme").value="dark";updateThemePreview()};
+ $("lightCard").onclick=()=>{$("settingTheme").value="light";updateThemePreview()};
+ $("settingNick").oninput=()=>{$("settingsNamePreview").textContent=$("settingNick").value||"VYBE"};
+ $("settingAvatar").onchange=()=>{
+  const f=$("settingAvatar").files[0];if(!f)return;
+  if(!f.type.startsWith("image/"))return;
+  const reader=new FileReader();reader.onload=()=>{$("settingsAvatarPreview").innerHTML=`<img src="${reader.result}" alt="">`};reader.readAsDataURL(f);
+ };
+ updateThemePreview();
 }
 $("settingsButton").onclick=()=>openSettings().catch(e=>showError("appMsg",e));
 
 async function adminPanel(){
- if(user.id!==OWNER_ID){note("appMsg","Нет доступа.");return;}
+ if(user.id!==OWNER_ID){note("appMsg","Нет доступа.");return}
  try{
   const {data,error}=await supabaseClient.from("permanent_bans").select("id,username,email,reason,created_at").order("created_at",{ascending:false});
   if(error)throw error;
-  let html="<h2>Администрирование VYBE</h2><p>Постоянные блокировки аккаунтов.</p>";
-  html+='<div class="section">ЗАБЛОКИРОВАННЫЕ АККАУНТЫ</div>';
-  for(const b of data||[]){
-   html+=`<div class="item"><span class="name">${escapeText(b.username)}<br><span class="muted">${escapeText(b.email)}</span></span><button data-unban="${b.id}">Снять бан</button></div>`;
-  }
-  html+='<p>Для блокировки пользователя открой его личный чат и воспользуйся командой администратора через профиль.</p>';
+  let html="<h2>Администрирование VYBE</h2><p>Список постоянных блокировок аккаунтов.</p><div class='section'>ЗАБЛОКИРОВАННЫЕ АККАУНТЫ</div>";
+  for(const b of data||[])html+=`<div class="item"><span class="name">${escapeText(b.username)}<br><span class="muted">${escapeText(b.email)}</span></span><button data-unban="${b.id}">Снять бан</button></div>`;
+  if(!data?.length)html+="<p>Пока нет заблокированных аккаунтов.</p>";
   openModal(html);
   $("modalContent").querySelectorAll("[data-unban]").forEach(btn=>btn.onclick=async()=>{
    try{
     const {error}=await supabaseClient.rpc("vybe_remove_permanent_ban",{ban_id:Number(btn.dataset.unban)});
-    if(error)throw error;
-    await adminPanel();note("appMsg","Блокировка снята.");
-   }catch(err){showError("appMsg",err);}
+    if(error)throw error;await adminPanel();note("appMsg","Блокировка снята.");
+   }catch(e){showError("appMsg",e)}
   });
- }catch(err){showError("appMsg",err);}
+ }catch(e){showError("appMsg",e)}
 }
-if(user?.id===OWNER_ID){
- const adminBtn=document.createElement("button");adminBtn.className="smallbtn";adminBtn.textContent="Админ";
- adminBtn.onclick=adminPanel;$("settingsButton").after(adminBtn);
-}
+$("adminButton").onclick=adminPanel;
 
 init();
 </script>
