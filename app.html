@@ -365,12 +365,7 @@ async function showConversation(chatId,friendId,name){
   await loadMessages();
   subscribeToMessages(chatId);
 }
-  currentChat=chatId;currentFriend=friendId;
-  $("chatTitle").textContent=name;
-  $("messageInput").disabled=false;
-  $("sendButton").disabled=false;
-  await loadMessages();
-}
+  
 
 async function loadMessages(){
   if(!currentChat)return;
