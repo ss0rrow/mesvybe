@@ -117,6 +117,41 @@ input:focus{border-color:#a879ff}
   <div class="msg" id="appMsg"></div>
 </div>
 
+  <div id="resetPanel" style="
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  background:#09090d;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+">
+  <div style="
+    background:#15151d;
+    padding:25px;
+    border-radius:18px;
+    width:100%;
+    max-width:360px;
+  ">
+    <h2>Новый пароль</h2>
+    <p style="color:#999">Придумай новый пароль для VYBE</p>
+
+    <input
+      id="newPassword"
+      type="password"
+      placeholder="Новый пароль"
+      minlength="6"
+      style="width:100%;padding:14px;margin:12px 0"
+    >
+
+    <button id="saveNewPassword" class="primary" type="button">
+      Сохранить пароль
+    </button>
+
+    <p id="resetMsg"></p>
+  </div>
+</div>
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
