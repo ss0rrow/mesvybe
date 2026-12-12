@@ -491,12 +491,19 @@ $("sendForm").onsubmit=async e=>{
   finally{$("sendButton").disabled=false}
 };
 
-const {data:{session}}=await supabase.auth.getSession();
+(async()=>{
+  const {data:{session},error}=await supabase.auth.getSession();
 
-if(session && !isPasswordRecovery){
-  try{
-    await startApp(session.user);
-  }catch(err){
-    note("authMsg",err.message);
+  if(error){
+    note("authMsg",error.message);
+    return;
   }
-}
+
+  if(session && !isPasswordRecovery){
+    try{
+      await startApp(session.user);
+    }catch(err){
+      note("authMsg",err.message);
+    }
+  }
+})();
