@@ -196,6 +196,36 @@ supabase.auth.onAuthStateChange((event, session) => {
     $("auth").style.display = "none";
   }
 });
+  
+$("verifyRecoveryCode").onclick = async () => {
+  const email = $("email").value.trim();
+  const token = $("recoveryCode").value.trim();
+
+  if(!email || token.length !== 6){
+    $("recoveryCodeMsg").textContent = "Введи Email и шестизначный код";
+    return;
+  }
+
+  try{
+    const {data,error} = await supabase.auth.verifyOtp({
+      email: email,
+      token: token,
+      type: "recovery"
+    });
+
+    if(error) throw error;
+
+    user = data.user;
+    isPasswordRecovery = true;
+    $("recoveryCodePanel").style.display = "none";
+    $("resetPanel").style.display = "flex";
+    $("auth").style.display = "none";
+
+  }catch(err){
+    $("recoveryCodeMsg").textContent = err.message;
+  }
+};
+
 
 $("saveNewPassword").onclick = async () => {
   const password = $("newPassword").value;
