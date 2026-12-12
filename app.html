@@ -7,13 +7,11 @@
 <title>VYBE — Messenger</title>
 <style>
 *{box-sizing:border-box}
-  html,body{
-  touch-action: manipulation;
-  -webkit-text-size-adjust: 100%;
-}
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{margin:0;background:#09090d;color:#fff;font-family:Arial,sans-serif}
 button,input{font:inherit}
 button{cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
 .hidden{display:none!important}
 .auth{max-width:410px;margin:9vh auto;padding:28px;background:#111116;border:1px solid #292631;border-radius:22px}
 .logo{text-align:center;font-size:30px;font-weight:800;letter-spacing:3px;color:#b58aff;margin-bottom:8px}
@@ -27,7 +25,7 @@ input:focus{border-color:#a879ff}
 .primary{width:100%;padding:14px;border:0;border-radius:10px;background:#8955d8;color:white;font-weight:bold;margin-top:18px}
 .msg{color:#c6a5ff;text-align:center;font-size:13px;margin-top:15px;overflow-wrap:anywhere}
 .app{max-width:1000px;margin:auto;min-height:100vh;padding:18px}
-.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292631;padding:10px 0 18px}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292631;padding:10px 0 18px;gap:10px}
 .brand{font-size:25px;font-weight:800;letter-spacing:2px;color:#b58aff}
 .smallbtn{background:#24212d;color:#ddd;border:1px solid #383342;padding:9px 12px;border-radius:9px}
 .layout{display:grid;grid-template-columns:310px 1fr;gap:15px;margin-top:18px}
@@ -49,470 +47,646 @@ input:focus{border-color:#a879ff}
 .send input{flex:1;min-width:0}
 .send button{border:0;background:#8955d8;color:white;border-radius:10px;padding:0 16px}
 .empty{color:#888;text-align:center;margin:auto;padding:25px;line-height:1.6}
-@media(max-width:700px){.app{padding:12px}.layout{grid-template-columns:1fr}.chat{min-height:470px}.messages{min-height:280px}.auth{margin:5vh 14px}}
+#debugStatus{font-size:11px;color:#777;text-align:center;padding:8px}
+#resetPanel{display:none;position:fixed;inset:0;z-index:9999;background:#09090d;align-items:center;justify-content:center;padding:20px}
+.resetBox{background:#15151d;padding:25px;border-radius:18px;width:100%;max-width:360px}
+@media(max-width:700px){
+ .app{padding:12px}
+ .layout{grid-template-columns:1fr}
+ .chat{min-height:470px}
+ .messages{min-height:280px}
+ .auth{margin:5vh 14px}
+}
 </style>
 </head>
 <body>
 
-
-
 <div class="auth" id="auth">
-  <div class="logo">◉ VYBE</div>
-  <div class="sub">Your chats. Everywhere.</div>
-  <div class="tabs">
-    <button class="tab active" id="regTab">Регистрация</button>
-    <button class="tab" id="loginTab">Вход</button>
+ <div class="logo">◉ VYBE</div>
+ <div class="sub">Your chats. Everywhere.</div>
+ <div class="tabs">
+  <button class="tab active" id="regTab" type="button">Регистрация</button>
+  <button class="tab" id="loginTab" type="button">Вход</button>
+ </div>
+ <form id="authForm">
+  <div id="nickBlock">
+   <label>Никнейм</label>
+   <input id="nick" placeholder="Например, Alex123" maxlength="20" autocomplete="username">
   </div>
-  <form id="authForm">
-    <div id="nickBlock">
-      <label>Никнейм</label>
-      <input id="nick" placeholder="Например, Alex123" maxlength="20">
-    </div>
-    <label>Email</label>
-    <input id="email" type="email" placeholder="you@example.com" required>
-    <label>Пароль</label>
-    <input id="password" type="password" minlength="8" placeholder="Минимум 8 символов" required>
-    <button class="primary" id="authButton" type="submit">
-  Создать аккаунт
-</button>
-
-<button type="button" class="smallbtn" id="forgotPassword">
-  Забыли пароль?
-</button>
-
-</form>
-
-<div class="msg" id="authMsg"></div>
+  <label>Email</label>
+  <input id="email" type="email" placeholder="you@example.com" required autocomplete="email">
+  <label>Пароль</label>
+  <input id="password" type="password" minlength="8" placeholder="Минимум 8 символов" required autocomplete="current-password">
+  <button class="primary" id="authButton" type="submit">Создать аккаунт</button>
+  <button type="button" class="smallbtn" id="forgotPassword" style="margin-top:12px">Забыли пароль?</button>
+ </form>
+ <div class="msg" id="authMsg"></div>
 </div>
 
 <div class="app hidden" id="app">
-  <div class="top">
-    <div class="brand">◉ VYBE</div>
-    <div>
-      <span class="muted" id="myName"></span>
-      <button class="smallbtn" id="logout">Выйти</button>
-    </div>
+ <div class="top">
+  <div class="brand">◉ VYBE</div>
+  <div>
+   <span class="muted" id="myName"></span>
+   <button class="smallbtn" id="logout" type="button">Выйти</button>
   </div>
+ </div>
+ <div class="layout">
+  <div class="panel">
+   <div class="section">ПОИСК ПОЛЬЗОВАТЕЛЕЙ</div>
+   <input id="searchInput" placeholder="Введи никнейм">
+   <button class="primary" id="searchButton" type="button">Найти</button>
+   <div id="searchResults"></div>
 
-  <div class="layout">
-    <div class="panel">
-      <div class="section">ПОИСК ПОЛЬЗОВАТЕЛЕЙ</div>
-      <input id="searchInput" placeholder="Введи никнейм">
-      <button class="primary" id="searchButton">Найти</button>
-      <div id="searchResults"></div>
+   <div class="section">ЗАЯВКИ В ДРУЗЬЯ</div>
+   <div id="requests"><div class="muted">Загрузка...</div></div>
 
-      <div class="section">ЗАЯВКИ В ДРУЗЬЯ</div>
-      <div id="requests"><div class="muted">Загрузка...</div></div>
+   <div class="section">МОИ ДРУЗЬЯ</div>
+   <div id="friends"><div class="muted">Пока нет друзей</div></div>
 
-      <div class="section">МОИ ДРУЗЬЯ</div>
-      <div id="friends"><div class="muted">Пока нет друзей</div></div>
-
-      <div class="section">МОИ ЧАТЫ</div>
-      <div id="conversations"><div class="muted">Пока нет чатов</div></div>
-    </div>
-
-    <div class="chat">
-      <div class="chathead" id="chatTitle">Личные сообщения</div>
-      <div class="messages" id="messages">
-        <div class="empty">Выбери друга, чтобы начать переписку 💜</div>
-      </div>
-      <form class="send" id="sendForm">
-        <input id="messageInput" placeholder="Напиши сообщение..." autocomplete="off" disabled>
-        <button id="sendButton" disabled>➤</button>
-      </form>
-    </div>
+   <div class="section">МОИ ЧАТЫ</div>
+   <div id="conversations"><div class="muted">Пока нет чатов</div></div>
   </div>
-  <div class="msg" id="appMsg"></div>
+  <div class="chat">
+   <div class="chathead" id="chatTitle">Личные сообщения</div>
+   <div class="messages" id="messages">
+    <div class="empty">Выбери друга, чтобы начать переписку 💜</div>
+   </div>
+   <form class="send" id="sendForm">
+    <input id="messageInput" placeholder="Напиши сообщение..." autocomplete="off" disabled>
+    <button id="sendButton" type="submit" disabled>➤</button>
+   </form>
+  </div>
+ </div>
+ <div class="msg" id="appMsg"></div>
 </div>
 
-  <div id="resetPanel" style="
-  display:none;
-  position:fixed;
-  inset:0;
-  z-index:9999;
-  background:#09090d;
-  align-items:center;
-  justify-content:center;
-  padding:20px;
-">
-  <div style="
-    background:#15151d;
-    padding:25px;
-    border-radius:18px;
-    width:100%;
-    max-width:360px;
-  ">
-    <h2>Новый пароль</h2>
-    <p style="color:#999">Придумай новый пароль для VYBE</p>
-
-    <input
-      id="newPassword"
-      type="password"
-      placeholder="Новый пароль"
-      minlength="6"
-      style="width:100%;padding:14px;margin:12px 0"
-    >
-
-    <button id="saveNewPassword" class="primary" type="button">
-      Сохранить пароль
-    </button>
-
-    <p id="resetMsg"></p>
-  </div>
+<div id="resetPanel">
+ <div class="resetBox">
+  <h2>Новый пароль</h2>
+  <p style="color:#999">Придумай новый пароль для VYBE</p>
+  <input id="newPassword" type="password" placeholder="Новый пароль" minlength="8">
+  <button id="saveNewPassword" class="primary" type="button">Сохранить пароль</button>
+  <p id="resetMsg" class="msg"></p>
+ </div>
 </div>
-  
-<div id="debugStatus" style="color:white;padding:10px">
-  Проверяем подключение Supabase...
-</div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
-  onload="document.getElementById('debugStatus').textContent='Supabase загружен'"
-  onerror="document.getElementById('debugStatus').textContent='ОШИБКА: Supabase не загрузился'">
-</script>
+
+<div id="debugStatus">Подключаем Supabase...</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
+"use strict";
 
-// ВСТАВЬ СВОИ ПРЕЖНИЕ ДАННЫЕ:
 const SUPABASE_URL = "https://rxycxafvjevgwcnrucpr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_LUevzayF5fDnvXzFT66n5w_TkcLEU2U";
 
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
 const $ = id => document.getElementById(id);
+const note = (id,text) => { $(id).textContent = text; };
+
+let supabaseClient = null;
 let mode = "register";
 let user = null;
 let currentChat = null;
-let isPasswordRecovery = false;
-
-supabase.auth.onAuthStateChange((event, session) => {
-  if(event === "PASSWORD_RECOVERY" && session){
-    isPasswordRecovery = true;
-    user = session.user;
-    $("resetPanel").style.display = "flex";
-    $("app").style.display = "none";
-    $("auth").style.display = "none";
-  }
-});
-  
-
-   
-
-
-$("saveNewPassword").onclick = async () => {
-  const password = $("newPassword").value;
-
-  if(password.length < 6){
-    $("resetMsg").textContent = "Пароль должен содержать минимум 6 символов";
-    return;
-  }
-
-  try{
-    const {error} = await supabase.auth.updateUser({
-      password: password
-    });
-
-    if(error) throw error;
-
-    $("resetMsg").textContent = "Пароль успешно изменён!";
-
-    setTimeout(async () => {
-      $("resetPanel").style.display = "none";
-      isPasswordRecovery = false;
-      await startApp(user);
-    }, 1200);
-
-  }catch(err){
-    $("resetMsg").textContent = err.message;
-  }
-};
 let currentFriend = null;
 let messagesSubscription = null;
+let isPasswordRecovery = false;
+let starting = false;
 
-function subscribeToMessages(chatId){
-  if(messagesSubscription){
-    supabase.removeChannel(messagesSubscription);
-    messagesSubscription = null;
-  }
-
-  messagesSubscription = supabase
-    .channel("chat-" + chatId)
-    .on(
-      "postgres_changes",
-      {
-        event: "INSERT",
-        schema: "public",
-        table: "messages",
-        filter: "conversation_id=eq." + chatId
-      },
-      async () => {
-        await loadMessages();
-      }
-    )
-    .subscribe();
+function escapeText(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
 }
 
-function note(id,text){$(id).textContent=text}
-function escapeText(s){
-  return String(s).replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[c]);
+function showError(id,err){
+ console.error(err);
+ note(id,err?.message || String(err));
 }
 
 function setMode(m){
-  mode=m;
-  $("nickBlock").classList.toggle("hidden",m!=="register");
-  $("regTab").classList.toggle("active",m==="register");
-  $("loginTab").classList.toggle("active",m==="login");
-  $("authButton").textContent=m==="register"?"Создать аккаунт":"Войти";
-  note("authMsg","");
+ mode=m;
+ $("nickBlock").classList.toggle("hidden",m!=="register");
+ $("nick").required=m==="register";
+ $("regTab").classList.toggle("active",m==="register");
+ $("loginTab").classList.toggle("active",m==="login");
+ $("authButton").textContent=m==="register"?"Создать аккаунт":"Войти";
+ note("authMsg","");
 }
-$("regTab").onclick=()=>setMode("register");
-$("loginTab").onclick=()=>setMode("login");
+
+$("regTab").addEventListener("click",()=>setMode("register"));
+$("loginTab").addEventListener("click",()=>setMode("login"));
 
 async function getProfile(id){
-  const {data,error}=await supabase.from("profiles")
-    .select("id,username").eq("id",id).single();
-  if(error) throw error;
-  return data;
+ const {data,error}=await supabaseClient
+  .from("profiles")
+  .select("id,username")
+  .eq("id",id)
+  .maybeSingle();
+
+ if(error) throw error;
+ if(!data) throw new Error("Профиль не найден. Возможно, профиль не создался при регистрации.");
+ return data;
 }
 
-  $("forgotPassword").onclick=async()=>{
-  const email=$("email").value.trim();
-
-  if(!email){
-    note("authMsg","Сначала введи Email");
-    return;
-  }
-
-  try{
-    const {error}=await supabase.auth.resetPasswordForEmail(email,{
-      redirectTo:"https://ss0rrow.github.io/mesvybe/app.html"
-    });
-
-    if(error) throw error;
-
-    note("authMsg","Письмо для сброса пароля отправлено!");
-  }catch(err){
-    note("authMsg",err.message);
-  }
-};
-$("authForm").onsubmit=async e=>{
-  e.preventDefault();
-  $("authButton").disabled=true;
-  note("authMsg","Подключаемся...");
-  try{
-    const email=$("email").value.trim();
-    const password=$("password").value;
-    if(mode==="register"){
-      const username=$("nick").value.trim();
-      if(!/^[A-Za-z0-9_]{3,20}$/.test(username))
-        throw new Error("Ник: 3–20 английских букв, цифр или _.");
-      const {data,error}=await supabase.auth.signUp({
-  email,
-  password,
-  options:{
-    data:{username},
-    emailRedirectTo:"https://ss0rrow.github.io/mesvybe/app.html"
-  }
-});
-      if(error) throw error;
-      if(data.session) await startApp(data.user);
-      else note("authMsg","Регистрация создана! Подтверди Email, затем войди.");
-    }else{
-      const {data,error}=await supabase.auth.signInWithPassword({email,password});
-      if(error) throw error;
-      await startApp(data.user);
-    }
-  }catch(err){note("authMsg",err.message)}
-  finally{$("authButton").disabled=false}
-};
-
 async function startApp(u){
+ if(starting) return;
+ starting=true;
+ try{
   user=u;
   const profile=await getProfile(user.id);
   $("myName").textContent=profile.username;
   $("auth").classList.add("hidden");
   $("app").classList.remove("hidden");
   await refreshAll();
+  note("appMsg","");
+ }catch(err){
+  showError("authMsg",err);
+  $("app").classList.add("hidden");
+  $("auth").classList.remove("hidden");
+ }finally{
+  starting=false;
+ }
 }
 
-$("logout").onclick=async()=>{
-  await supabase.auth.signOut();
+function showRecovery(){
+ $("resetPanel").style.display="flex";
+ $("app").classList.add("hidden");
+ $("auth").classList.add("hidden");
+}
+
+async function init(){
+ try{
+  if(!window.supabase || !window.supabase.createClient){
+   throw new Error("Библиотека Supabase не загрузилась. Обнови страницу.");
+  }
+
+  supabaseClient=window.supabase.createClient(
+   SUPABASE_URL,
+   SUPABASE_KEY
+  );
+
+  note("debugStatus","Supabase готов к работе");
+
+  supabaseClient.auth.onAuthStateChange((event,session)=>{
+   if(event==="PASSWORD_RECOVERY" && session){
+    isPasswordRecovery=true;
+    user=session.user;
+    showRecovery();
+   }
+  });
+
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error) throw error;
+
+  if(data.session && !isPasswordRecovery){
+   await startApp(data.session.user);
+  }
+ }catch(err){
+  showError("authMsg",err);
+  note("debugStatus","Ошибка запуска VYBE");
+  console.error(err);
+ }
+}
+
+$("authForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ const button=$("authButton");
+ if(button.disabled) return;
+
+ button.disabled=true;
+ note("authMsg","Подключаемся...");
+
+ try{
+  const email=$("email").value.trim();
+  const password=$("password").value;
+
+  if(!email) throw new Error("Введи Email.");
+  if(!password) throw new Error("Введи пароль.");
+
+  if(mode==="register"){
+   const username=$("nick").value.trim();
+
+   if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){
+    throw new Error("Ник: 3–20 английских букв, цифр или _.");
+   }
+
+   const {data,error}=await supabaseClient.auth.signUp({
+    email,
+    password,
+    options:{
+     data:{username},
+     emailRedirectTo:"https://ss0rrow.github.io/mesvybe/app.html"
+    }
+   });
+
+   if(error) throw error;
+
+   if(data.session){
+    await startApp(data.user);
+   }else{
+    note("authMsg","Регистрация создана! Подтверди Email, затем войди.");
+   }
+  }else{
+   const {data,error}=await supabaseClient.auth.signInWithPassword({
+    email,
+    password
+   });
+
+   if(error) throw error;
+   await startApp(data.user);
+  }
+ }catch(err){
+  showError("authMsg",err);
+ }finally{
+  button.disabled=false;
+ }
+});
+
+$("forgotPassword").addEventListener("click",async()=>{
+ const email=$("email").value.trim();
+
+ if(!email){
+  note("authMsg","Сначала введи Email.");
+  return;
+ }
+
+ const button=$("forgotPassword");
+ button.disabled=true;
+ note("authMsg","Отправляем письмо...");
+
+ try{
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{
+   redirectTo:"https://ss0rrow.github.io/mesvybe/app.html"
+  });
+
+  if(error) throw error;
+  note("authMsg","Письмо отправлено. Проверь почту.");
+ }catch(err){
+  showError("authMsg",err);
+ }finally{
+  button.disabled=false;
+ }
+});
+
+$("saveNewPassword").addEventListener("click",async()=>{
+ const password=$("newPassword").value;
+ const button=$("saveNewPassword");
+
+ if(password.length<8){
+  note("resetMsg","Пароль должен содержать минимум 8 символов.");
+  return;
+ }
+
+ button.disabled=true;
+ note("resetMsg","Сохраняем пароль...");
+
+ try{
+  const {error}=await supabaseClient.auth.updateUser({password});
+  if(error) throw error;
+
+  note("resetMsg","Пароль успешно изменён!");
+
+  setTimeout(()=>{
+   $("resetPanel").style.display="none";
+   isPasswordRecovery=false;
+   location.reload();
+  },1200);
+ }catch(err){
+  showError("resetMsg",err);
+ }finally{
+  button.disabled=false;
+ }
+});
+
+$("logout").addEventListener("click",async()=>{
+ try{
+  if(messagesSubscription){
+   await supabaseClient.removeChannel(messagesSubscription);
+   messagesSubscription=null;
+  }
+  await supabaseClient.auth.signOut();
   location.reload();
-};
+ }catch(err){
+  showError("appMsg",err);
+ }
+});
 
 async function refreshAll(){
-  await loadRequests();
-  await loadFriends();
-  await loadConversations();
+ await loadRequests();
+ await loadFriends();
+ await loadConversations();
 }
 
 async function loadRequests(){
-  const {data,error}=await supabase.from("friend_requests")
-    .select("id,sender_id,created_at")
-    .eq("receiver_id",user.id).eq("status","pending")
-    .order("created_at",{ascending:false});
-  if(error) throw error;
-  const el=$("requests");el.innerHTML="";
-  if(!data.length){el.innerHTML='<div class="muted">Нет новых заявок</div>';return}
-  for(const r of data){
-    const p=await getProfile(r.sender_id);
-    const div=document.createElement("div");div.className="item";
-    div.innerHTML=`<span class="name">${escapeText(p.username)}</span>
-      <button>Принять</button>`;
-    div.querySelector("button").onclick=async()=>{
-      const {error}=await supabase.from("friend_requests")
-        .update({status:"accepted"}).eq("id",r.id);
-      if(error) note("appMsg",error.message);
-      else {note("appMsg","Заявка принята!");await refreshAll()}
-    };
-    el.appendChild(div);
-  }
+ const {data,error}=await supabaseClient.from("friend_requests")
+  .select("id,sender_id,created_at")
+  .eq("receiver_id",user.id)
+  .eq("status","pending")
+  .order("created_at",{ascending:false});
+
+ if(error) throw error;
+
+ const el=$("requests");
+ el.innerHTML="";
+
+ if(!data.length){
+  el.innerHTML='<div class="muted">Нет новых заявок</div>';
+  return;
+ }
+
+ for(const r of data){
+  const p=await getProfile(r.sender_id);
+  const div=document.createElement("div");
+  div.className="item";
+
+  div.innerHTML=`
+   <span class="name">${escapeText(p.username)}</span>
+   <button type="button">Принять</button>
+  `;
+
+  div.querySelector("button").addEventListener("click",async()=>{
+   try{
+    const {error}=await supabaseClient.from("friend_requests")
+     .update({status:"accepted"})
+     .eq("id",r.id)
+     .eq("receiver_id",user.id);
+
+    if(error) throw error;
+
+    note("appMsg","Заявка принята!");
+    await refreshAll();
+   }catch(err){
+    showError("appMsg",err);
+   }
+  });
+
+  el.appendChild(div);
+ }
 }
 
 async function loadFriends(){
-  const {data,error}=await supabase.from("friend_requests")
-    .select("sender_id,receiver_id")
-    .eq("status","accepted")
-    .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`);
-  if(error) throw error;
-  const el=$("friends");el.innerHTML="";
-  if(!data.length){el.innerHTML='<div class="muted">Пока нет друзей</div>';return}
-  for(const r of data){
-    const id=r.sender_id===user.id?r.receiver_id:r.sender_id;
-    const p=await getProfile(id);
-    const div=document.createElement("div");div.className="item";
-    div.innerHTML=`<span class="name">${escapeText(p.username)}</span>
-      <button>Написать</button>`;
-    div.querySelector("button").onclick=()=>openChat(id,p.username);
-    el.appendChild(div);
-  }
+ const {data,error}=await supabaseClient.from("friend_requests")
+  .select("sender_id,receiver_id")
+  .eq("status","accepted")
+  .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`);
+
+ if(error) throw error;
+
+ const el=$("friends");
+ el.innerHTML="";
+
+ if(!data.length){
+  el.innerHTML='<div class="muted">Пока нет друзей</div>';
+  return;
+ }
+
+ for(const r of data){
+  const id=r.sender_id===user.id?r.receiver_id:r.sender_id;
+  const p=await getProfile(id);
+
+  const div=document.createElement("div");
+  div.className="item";
+  div.innerHTML=`
+   <span class="name">${escapeText(p.username)}</span>
+   <button type="button">Написать</button>
+  `;
+
+  div.querySelector("button").addEventListener("click",()=>{
+   openChat(id,p.username);
+  });
+
+  el.appendChild(div);
+ }
 }
 
-$("searchButton").onclick=async()=>{
-  const q=$("searchInput").value.trim();
-  const el=$("searchResults");el.innerHTML="";
-  if(q.length<3){el.textContent="Введи минимум 3 символа";return}
-  try{
-    const {data,error}=await supabase.from("profiles")
-      .select("id,username").ilike("username",q).limit(10);
-    if(error) throw error;
-    if(!data.length){el.textContent="Пользователь не найден";return}
-    for(const p of data){
-      if(p.id===user.id) continue;
-      const div=document.createElement("div");div.className="item";
-      div.innerHTML=`<span class="name">${escapeText(p.username)}</span>
-        <button>Добавить</button>`;
-      div.querySelector("button").onclick=()=>sendRequest(p.id);
-      el.appendChild(div);
-    }
-  }catch(err){el.textContent=err.message}
-};
+$("searchButton").addEventListener("click",async()=>{
+ const q=$("searchInput").value.trim();
+ const el=$("searchResults");
+ el.innerHTML="";
+
+ if(q.length<3){
+  el.textContent="Введи минимум 3 символа";
+  return;
+ }
+
+ try{
+  const {data,error}=await supabaseClient.from("profiles")
+   .select("id,username")
+   .ilike("username",q)
+   .limit(10);
+
+  if(error) throw error;
+
+  const users=data.filter(p=>p.id!==user.id);
+
+  if(!users.length){
+   el.textContent="Пользователь не найден";
+   return;
+  }
+
+  for(const p of users){
+   const div=document.createElement("div");
+   div.className="item";
+
+   div.innerHTML=`
+    <span class="name">${escapeText(p.username)}</span>
+    <button type="button">Добавить</button>
+   `;
+
+   div.querySelector("button").addEventListener("click",()=>{
+    sendRequest(p.id);
+   });
+
+   el.appendChild(div);
+  }
+ }catch(err){
+  showError("appMsg",err);
+ }
+});
 
 async function sendRequest(target){
-  try{
-    const {error}=await supabase.from("friend_requests").insert({
-      sender_id:user.id,receiver_id:target
-    });
-    if(error){
-      if(error.code==="23505") throw new Error("Заявка этому пользователю уже отправлена.");
-      throw error;
-    }
-    note("appMsg","Заявка отправлена!");
-  }catch(err){note("appMsg",err.message)}
+ try{
+  const {error}=await supabaseClient.from("friend_requests").insert({
+   sender_id:user.id,
+   receiver_id:target
+  });
+
+  if(error){
+   if(error.code==="23505"){
+    throw new Error("Заявка этому пользователю уже отправлена.");
+   }
+   throw error;
+  }
+
+  note("appMsg","Заявка отправлена!");
+ }catch(err){
+  showError("appMsg",err);
+ }
 }
 
 async function loadConversations(){
-  const {data,error}=await supabase.from("conversations")
-    .select("id,user1_id,user2_id")
-    .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`);
-  if(error) throw error;
-  const el=$("conversations");el.innerHTML="";
-  if(!data.length){el.innerHTML='<div class="muted">Пока нет чатов</div>';return}
-  for(const c of data){
-    const other=c.user1_id===user.id?c.user2_id:c.user1_id;
-    const p=await getProfile(other);
-    const div=document.createElement("div");div.className="item";
-    div.innerHTML=`<span class="name">${escapeText(p.username)}</span>
-      <button>Открыть</button>`;
-    div.querySelector("button").onclick=()=>showConversation(c.id,other,p.username);
-    el.appendChild(div);
-  }
+ const {data,error}=await supabaseClient.from("conversations")
+  .select("id,user1_id,user2_id")
+  .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`);
+
+ if(error) throw error;
+
+ const el=$("conversations");
+ el.innerHTML="";
+
+ if(!data.length){
+  el.innerHTML='<div class="muted">Пока нет чатов</div>';
+  return;
+ }
+
+ for(const c of data){
+  const other=c.user1_id===user.id?c.user2_id:c.user1_id;
+  const p=await getProfile(other);
+
+  const div=document.createElement("div");
+  div.className="item";
+
+  div.innerHTML=`
+   <span class="name">${escapeText(p.username)}</span>
+   <button type="button">Открыть</button>
+  `;
+
+  div.querySelector("button").addEventListener("click",()=>{
+   showConversation(c.id,other,p.username);
+  });
+
+  el.appendChild(div);
+ }
 }
 
 async function openChat(friendId,name){
-  try{
-    const {data,error}=await supabase.rpc("create_dm",{target_user:friendId});
-    if(error) throw error;
-    await loadConversations();
-    await showConversation(data,friendId,name);
-  }catch(err){note("appMsg",err.message)}
+ try{
+  const {data,error}=await supabaseClient.rpc("create_dm",{
+   target_user:friendId
+  });
+
+  if(error) throw error;
+
+  await loadConversations();
+  await showConversation(data,friendId,name);
+ }catch(err){
+  showError("appMsg",err);
+ }
 }
 
 async function showConversation(chatId,friendId,name){
-  currentChat=chatId;
-  currentFriend=friendId;
+ currentChat=chatId;
+ currentFriend=friendId;
 
-  $("chatTitle").textContent=name;
-  $("messageInput").disabled=false;
-  $("sendButton").disabled=false;
+ $("chatTitle").textContent=name;
+ $("messageInput").disabled=false;
+ $("sendButton").disabled=false;
 
-  await loadMessages();
-  subscribeToMessages(chatId);
+ await loadMessages();
+ subscribeToMessages(chatId);
 }
-  
+
+function subscribeToMessages(chatId){
+ if(messagesSubscription){
+  supabaseClient.removeChannel(messagesSubscription);
+  messagesSubscription=null;
+ }
+
+ messagesSubscription=supabaseClient
+  .channel("chat-"+chatId)
+  .on("postgres_changes",{
+   event:"INSERT",
+   schema:"public",
+   table:"messages",
+   filter:"conversation_id=eq."+chatId
+  },async()=>{
+   await loadMessages();
+  })
+  .subscribe(status=>{
+   if(status==="CHANNEL_ERROR"){
+    note("appMsg","Ошибка обновления чата в реальном времени.");
+   }
+  });
+}
 
 async function loadMessages(){
-  if(!currentChat)return;
-  const {data,error}=await supabase.from("messages")
-    .select("id,sender_id,content,created_at")
-    .eq("conversation_id",currentChat)
-    .order("created_at",{ascending:true}).limit(100);
-  if(error){note("appMsg",error.message);return}
-  const el=$("messages");el.innerHTML="";
-  if(!data.length){el.innerHTML='<div class="empty">Начни переписку 💜</div>';return}
-  for(const m of data){
-    const div=document.createElement("div");
-    div.className="bubble"+(m.sender_id===user.id?" mine":"");
-    const date=new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
-    div.innerHTML=`${escapeText(m.content)}<div class="time">${date}</div>`;
-    el.appendChild(div);
-  }
-  el.scrollTop=el.scrollHeight;
+ if(!currentChat) return;
+
+ const {data,error}=await supabaseClient.from("messages")
+  .select("id,sender_id,content,created_at")
+  .eq("conversation_id",currentChat)
+  .order("created_at",{ascending:true})
+  .limit(100);
+
+ if(error){
+  showError("appMsg",error);
+  return;
+ }
+
+ const el=$("messages");
+ el.innerHTML="";
+
+ if(!data.length){
+  el.innerHTML='<div class="empty">Начни переписку 💜</div>';
+  return;
+ }
+
+ for(const m of data){
+  const div=document.createElement("div");
+  div.className="bubble"+(m.sender_id===user.id?" mine":"");
+
+  const date=new Date(m.created_at).toLocaleTimeString("ru-RU",{
+   hour:"2-digit",
+   minute:"2-digit"
+  });
+
+  div.innerHTML=`
+   ${escapeText(m.content)}
+   <div class="time">${date}</div>
+  `;
+
+  el.appendChild(div);
+ }
+
+ el.scrollTop=el.scrollHeight;
 }
 
-$("sendForm").onsubmit=async e=>{
+$("sendForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+
+ const content=$("messageInput").value.trim();
+ if(!content || !currentChat || !user) return;
+
+ const button=$("sendButton");
+ button.disabled=true;
+
+ try{
+  const {error}=await supabaseClient.from("messages").insert({
+   conversation_id:currentChat,
+   sender_id:user.id,
+   content
+  });
+
+  if(error) throw error;
+
+  $("messageInput").value="";
+  await loadMessages();
+ }catch(err){
+  showError("appMsg",err);
+ }finally{
+  button.disabled=false;
+ }
+});
+
+$("searchInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter"){
   e.preventDefault();
-  const content=$("messageInput").value.trim();
-  if(!content||!currentChat)return;
-  $("sendButton").disabled=true;
-  try{
-    const {error}=await supabase.from("messages").insert({
-      conversation_id:currentChat,
-      sender_id:user.id,
-      content
-    });
-    if(error) throw error;
-    $("messageInput").value="";
-    await loadMessages();
-  }catch(err){note("appMsg",err.message)}
-  finally{$("sendButton").disabled=false}
-};
+  $("searchButton").click();
+ }
+});
 
-(async()=>{
-  const {data:{session},error}=await supabase.auth.getSession();
-
-  if(error){
-    note("authMsg",error.message);
-    return;
-  }
-
-  if(session && !isPasswordRecovery){
-    try{
-      await startApp(session.user);
-    }catch(err){
-      note("authMsg",err.message);
-    }
-  }
-})();
+init();
 </script>
 </body>
 </html>
