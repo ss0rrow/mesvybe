@@ -151,6 +151,26 @@ async function getProfile(id){
   return data;
 }
 
+  $("forgotPassword").onclick=async()=>{
+  const email=$("email").value.trim();
+
+  if(!email){
+    note("authMsg","Сначала введи Email");
+    return;
+  }
+
+  try{
+    const {error}=await supabase.auth.resetPasswordForEmail(email,{
+      redirectTo:"https://ss0rrow.github.io/mesvybe/app.html"
+    });
+
+    if(error) throw error;
+
+    note("authMsg","Письмо для сброса пароля отправлено!");
+  }catch(err){
+    note("authMsg",err.message);
+  }
+};
 $("authForm").onsubmit=async e=>{
   e.preventDefault();
   $("authButton").disabled=true;
