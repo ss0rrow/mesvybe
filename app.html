@@ -160,9 +160,8 @@ input:focus{border-color:#a879ff}
 alert("Обычный JavaScript работает!");
 </script>
 
-<script type="module">
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-  alert("Модуль Supabase загрузился!");
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
 
 // ВСТАВЬ СВОИ ПРЕЖНИЕ ДАННЫЕ:
 const SUPABASE_URL = "https://rxycxafvjevgwcnrucpr.supabase.co";
