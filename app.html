@@ -7,8 +7,8 @@
 <title>VYBE — Messenger</title>
 <style>
 *{box-sizing:border-box}
-html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}
-body{margin:0;background:#09090d;color:#fff;font-family:Arial,sans-serif}
+html,body{margin:0;min-height:100%;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{background:#09090d;color:#fff;font-family:Arial,sans-serif}
 button,input{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.55;cursor:not-allowed}
@@ -24,25 +24,43 @@ input{width:100%;padding:13px;background:#1a1920;border:1px solid #34303d;border
 input:focus{border-color:#a879ff}
 .primary{width:100%;padding:14px;border:0;border-radius:10px;background:#8955d8;color:white;font-weight:bold;margin-top:18px}
 .msg{color:#c6a5ff;text-align:center;font-size:13px;margin-top:15px;overflow-wrap:anywhere}
-.app{max-width:1000px;margin:auto;min-height:100vh;padding:18px}
-.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292631;padding:10px 0 18px;gap:10px}
+.app{max-width:1150px;margin:auto;min-height:100vh;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292631;padding:10px 0 16px;gap:10px}
 .brand{font-size:25px;font-weight:800;letter-spacing:2px;color:#b58aff}
 .smallbtn{background:#24212d;color:#ddd;border:1px solid #383342;padding:9px 12px;border-radius:9px}
-.layout{display:grid;grid-template-columns:310px 1fr;gap:15px;margin-top:18px}
-.panel,.chat{background:#111116;border:1px solid #292631;border-radius:16px;overflow:hidden}
-.panel{padding:16px}
-.section{font-size:14px;color:#b58aff;font-weight:bold;margin:20px 0 10px}
+.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;margin-top:15px;height:calc(100vh - 100px);min-height:540px}
+.panel,.chat{background:#111116;border:1px solid #292631;border-radius:16px;overflow:hidden;min-width:0}
+.panel{display:flex;flex-direction:column}
+.panelhead{padding:17px;border-bottom:1px solid #292631}
+.paneltitle{font-size:20px;font-weight:bold;margin-bottom:13px}
+.chatsearch{position:relative}
+.chatsearch input{padding:11px 13px;background:#1a1920}
+.chatlist{overflow-y:auto;flex:1;padding:7px}
+.chatitem{display:flex;align-items:center;gap:11px;padding:12px;border-radius:11px;cursor:pointer;margin:3px 0;min-width:0}
+.chatitem:hover{background:#1b1922}
+.chatitem.active{background:#302343}
+.avatar{width:42px;height:42px;flex-shrink:0;border-radius:50%;background:#7544bd;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:17px}
+.chatinfo{min-width:0;flex:1}
+.chatname{font-weight:bold;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chatpreview{font-size:12px;color:#888;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emptylist{padding:20px;color:#888;text-align:center;font-size:13px;line-height:1.5}
+.extras{border-top:1px solid #292631;padding:10px 14px;max-height:210px;overflow-y:auto}
+.section{font-size:12px;color:#b58aff;font-weight:bold;margin:13px 0 8px}
 .section:first-child{margin-top:0}
-.item{padding:12px;background:#1a1920;border-radius:10px;margin:7px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.item{padding:10px;background:#1a1920;border-radius:10px;margin:6px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .item button{border:0;background:#7544bd;color:white;padding:8px 10px;border-radius:8px;font-size:12px}
-.item .name{overflow-wrap:anywhere}
+.item .name{overflow-wrap:anywhere;font-size:13px}
 .muted{color:#888;font-size:12px}
-.chat{min-height:570px;display:flex;flex-direction:column}
-.chathead{padding:17px;border-bottom:1px solid #292631;font-weight:bold}
-.messages{flex:1;padding:15px;overflow-y:auto;min-height:390px}
-.bubble{max-width:82%;padding:11px 13px;border-radius:13px;background:#24212d;margin:9px 0;overflow-wrap:anywhere;white-space:pre-wrap}
-.bubble.mine{background:#57358b;margin-left:auto}
-.time{font-size:10px;color:#aaa;margin-top:5px}
+.chat{display:flex;flex-direction:column;min-height:0}
+.chathead{padding:14px 17px;border-bottom:1px solid #292631;display:flex;align-items:center;gap:12px;min-height:70px}
+.chatheadinfo{min-width:0}
+.chatheadname{font-weight:bold}
+.chatheadstatus{font-size:11px;color:#888;margin-top:4px}
+.backbtn{display:none;background:#24212d;color:#ddd;border:0;border-radius:9px;padding:9px 12px}
+.messages{flex:1;padding:15px;overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:2px}
+.bubble{display:block;width:fit-content;max-width:82%;padding:10px 13px;border-radius:13px;background:#24212d;margin:5px 0;overflow-wrap:anywhere;white-space:pre-wrap;align-self:flex-start}
+.bubble.mine{background:#57358b;align-self:flex-end}
+.time{display:block;font-size:10px;color:#aaa;margin-top:5px;text-align:right}
 .send{display:flex;gap:8px;padding:12px;border-top:1px solid #292631}
 .send input{flex:1;min-width:0}
 .send button{border:0;background:#8955d8;color:white;border-radius:10px;padding:0 16px}
@@ -51,10 +69,14 @@ input:focus{border-color:#a879ff}
 #resetPanel{display:none;position:fixed;inset:0;z-index:9999;background:#09090d;align-items:center;justify-content:center;padding:20px}
 .resetBox{background:#15151d;padding:25px;border-radius:18px;width:100%;max-width:360px}
 @media(max-width:700px){
- .app{padding:12px}
- .layout{grid-template-columns:1fr}
- .chat{min-height:470px}
- .messages{min-height:280px}
+ .app{padding:10px}
+ .layout{display:block;height:calc(100vh - 85px);min-height:0}
+ .panel{height:100%;width:100%}
+ .chat{display:none;height:100%;width:100%}
+ .layout.chat-open .panel{display:none}
+ .layout.chat-open .chat{display:flex}
+ .backbtn{display:block}
+ .extras{max-height:190px}
  .auth{margin:5vh 14px}
 }
 </style>
@@ -91,24 +113,39 @@ input:focus{border-color:#a879ff}
    <button class="smallbtn" id="logout" type="button">Выйти</button>
   </div>
  </div>
- <div class="layout">
+
+ <div class="layout" id="layout">
   <div class="panel">
-   <div class="section">ПОИСК ПОЛЬЗОВАТЕЛЕЙ</div>
-   <input id="searchInput" placeholder="Введи никнейм">
-   <button class="primary" id="searchButton" type="button">Найти</button>
-   <div id="searchResults"></div>
-
-   <div class="section">ЗАЯВКИ В ДРУЗЬЯ</div>
-   <div id="requests"><div class="muted">Загрузка...</div></div>
-
-   <div class="section">МОИ ДРУЗЬЯ</div>
-   <div id="friends"><div class="muted">Пока нет друзей</div></div>
-
-   <div class="section">МОИ ЧАТЫ</div>
-   <div id="conversations"><div class="muted">Пока нет чатов</div></div>
+   <div class="panelhead">
+    <div class="paneltitle">Сообщения</div>
+    <div class="chatsearch">
+     <input id="chatSearch" placeholder="⌕  Поиск чатов...">
+    </div>
+   </div>
+   <div class="chatlist" id="conversations">
+    <div class="emptylist">Загрузка чатов...</div>
+   </div>
+   <div class="extras">
+    <div class="section">ПОИСК ПОЛЬЗОВАТЕЛЕЙ</div>
+    <input id="searchInput" placeholder="Введи никнейм">
+    <button class="primary" id="searchButton" type="button">Найти</button>
+    <div id="searchResults"></div>
+    <div class="section">ЗАЯВКИ В ДРУЗЬЯ</div>
+    <div id="requests"><div class="muted">Загрузка...</div></div>
+    <div class="section">МОИ ДРУЗЬЯ</div>
+    <div id="friends"><div class="muted">Пока нет друзей</div></div>
+   </div>
   </div>
+
   <div class="chat">
-   <div class="chathead" id="chatTitle">Личные сообщения</div>
+   <div class="chathead">
+    <button class="backbtn" id="backToChats" type="button">←</button>
+    <div class="avatar" id="chatAvatar">V</div>
+    <div class="chatheadinfo">
+     <div class="chatheadname" id="chatTitle">Личные сообщения</div>
+     <div class="chatheadstatus" id="chatStatus">Выбери чат</div>
+    </div>
+   </div>
    <div class="messages" id="messages">
     <div class="empty">Выбери друга, чтобы начать переписку 💜</div>
    </div>
@@ -137,20 +174,21 @@ input:focus{border-color:#a879ff}
 <script>
 "use strict";
 
-const SUPABASE_URL = "https://rxycxafvjevgwcnrucpr.supabase.co";
-const SUPABASE_KEY = "sb_publishable_LUevzayF5fDnvXzFT66n5w_TkcLEU2U";
+const SUPABASE_URL="https://rxycxafvjevgwcnrucpr.supabase.co";
+const SUPABASE_KEY="sb_publishable_LUevzayF5FdnvXzFT66n5w_TkcLEU2U";
+const $=id=>document.getElementById(id);
+const note=(id,text)=>{$(id).textContent=text;};
 
-const $ = id => document.getElementById(id);
-const note = (id,text) => { $(id).textContent = text; };
-
-let supabaseClient = null;
-let mode = "register";
-let user = null;
-let currentChat = null;
-let currentFriend = null;
-let messagesSubscription = null;
-let isPasswordRecovery = false;
-let starting = false;
+let supabaseClient=null;
+let mode="register";
+let user=null;
+let currentChat=null;
+let currentFriend=null;
+let messagesSubscription=null;
+let pollTimer=null;
+let isPasswordRecovery=false;
+let starting=false;
+let chatProfiles={};
 
 function escapeText(s){
  return String(s).replace(/[&<>"']/g,c=>({
@@ -160,7 +198,7 @@ function escapeText(s){
 
 function showError(id,err){
  console.error(err);
- note(id,err?.message || String(err));
+ note(id,err?.message||String(err));
 }
 
 function setMode(m){
@@ -177,19 +215,15 @@ $("regTab").addEventListener("click",()=>setMode("register"));
 $("loginTab").addEventListener("click",()=>setMode("login"));
 
 async function getProfile(id){
- const {data,error}=await supabaseClient
-  .from("profiles")
-  .select("id,username")
-  .eq("id",id)
-  .maybeSingle();
-
+ const {data,error}=await supabaseClient.from("profiles")
+  .select("id,username").eq("id",id).maybeSingle();
  if(error) throw error;
  if(!data) throw new Error("Профиль не найден. Возможно, профиль не создался при регистрации.");
  return data;
 }
 
 async function startApp(u){
- if(starting) return;
+ if(starting)return;
  starting=true;
  try{
   user=u;
@@ -198,14 +232,13 @@ async function startApp(u){
   $("auth").classList.add("hidden");
   $("app").classList.remove("hidden");
   await refreshAll();
+  await restoreLastChat();
   note("appMsg","");
  }catch(err){
   showError("authMsg",err);
   $("app").classList.add("hidden");
   $("auth").classList.remove("hidden");
- }finally{
-  starting=false;
- }
+ }finally{starting=false;}
 }
 
 function showRecovery(){
@@ -216,19 +249,14 @@ function showRecovery(){
 
 async function init(){
  try{
-  if(!window.supabase || !window.supabase.createClient){
+  if(!window.supabase||!window.supabase.createClient)
    throw new Error("Библиотека Supabase не загрузилась. Обнови страницу.");
-  }
 
-  supabaseClient=window.supabase.createClient(
-   SUPABASE_URL,
-   SUPABASE_KEY
-  );
-
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   note("debugStatus","Supabase готов к работе");
 
   supabaseClient.auth.onAuthStateChange((event,session)=>{
-   if(event==="PASSWORD_RECOVERY" && session){
+   if(event==="PASSWORD_RECOVERY"&&session){
     isPasswordRecovery=true;
     user=session.user;
     showRecovery();
@@ -236,140 +264,89 @@ async function init(){
   });
 
   const {data,error}=await supabaseClient.auth.getSession();
-  if(error) throw error;
-
-  if(data.session && !isPasswordRecovery){
-   await startApp(data.session.user);
-  }
+  if(error)throw error;
+  if(data.session&&!isPasswordRecovery)await startApp(data.session.user);
  }catch(err){
   showError("authMsg",err);
   note("debugStatus","Ошибка запуска VYBE");
-  console.error(err);
  }
 }
 
 $("authForm").addEventListener("submit",async e=>{
  e.preventDefault();
-
  const button=$("authButton");
- if(button.disabled) return;
-
+ if(button.disabled)return;
  button.disabled=true;
  note("authMsg","Подключаемся...");
-
  try{
   const email=$("email").value.trim();
   const password=$("password").value;
-
-  if(!email) throw new Error("Введи Email.");
-  if(!password) throw new Error("Введи пароль.");
+  if(!email)throw new Error("Введи Email.");
+  if(!password)throw new Error("Введи пароль.");
 
   if(mode==="register"){
    const username=$("nick").value.trim();
-
-   if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){
+   if(!/^[A-Za-z0-9_]{3,20}$/.test(username))
     throw new Error("Ник: 3–20 английских букв, цифр или _.");
-   }
 
    const {data,error}=await supabaseClient.auth.signUp({
-    email,
-    password,
-    options:{
-     data:{username},
-     emailRedirectTo:"https://ss0rrow.github.io/mesvybe/app.html"
-    }
+    email,password,
+    options:{data:{username},emailRedirectTo:"https://ss0rrow.github.io/mesvybe/app.html"}
    });
-
-   if(error) throw error;
-
-   if(data.session){
-    await startApp(data.user);
-   }else{
-    note("authMsg","Регистрация создана! Подтверди Email, затем войди.");
-   }
+   if(error)throw error;
+   if(data.session)await startApp(data.user);
+   else note("authMsg","Регистрация создана! Подтверди Email, затем войди.");
   }else{
-   const {data,error}=await supabaseClient.auth.signInWithPassword({
-    email,
-    password
-   });
-
-   if(error) throw error;
+   const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+   if(error)throw error;
    await startApp(data.user);
   }
- }catch(err){
-  showError("authMsg",err);
- }finally{
-  button.disabled=false;
- }
+ }catch(err){showError("authMsg",err);}
+ finally{button.disabled=false;}
 });
 
 $("forgotPassword").addEventListener("click",async()=>{
  const email=$("email").value.trim();
-
- if(!email){
-  note("authMsg","Сначала введи Email.");
-  return;
- }
-
+ if(!email){note("authMsg","Сначала введи Email.");return;}
  const button=$("forgotPassword");
  button.disabled=true;
  note("authMsg","Отправляем письмо...");
-
  try{
   const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{
    redirectTo:"https://ss0rrow.github.io/mesvybe/app.html"
   });
-
-  if(error) throw error;
+  if(error)throw error;
   note("authMsg","Письмо отправлено. Проверь почту.");
- }catch(err){
-  showError("authMsg",err);
- }finally{
-  button.disabled=false;
- }
+ }catch(err){showError("authMsg",err);}
+ finally{button.disabled=false;}
 });
 
 $("saveNewPassword").addEventListener("click",async()=>{
  const password=$("newPassword").value;
  const button=$("saveNewPassword");
-
- if(password.length<8){
-  note("resetMsg","Пароль должен содержать минимум 8 символов.");
-  return;
- }
-
+ if(password.length<8){note("resetMsg","Пароль должен содержать минимум 8 символов.");return;}
  button.disabled=true;
  note("resetMsg","Сохраняем пароль...");
-
  try{
   const {error}=await supabaseClient.auth.updateUser({password});
-  if(error) throw error;
-
+  if(error)throw error;
   note("resetMsg","Пароль успешно изменён!");
-
-  setTimeout(()=>{
-   $("resetPanel").style.display="none";
-   isPasswordRecovery=false;
-   location.reload();
-  },1200);
- }catch(err){
-  showError("resetMsg",err);
- }finally{
-  button.disabled=false;
- }
+  setTimeout(()=>location.reload(),1200);
+ }catch(err){showError("resetMsg",err);}
+ finally{button.disabled=false;}
 });
 
 $("logout").addEventListener("click",async()=>{
  try{
-  if(messagesSubscription){
-   await supabaseClient.removeChannel(messagesSubscription);
-   messagesSubscription=null;
-  }
+  stopMessageUpdates();
+  localStorage.removeItem("vybe_last_chat_"+user.id);
   await supabaseClient.auth.signOut();
   location.reload();
- }catch(err){
-  showError("appMsg",err);
- }
+ }catch(err){showError("appMsg",err);}
+});
+
+$("backToChats").addEventListener("click",()=>{
+ $("layout").classList.remove("chat-open");
 });
 
 async function refreshAll(){
@@ -381,81 +358,49 @@ async function refreshAll(){
 async function loadRequests(){
  const {data,error}=await supabaseClient.from("friend_requests")
   .select("id,sender_id,created_at")
-  .eq("receiver_id",user.id)
-  .eq("status","pending")
+  .eq("receiver_id",user.id).eq("status","pending")
   .order("created_at",{ascending:false});
-
- if(error) throw error;
+ if(error)throw error;
 
  const el=$("requests");
  el.innerHTML="";
-
- if(!data.length){
-  el.innerHTML='<div class="muted">Нет новых заявок</div>';
-  return;
- }
+ if(!data.length){el.innerHTML='<div class="muted">Нет новых заявок</div>';return;}
 
  for(const r of data){
   const p=await getProfile(r.sender_id);
   const div=document.createElement("div");
   div.className="item";
-
-  div.innerHTML=`
-   <span class="name">${escapeText(p.username)}</span>
-   <button type="button">Принять</button>
-  `;
-
+  div.innerHTML=`<span class="name">${escapeText(p.username)}</span><button type="button">Принять</button>`;
   div.querySelector("button").addEventListener("click",async()=>{
    try{
     const {error}=await supabaseClient.from("friend_requests")
-     .update({status:"accepted"})
-     .eq("id",r.id)
-     .eq("receiver_id",user.id);
-
-    if(error) throw error;
-
+     .update({status:"accepted"}).eq("id",r.id).eq("receiver_id",user.id);
+    if(error)throw error;
     note("appMsg","Заявка принята!");
     await refreshAll();
-   }catch(err){
-    showError("appMsg",err);
-   }
+   }catch(err){showError("appMsg",err);}
   });
-
   el.appendChild(div);
  }
 }
 
 async function loadFriends(){
  const {data,error}=await supabaseClient.from("friend_requests")
-  .select("sender_id,receiver_id")
-  .eq("status","accepted")
+  .select("sender_id,receiver_id").eq("status","accepted")
   .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`);
-
- if(error) throw error;
+ if(error)throw error;
 
  const el=$("friends");
  el.innerHTML="";
-
- if(!data.length){
-  el.innerHTML='<div class="muted">Пока нет друзей</div>';
-  return;
- }
+ if(!data.length){el.innerHTML='<div class="muted">Пока нет друзей</div>';return;}
 
  for(const r of data){
   const id=r.sender_id===user.id?r.receiver_id:r.sender_id;
   const p=await getProfile(id);
-
   const div=document.createElement("div");
   div.className="item";
-  div.innerHTML=`
-   <span class="name">${escapeText(p.username)}</span>
-   <button type="button">Написать</button>
-  `;
-
-  div.querySelector("button").addEventListener("click",()=>{
-   openChat(id,p.username);
-  });
-
+  div.innerHTML=`<span class="name">${escapeText(p.username)}</span><button type="button">Написать</button>`;
+  div.querySelector("button").addEventListener("click",()=>openChat(id,p.username));
   el.appendChild(div);
  }
 }
@@ -464,114 +409,108 @@ $("searchButton").addEventListener("click",async()=>{
  const q=$("searchInput").value.trim();
  const el=$("searchResults");
  el.innerHTML="";
-
- if(q.length<3){
-  el.textContent="Введи минимум 3 символа";
-  return;
- }
-
+ if(q.length<3){el.textContent="Введи минимум 3 символа";return;}
  try{
   const {data,error}=await supabaseClient.from("profiles")
-   .select("id,username")
-   .ilike("username",q)
-   .limit(10);
-
-  if(error) throw error;
-
+   .select("id,username").ilike("username",q).limit(10);
+  if(error)throw error;
   const users=data.filter(p=>p.id!==user.id);
-
-  if(!users.length){
-   el.textContent="Пользователь не найден";
-   return;
-  }
-
+  if(!users.length){el.textContent="Пользователь не найден";return;}
   for(const p of users){
    const div=document.createElement("div");
    div.className="item";
-
-   div.innerHTML=`
-    <span class="name">${escapeText(p.username)}</span>
-    <button type="button">Добавить</button>
-   `;
-
-   div.querySelector("button").addEventListener("click",()=>{
-    sendRequest(p.id);
-   });
-
+   div.innerHTML=`<span class="name">${escapeText(p.username)}</span><button type="button">Добавить</button>`;
+   div.querySelector("button").addEventListener("click",()=>sendRequest(p.id));
    el.appendChild(div);
   }
- }catch(err){
-  showError("appMsg",err);
- }
+ }catch(err){showError("appMsg",err);}
 });
 
 async function sendRequest(target){
  try{
   const {error}=await supabaseClient.from("friend_requests").insert({
-   sender_id:user.id,
-   receiver_id:target
+   sender_id:user.id,receiver_id:target
   });
-
   if(error){
-   if(error.code==="23505"){
-    throw new Error("Заявка этому пользователю уже отправлена.");
-   }
+   if(error.code==="23505")throw new Error("Заявка этому пользователю уже отправлена.");
    throw error;
   }
-
   note("appMsg","Заявка отправлена!");
- }catch(err){
-  showError("appMsg",err);
- }
+ }catch(err){showError("appMsg",err);}
 }
 
 async function loadConversations(){
  const {data,error}=await supabaseClient.from("conversations")
   .select("id,user1_id,user2_id")
   .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`);
-
- if(error) throw error;
+ if(error)throw error;
 
  const el=$("conversations");
  el.innerHTML="";
+ chatProfiles={};
 
  if(!data.length){
-  el.innerHTML='<div class="muted">Пока нет чатов</div>';
+  el.innerHTML='<div class="emptylist">Пока нет чатов.<br>Добавь друга, чтобы начать переписку 💜</div>';
   return;
  }
+
+ const filter=$("chatSearch").value.trim().toLowerCase();
+ let count=0;
 
  for(const c of data){
   const other=c.user1_id===user.id?c.user2_id:c.user1_id;
   const p=await getProfile(other);
+  chatProfiles[c.id]={friendId:other,name:p.username};
+  if(filter&&!p.username.toLowerCase().includes(filter))continue;
 
+  count++;
   const div=document.createElement("div");
-  div.className="item";
+  div.className="chatitem";
+  div.dataset.chatId=c.id;
+  if(currentChat===c.id)div.classList.add("active");
 
   div.innerHTML=`
-   <span class="name">${escapeText(p.username)}</span>
-   <button type="button">Открыть</button>
+   <div class="avatar">${escapeText(p.username.charAt(0).toUpperCase())}</div>
+   <div class="chatinfo">
+    <div class="chatname">${escapeText(p.username)}</div>
+    <div class="chatpreview">Личные сообщения</div>
+   </div>
   `;
 
-  div.querySelector("button").addEventListener("click",()=>{
-   showConversation(c.id,other,p.username);
-  });
-
+  div.addEventListener("click",()=>showConversation(c.id,other,p.username));
   el.appendChild(div);
  }
+
+ if(!count)el.innerHTML='<div class="emptylist">Чаты не найдены</div>';
 }
+
+$("chatSearch").addEventListener("input",()=>loadConversations().catch(err=>showError("appMsg",err)));
 
 async function openChat(friendId,name){
  try{
-  const {data,error}=await supabaseClient.rpc("create_dm",{
-   target_user:friendId
-  });
-
-  if(error) throw error;
-
+  const {data,error}=await supabaseClient.rpc("create_dm",{target_user:friendId});
+  if(error)throw error;
   await loadConversations();
   await showConversation(data,friendId,name);
+ }catch(err){showError("appMsg",err);}
+}
+
+async function restoreLastChat(){
+ const saved=localStorage.getItem("vybe_last_chat_"+user.id);
+ if(!saved)return;
+ try{
+  const state=JSON.parse(saved);
+  if(!state.chatId||!state.friendId)return;
+  const {data,error}=await supabaseClient.from("conversations")
+   .select("id,user1_id,user2_id").eq("id",state.chatId).maybeSingle();
+  if(error)throw error;
+  if(!data)return;
+  const other=data.user1_id===user.id?data.user2_id:data.user1_id;
+  if(other!==state.friendId)return;
+  const p=await getProfile(other);
+  await showConversation(data.id,other,p.username);
  }catch(err){
-  showError("appMsg",err);
+  console.warn("Не удалось восстановить последний чат:",err);
  }
 }
 
@@ -579,52 +518,84 @@ async function showConversation(chatId,friendId,name){
  currentChat=chatId;
  currentFriend=friendId;
 
+ localStorage.setItem("vybe_last_chat_"+user.id,JSON.stringify({
+  chatId,friendId
+ }));
+
  $("chatTitle").textContent=name;
+ $("chatAvatar").textContent=name.charAt(0).toUpperCase();
+ $("chatStatus").textContent="Личные сообщения";
  $("messageInput").disabled=false;
  $("sendButton").disabled=false;
+ $("layout").classList.add("chat-open");
+
+ document.querySelectorAll(".chatitem").forEach(el=>{
+  el.classList.toggle("active",el.dataset.chatId===chatId);
+ });
 
  await loadMessages();
  subscribeToMessages(chatId);
 }
 
-function subscribeToMessages(chatId){
+function stopMessageUpdates(){
  if(messagesSubscription){
   supabaseClient.removeChannel(messagesSubscription);
   messagesSubscription=null;
  }
+ if(pollTimer){
+  clearInterval(pollTimer);
+  pollTimer=null;
+ }
+}
+
+function subscribeToMessages(chatId){
+ stopMessageUpdates();
 
  messagesSubscription=supabaseClient
-  .channel("chat-"+chatId)
+  .channel("chat-"+chatId+"-"+user.id)
   .on("postgres_changes",{
    event:"INSERT",
    schema:"public",
    table:"messages",
    filter:"conversation_id=eq."+chatId
-  },async()=>{
-   await loadMessages();
+  },()=>{
+   if(currentChat===chatId)loadMessages();
   })
-  .subscribe(status=>{
-   if(status==="CHANNEL_ERROR"){
-    note("appMsg","Ошибка обновления чата в реальном времени.");
+  .subscribe((status,err)=>{
+   if(currentChat!==chatId)return;
+   if(status==="SUBSCRIBED"){
+    note("chatStatus","В сети • обновления включены");
+   }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+    console.error("Realtime:",status,err);
+    note("chatStatus","Автообновление • резервный режим");
+    note("appMsg","Realtime пока недоступен. Сообщения проверяются автоматически.");
    }
   });
+
+ // Резервная проверка сообщений, если Realtime отключён или не работает.
+ pollTimer=setInterval(()=>{
+  if(currentChat===chatId&&!document.hidden)loadMessages();
+ },5000);
 }
 
 async function loadMessages(){
- if(!currentChat) return;
+ if(!currentChat)return;
+ const chatId=currentChat;
 
  const {data,error}=await supabaseClient.from("messages")
   .select("id,sender_id,content,created_at")
-  .eq("conversation_id",currentChat)
+  .eq("conversation_id",chatId)
   .order("created_at",{ascending:true})
   .limit(100);
 
  if(error){
-  showError("appMsg",error);
+  if(currentChat===chatId)showError("appMsg",error);
   return;
  }
+ if(currentChat!==chatId)return;
 
  const el=$("messages");
+ const wasNearBottom=el.scrollHeight-el.scrollTop-el.clientHeight<100;
  el.innerHTML="";
 
  if(!data.length){
@@ -637,53 +608,38 @@ async function loadMessages(){
   div.className="bubble"+(m.sender_id===user.id?" mine":"");
 
   const date=new Date(m.created_at).toLocaleTimeString("ru-RU",{
-   hour:"2-digit",
-   minute:"2-digit"
+   hour:"2-digit",minute:"2-digit"
   });
 
-  div.innerHTML=`
-   ${escapeText(m.content)}
-   <div class="time">${date}</div>
-  `;
-
+  div.innerHTML=`${escapeText(m.content)}<div class="time">${date}</div>`;
   el.appendChild(div);
  }
 
- el.scrollTop=el.scrollHeight;
+ if(wasNearBottom)el.scrollTop=el.scrollHeight;
 }
 
 $("sendForm").addEventListener("submit",async e=>{
  e.preventDefault();
-
  const content=$("messageInput").value.trim();
- if(!content || !currentChat || !user) return;
+ if(!content||!currentChat||!user)return;
 
  const button=$("sendButton");
  button.disabled=true;
-
  try{
   const {error}=await supabaseClient.from("messages").insert({
    conversation_id:currentChat,
    sender_id:user.id,
    content
   });
-
-  if(error) throw error;
-
+  if(error)throw error;
   $("messageInput").value="";
   await loadMessages();
- }catch(err){
-  showError("appMsg",err);
- }finally{
-  button.disabled=false;
- }
+ }catch(err){showError("appMsg",err);}
+ finally{button.disabled=false;$("messageInput").focus();}
 });
 
 $("searchInput").addEventListener("keydown",e=>{
- if(e.key==="Enter"){
-  e.preventDefault();
-  $("searchButton").click();
- }
+ if(e.key==="Enter"){e.preventDefault();$("searchButton").click();}
 });
 
 init();
