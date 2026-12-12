@@ -170,6 +170,7 @@ let currentChat = null;
 supabase.auth.onAuthStateChange((event, session) => {
   if(event === "PASSWORD_RECOVERY"){
     isPasswordRecovery = true;
+user = session.user;
     $("resetPanel").style.display = "flex";
     $("app").style.display = "none";
     $("auth").style.display = "none";
