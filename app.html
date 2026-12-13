@@ -2,19 +2,19 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#09090d">
 <title>VYBE — Messenger</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;touch-action:manipulation;-webkit-text-size-adjust:100%}
-body{background:#09090d;color:#fff}
+html,body{width:100%;height:100%;min-height:0;margin:0;overflow:hidden;font-family:Arial,sans-serif;touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{position:fixed;inset:0;background:#09090d;color:#fff}
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}
 .hidden{display:none!important}
 #boot{position:fixed;inset:0;background:#09090d;display:flex;align-items:center;justify-content:center;z-index:10000;color:#b58aff;font-weight:bold;font-size:25px;letter-spacing:3px}
-.auth{max-width:410px;margin:9vh auto;padding:28px;background:#111116;border:1px solid #292631;border-radius:22px}
+.auth{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:calc(100% - 28px);max-width:410px;max-height:calc(100dvh - 24px);overflow-y:auto;margin:0;padding:28px;background:#111116;border:1px solid #292631;border-radius:22px;box-shadow:0 20px 70px #0008}
 .logo{text-align:center;font-size:30px;font-weight:800;letter-spacing:3px;color:#b58aff;margin-bottom:8px}
 .sub{text-align:center;color:#888;margin-bottom:25px;font-size:13px}
 .tabs{display:flex;gap:7px;margin-bottom:20px}
@@ -23,34 +23,34 @@ button:disabled{opacity:.5;cursor:not-allowed}
 label{display:block;color:#bbb;font-size:13px;margin:14px 0 7px}
 input,select,textarea{width:100%;padding:13px;background:#1a1920;border:1px solid #34303d;border-radius:10px;color:white;outline:none}
 input:focus,select:focus,textarea:focus{border-color:#a879ff}
-.primary{padding:12px 15px;border:0;border-radius:10px;background:#8955d8;color:white;font-weight:bold}
+.primary{padding:12px 15px;border:0;border-radius:10px;background:linear-gradient(135deg,#9a65e8,#7544bd);color:white;font-weight:bold}
 .auth .primary{width:100%;margin-top:12px}
 .msg{color:#c6a5ff;text-align:center;font-size:13px;margin-top:12px;overflow-wrap:anywhere}
-.app{max-width:1200px;margin:auto;min-height:100vh;padding:14px}
-.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292631;padding:10px 0 16px;gap:10px}
+.app{position:fixed;inset:0;width:100%;max-width:1200px;height:100dvh;min-height:0;margin:0 auto;padding:10px;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292631;padding:7px 2px 13px;gap:10px;flex:0 0 auto}
 .brand{font-size:25px;font-weight:800;letter-spacing:2px;color:#b58aff}
 .smallbtn{background:#24212d;color:#ddd;border:1px solid #383342;padding:9px 12px;border-radius:9px}
-.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;margin-top:15px;height:calc(100vh - 100px);min-height:540px}
-.panel,.chat{background:#111116;border:1px solid #292631;border-radius:16px;overflow:hidden;min-width:0}
+.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;margin-top:12px;flex:1;min-height:0;height:auto;overflow:hidden}
+.panel,.chat{background:#111116;border:1px solid #292631;border-radius:16px;overflow:hidden;min-width:0;min-height:0;box-shadow:0 8px 30px #0002}
 .panel{display:flex;flex-direction:column}
-.panelhead{padding:19px;border-bottom:1px solid #292631;background:linear-gradient(145deg,#17131f,#111116)}
+.panelhead{padding:17px;border-bottom:1px solid #292631;background:linear-gradient(145deg,#1b1525,#111116);flex-shrink:0}
 .panel-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:15px}
 .paneltitle{font-size:21px;font-weight:bold;margin:0}
 .panel-subtitle{font-size:11px;color:#898194;margin-top:5px}
 .online-mark{font-size:10px;color:#c6a5ff;background:#2b203b;border:1px solid #493466;padding:6px 9px;border-radius:20px;white-space:nowrap}
 .online-mark span{color:#a879ff;margin-right:4px}
-.chatlist{overflow-y:auto;flex:1;padding:9px;min-height:0}
+.chatlist{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;flex:1;padding:9px;min-height:0}
 .chatitem{display:flex;align-items:center;gap:11px;padding:12px;border-radius:12px;cursor:pointer;margin:4px 0;min-width:0;border:1px solid transparent;transition:background .15s,border-color .15s}
 .chatitem:hover{background:#1b1922;border-color:#30283b}
-.chatitem.active{background:#302343;border-color:#493466}
-.avatar{width:42px;height:42px;flex-shrink:0;border-radius:50%;background:#7544bd;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:17px;overflow:hidden}
+.chatitem.active{background:#302343;border-color:#69499a}
+.avatar{width:42px;height:42px;flex-shrink:0;border-radius:50%;background:linear-gradient(135deg,#9660df,#57358b);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:17px;overflow:hidden}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .click-avatar{cursor:pointer}
 .chatinfo{min-width:0;flex:1}
 .chatname{font-weight:bold;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chatpreview{font-size:12px;color:#888;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .emptylist{padding:20px;color:#888;text-align:center;font-size:13px;line-height:1.5}
-.extras{border-top:1px solid #292631;padding:10px 14px;max-height:190px;overflow-y:auto;flex-shrink:0}
+.extras{border-top:1px solid #292631;padding:10px 14px;max-height:190px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;flex-shrink:0}
 .section{font-size:12px;color:#b58aff;font-weight:bold;margin:13px 0 8px}
 .item{padding:10px;background:#1a1920;border-radius:10px;margin:6px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .item button{border:0;background:#7544bd;color:white;padding:8px 10px;border-radius:8px;font-size:12px}
@@ -62,31 +62,31 @@ input:focus,select:focus,textarea:focus{border-color:#a879ff}
 .search-box{flex:1;min-width:0;padding:12px 13px;border:1px solid #383342;border-radius:10px;background:#1a1920;color:white}
 .settings-footer{flex:0 0 116px;border:1px solid #383342;border-radius:10px;background:#24212d;color:#eee;padding:10px 8px;font-weight:bold}
 .chat{display:flex;flex-direction:column;min-height:0}
-.chathead{padding:12px 15px;border-bottom:1px solid #292631;display:flex;align-items:center;gap:10px;min-height:70px}
+.chathead{padding:12px 15px;border-bottom:1px solid #292631;display:flex;align-items:center;gap:10px;min-height:70px;flex-shrink:0;background:linear-gradient(90deg,#15121b,#111116)}
 .chatheadinfo{min-width:0;flex:1}
 .chatheadname{font-weight:bold;overflow-wrap:anywhere}
 .chatheadstatus{font-size:11px;color:#888;margin-top:4px}
 .backbtn{display:none;background:#24212d;color:#ddd;border:0;border-radius:9px;padding:9px 12px}
 .headactions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .headactions button{background:#24212d;color:#ddd;border:1px solid #383342;border-radius:8px;padding:8px;font-size:12px}
-.messages{flex:1;padding:15px;overflow-y:auto;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:3px}
+.messages{flex:1;padding:15px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:3px}
 .message-row{display:flex;width:100%;min-width:0;justify-content:flex-start;margin:3px 0}
 .message-row.mine{justify-content:flex-end}
-.bubble{display:block;flex:0 1 auto;width:fit-content;max-width:min(82%,520px);min-width:0;padding:10px 12px;border-radius:13px;background:#24212d;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap;align-self:flex-start;animation:pop .16s ease-out;user-select:none;-webkit-user-select:none}
-.message-row.mine .bubble{background:#57358b}
+.bubble{display:block;flex:0 1 auto;width:fit-content;max-width:min(82%,520px);min-width:0;padding:10px 12px;border-radius:13px;background:#24212d;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap;align-self:flex-start;user-select:none;-webkit-user-select:none;box-shadow:0 2px 8px #0002}
+.message-row.mine .bubble{background:linear-gradient(135deg,#68419f,#57358b)}
 .bubble-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;user-select:text}
 .bubble img.message-photo{display:block;max-width:100%;width:auto;max-height:300px;object-fit:contain;border-radius:9px;margin-bottom:5px;cursor:pointer}
 .message-author{font-size:12px;color:#d4b8ff;font-weight:bold;margin-bottom:6px;cursor:pointer}
 .time{display:block;font-size:10px;color:#c5b8d5;margin-top:5px;text-align:right}
 .edited{font-size:9px;color:#c5b8d5;margin-right:4px}
-.send{display:flex;gap:8px;padding:12px;border-top:1px solid #292631;align-items:center}
+.send{display:flex;gap:8px;padding:12px;border-top:1px solid #292631;align-items:center;flex-shrink:0;background:#111116}
 .send input{flex:1;min-width:0}
 .send button{border:0;background:#8955d8;color:white;border-radius:10px;padding:12px}
 .send .attach{background:#292431}
 .empty{color:#888;text-align:center;margin:auto;padding:25px;line-height:1.6}
-#debugStatus{font-size:11px;color:#777;text-align:center;padding:8px}
+#debugStatus{display:none}
 .modal{display:none;position:fixed;inset:0;z-index:9999;background:#09090deF;align-items:center;justify-content:center;padding:16px}
-.modalbox{background:#15151d;padding:22px;border:1px solid #302b3a;border-radius:18px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;animation:pop .18s ease-out}
+.modalbox{background:#15151d;padding:22px;border:1px solid #302b3a;border-radius:18px;width:100%;max-width:440px;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;animation:pop .18s ease-out}
 .modalbox h2{margin:0 0 12px}
 .modalbox p{color:#aaa;font-size:13px;line-height:1.5;margin:10px 0}
 .modalactions{display:flex;gap:8px;margin-top:15px}
@@ -108,7 +108,7 @@ input:focus,select:focus,textarea:focus{border-color:#a879ff}
 .message-menu{display:grid;gap:7px;margin-top:15px}
 .message-menu button{padding:12px;border:0;border-radius:9px;background:#25212e;color:white;text-align:left}
 .message-menu button.danger{background:#73333c}
-.photo-preview{padding:10px;background:#1b1922;border-top:1px solid #292631;display:flex;align-items:center;gap:10px}
+.photo-preview{padding:10px;background:#1b1922;border-top:1px solid #292631;display:flex;align-items:center;gap:10px;flex-shrink:0}
 .photo-preview img{width:65px;height:65px;object-fit:cover;border-radius:9px}
 .photo-preview-info{flex:1;min-width:0;color:#ccc;font-size:12px;overflow-wrap:anywhere}
 .photo-preview button{border:0;border-radius:8px;padding:9px 12px;background:#73333c;color:white}
@@ -134,19 +134,22 @@ body.light .photo-preview{background:#eee9f6}
 body.light .search-box{background:#f5f3f8;color:#211d28;border-color:#ddd}
 @keyframes pop{from{opacity:0;transform:translateY(4px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:700px){
- .app{padding:10px}
- .layout{display:block;height:calc(100vh - 85px);min-height:0}
+ .app{padding:7px;padding-bottom:env(safe-area-inset-bottom,7px)}
+ .top{padding:5px 3px 10px}
+ .layout{display:block;margin-top:8px}
  .panel{height:100%;width:100%}
  .chat{display:none;height:100%;width:100%}
  .layout.chat-open .panel{display:none}
  .layout.chat-open .chat{display:flex}
  .backbtn{display:block}
  .extras{max-height:170px}
- .auth{margin:5vh 14px}
  .headactions button{padding:7px 6px}
  .chathead{gap:7px;padding:10px}
  .messages{padding:10px}
  .settings-footer{flex-basis:108px}
+ .send{padding:9px}
+ .send input{padding:12px 10px}
+ .auth{padding:23px}
 }
 </style>
 </head>
@@ -188,10 +191,7 @@ body.light .search-box{background:#f5f3f8;color:#211d28;border-color:#ddd}
   <div class="panel">
    <div class="panelhead">
     <div class="panel-title-row">
-     <div>
-      <div class="paneltitle">Твои чаты</div>
-      <div class="panel-subtitle">Общайся без границ</div>
-     </div>
+     <div><div class="paneltitle">Твои чаты</div><div class="panel-subtitle">Общайся без границ</div></div>
      <div class="online-mark"><span>●</span> VYBE</div>
     </div>
     <input id="chatSearch" placeholder="Поиск чатов...">
@@ -278,6 +278,7 @@ let currentChat=null,currentFriend=null,currentType=null,currentGroup=null;
 let messagesSubscription=null,pollTimer=null,starting=false;
 let friendsCache=[],chatProfiles={},pendingPhotoFile=null;
 let profileCache={},pendingPhotoUrl=null,searchTimer=null;
+let messageLoadToken=0;
 
 function escapeText(s){
  return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -416,19 +417,43 @@ $("forgotPassword").onclick=async()=>{
 };
 
 $("saveNewPassword").onclick=async()=>{
- const password=$("newPassword").value;if(password.length<8){note("resetMsg","Минимум 8 символов.");return}
+ const password=$("newPassword").value;
+ if(password.length<8){note("resetMsg","Минимум 8 символов.");return}
+ const b=$("saveNewPassword");b.disabled=true;
  try{
-  const {error}=await supabaseClient.auth.updateUser({password});if(error)throw error;
-  note("resetMsg","Пароль изменён!");setTimeout(()=>location.reload(),1200);
+  const {error}=await supabaseClient.auth.updateUser({password});
+  if(error)throw error;
+  $("resetPanel").style.display="none";
+  $("newPassword").value="";
+  if(user){
+   await startApp(user);
+   note("appMsg","Пароль изменён!");
+  }else{
+   $("auth").classList.remove("hidden");
+   setMode("login");
+   note("authMsg","Пароль изменён. Теперь войди с новым паролем.");
+  }
  }catch(e){showError("resetMsg",e)}
+ finally{b.disabled=false}
 };
 
 function stopMessageUpdates(){
+ messageLoadToken++;
  if(messagesSubscription){supabaseClient.removeChannel(messagesSubscription);messagesSubscription=null}
  if(pollTimer){clearInterval(pollTimer);pollTimer=null}
 }
+
 async function logout(){
- stopMessageUpdates();await supabaseClient.auth.signOut();location.reload();
+ stopMessageUpdates();
+ const {error}=await supabaseClient.auth.signOut();
+ if(error)throw error;
+ user=null;profile=null;friendsCache=[];chatProfiles={};profileCache={};
+ currentChat=null;currentFriend=null;currentType=null;currentGroup=null;
+ $("app").classList.add("hidden");$("auth").classList.remove("hidden");
+ $("resetPanel").style.display="none";
+ $("email").value="";$("password").value="";
+ setMode("login");
+ note("authMsg","Ты вышел из аккаунта.");
 }
 
 function showLobby(){
@@ -559,6 +584,12 @@ function addChatItem(el,item){
  };
  el.appendChild(div);
 }
+
+function updateChatPreview(id,type,content,image){
+ const item=[...$("conversations").querySelectorAll(".chatitem")].find(x=>x.dataset.chatId===id&&x.dataset.type===type);
+ const preview=item?.querySelector(".chatpreview");
+ if(preview)preview.textContent=content||(image?"📷 Фото":"Сообщение");
+}
 $("chatSearch").oninput=()=>loadConversations().catch(e=>showError("appMsg",e));
 
 async function openChat(friendId,name){
@@ -589,6 +620,7 @@ async function restoreLastChat(){
 }
 
 function setChatUI(id,name,avatar,type){
+ messageLoadToken++;
  currentChat=id;currentType=type;currentGroup=type==="group"?id:null;
  $("chatTitle").textContent=name;$("chatAvatar").innerHTML=avatarHTML(avatar,name);
  $("chatStatus").textContent=type==="group"?"Групповой чат":"Личные сообщения";
@@ -616,7 +648,7 @@ function subscribeToMessages(id,type){
   .on("postgres_changes",{event:"*",schema:"public",table,filter:column+"=eq."+id},()=>{
    if(currentChat===id&&currentType===type)loadMessages();
   }).subscribe(status=>{
-   if(currentChat!==id)return;
+   if(currentChat!==id||currentType!==type)return;
    $("chatStatus").textContent=status==="SUBSCRIBED"?"В сети • обновления включены":"Резервное обновление";
   });
  pollTimer=setInterval(()=>{if(currentChat===id&&currentType===type&&!document.hidden)loadMessages()},5000);
@@ -628,46 +660,120 @@ async function signedPhoto(path){
  if(error){console.warn(error);return null}return data.signedUrl;
 }
 
+async function createMessageRow(m,type,token,fingerprint){
+ const own=m.sender_id===user.id;
+ const row=document.createElement("div");
+ row.className="message-row"+(own?" mine":"");
+ row.dataset.messageId=String(m.id);
+ row.dataset.fingerprint=fingerprint;
+
+ const bubble=document.createElement("div");bubble.className="bubble";
+
+ if(!own){
+  try{
+   const sender=await getProfile(m.sender_id);
+   if(token!==messageLoadToken)return null;
+   const author=document.createElement("div");
+   author.className="message-author";author.textContent=sender.username;
+   author.onclick=()=>showUserProfile(sender.id);
+   bubble.appendChild(author);
+  }catch(e){}
+ }
+
+ if(m.image_url){
+  const url=await signedPhoto(m.image_url);
+  if(token!==messageLoadToken)return null;
+  if(url){
+   const img=document.createElement("img");img.className="message-photo";
+   img.src=url;img.alt="Фото";img.loading="lazy";
+   img.onclick=()=>openLightbox(url);bubble.appendChild(img);
+  }
+ }
+
+ if(m.content){
+  const t=document.createElement("div");t.className="bubble-text";
+  t.textContent=m.content;bubble.appendChild(t);
+ }
+
+ const time=document.createElement("div");time.className="time";
+ const date=new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+ time.innerHTML=(m.edited_at?'<span class="edited">изменено</span>':"")+escapeText(date);
+ bubble.appendChild(time);
+
+ let holdTimer=null,held=false;
+ const showMenu=()=>{held=true;messageMenu(m,type,own)};
+ bubble.addEventListener("contextmenu",e=>{e.preventDefault();showMenu()});
+ bubble.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  held=false;holdTimer=setTimeout(showMenu,550);
+ });
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>bubble.addEventListener(ev,()=>clearTimeout(holdTimer)));
+ bubble.addEventListener("click",e=>{
+  if(held){e.preventDefault();e.stopPropagation();held=false}
+ });
+ row.appendChild(bubble);
+ return row;
+}
+
+/* Сообщения теперь обновляются точечно: уже показанные сообщения не удаляются и не мигают. */
 async function loadMessages(){
- if(!currentChat)return;const id=currentChat,type=currentType;
+ if(!currentChat)return;
+ const token=++messageLoadToken,id=currentChat,type=currentType;
  const table=type==="group"?"group_messages":"messages";
  const column=type==="group"?"group_id":"conversation_id";
+
  const {data,error}=await supabaseClient.from(table).select("id,sender_id,content,created_at,image_url,edited_at")
   .eq(column,id).order("created_at",{ascending:true}).limit(100);
- if(error){if(currentChat===id)showError("appMsg",error);return}
- if(currentChat!==id||currentType!==type)return;
- const ids=(data||[]).map(m=>(type==="group"?"group:":"dm:")+m.id);let hidden=new Set();
+
+ if(error){if(currentChat===id&&token===messageLoadToken)showError("appMsg",error);return}
+ if(currentChat!==id||currentType!==type||token!==messageLoadToken)return;
+
+ const ids=(data||[]).map(m=>(type==="group"?"group:":"dm:")+m.id);
+ let hidden=new Set();
  if(ids.length){
-  const {data:h,error:he}=await supabaseClient.from("message_hidden_for").select("message_id").eq("user_id",user.id).in("message_id",ids);
-  if(he)console.warn("Скрытые сообщения:",he);else hidden=new Set((h||[]).map(x=>x.message_id));
+  const {data:h,error:he}=await supabaseClient.from("message_hidden_for").select("message_id")
+   .eq("user_id",user.id).in("message_id",ids);
+  if(he)console.warn("Скрытые сообщения:",he);
+  else hidden=new Set((h||[]).map(x=>x.message_id));
  }
+ if(currentChat!==id||currentType!==type||token!==messageLoadToken)return;
+
  const visible=(data||[]).filter(m=>!hidden.has((type==="group"?"group:":"dm:")+m.id));
- const el=$("messages"),near=el.scrollHeight-el.scrollTop-el.clientHeight<110;el.innerHTML="";
- if(!visible.length){el.innerHTML='<div class="empty">Начни переписку 💜</div>';return}
- for(const m of visible){
-  const own=m.sender_id===user.id;const row=document.createElement("div");row.className="message-row"+(own?" mine":"");
-  const bubble=document.createElement("div");bubble.className="bubble";
-  if(!own){
-   try{
-    const sender=await getProfile(m.sender_id);const author=document.createElement("div");
-    author.className="message-author";author.textContent=sender.username;author.onclick=()=>showUserProfile(sender.id);bubble.appendChild(author);
-   }catch(e){}
-  }
-  if(m.image_url){
-   const url=await signedPhoto(m.image_url);
-   if(url){const img=document.createElement("img");img.className="message-photo";img.src=url;img.alt="Фото";img.loading="lazy";img.onclick=()=>openLightbox(url);bubble.appendChild(img)}
-  }
-  if(m.content){const t=document.createElement("div");t.className="bubble-text";t.textContent=m.content;bubble.appendChild(t)}
-  const time=document.createElement("div");time.className="time";
-  const date=new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
-  time.innerHTML=(m.edited_at?'<span class="edited">изменено</span>':"")+escapeText(date);bubble.appendChild(time);
-  let holdTimer=null,held=false;const showMenu=()=>{held=true;messageMenu(m,type,own)};
-  bubble.addEventListener("contextmenu",e=>{e.preventDefault();showMenu()});
-  bubble.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;held=false;holdTimer=setTimeout(showMenu,550)});
-  ["pointerup","pointerleave","pointercancel"].forEach(ev=>bubble.addEventListener(ev,()=>clearTimeout(holdTimer)));
-  bubble.addEventListener("click",e=>{if(held){e.preventDefault();e.stopPropagation();held=false}});
-  row.appendChild(bubble);el.appendChild(row);
+ const el=$("messages");
+ const near=el.scrollHeight-el.scrollTop-el.clientHeight<110;
+
+ if(!visible.length){
+  el.innerHTML='<div class="empty">Начни переписку 💜</div>';
+  return;
  }
+
+ el.querySelector(".empty")?.remove();
+
+ const existing=new Map(
+  [...el.querySelectorAll(".message-row[data-message-id]")].map(row=>[row.dataset.messageId,row])
+ );
+ let cursor=el.firstElementChild;
+
+ for(const m of visible){
+  if(token!==messageLoadToken||currentChat!==id||currentType!==type)return;
+
+  const key=String(m.id);
+  const fingerprint=JSON.stringify([m.sender_id,m.content,m.image_url,m.edited_at,m.created_at]);
+  let row=existing.get(key);
+
+  if(!row||row.dataset.fingerprint!==fingerprint){
+   row=await createMessageRow(m,type,token,fingerprint);
+   if(!row)return;
+  }
+
+  existing.delete(key);
+
+  if(row!==cursor)el.insertBefore(row,cursor);
+  cursor=row.nextElementSibling;
+ }
+
+ for(const row of existing.values())row.remove();
+
  if(near)el.scrollTop=el.scrollHeight;
 }
 
@@ -715,23 +821,38 @@ async function deleteMessage(m,type,all){
 }
 
 $("sendForm").onsubmit=async e=>{
- e.preventDefault();const content=$("messageInput").value.trim();
+ e.preventDefault();
+ const content=$("messageInput").value.trim();
  if(!currentChat||(!content&&!pendingPhotoFile))return;
+ const chatId=currentChat,type=currentType;
  const b=$("sendButton");b.disabled=true;$("attachButton").disabled=true;
  try{
   let image_url=null;
   if(pendingPhotoFile){
-   const file=pendingPhotoFile;const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg";
-   const path=`${currentType==="group"?"group":"dm"}/${currentChat}/${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+   const file=pendingPhotoFile;
+   const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg";
+   const path=`${type==="group"?"group":"dm"}/${chatId}/${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
    const {error:up}=await supabaseClient.storage.from("chat-media").upload(path,file,{contentType:file.type,upsert:false});
    if(up)throw up;image_url=path;
   }
-  const table=currentType==="group"?"group_messages":"messages";
-  const payload=currentType==="group"?{group_id:currentChat,sender_id:user.id,content,image_url}:{conversation_id:currentChat,sender_id:user.id,content,image_url};
-  const {error}=await supabaseClient.from(table).insert(payload);if(error)throw error;
-  $("messageInput").value="";clearPendingPhoto();await loadMessages();await loadConversations();note("appMsg","Сообщение отправлено!");
+  const table=type==="group"?"group_messages":"messages";
+  const payload=type==="group"
+   ?{group_id:chatId,sender_id:user.id,content,image_url}
+   :{conversation_id:chatId,sender_id:user.id,content,image_url};
+  const {error}=await supabaseClient.from(table).insert(payload);
+  if(error)throw error;
+
+  $("messageInput").value="";
+  clearPendingPhoto();
+  updateChatPreview(chatId,type,content,image_url);
+  if(currentChat===chatId&&currentType===type)await loadMessages();
+  note("appMsg","Сообщение отправлено!");
  }catch(e){showError("appMsg",e)}
- finally{b.disabled=false;$("attachButton").disabled=false;$("messageInput").focus()}
+ finally{
+  b.disabled=false;
+  $("attachButton").disabled=!currentChat;
+  $("messageInput").focus();
+ }
 };
 
 function clearPendingPhoto(){
@@ -893,85 +1014,48 @@ async function openSettings(){
   if(f){const reader=new FileReader();reader.onload=()=>openLightbox(reader.result);reader.readAsDataURL(f)}
   else openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username));
  };
- $("settingsLogout").onclick=async()=>{if(confirm("Точно выйти из аккаунта?"))await logout()};
+ $("settingsLogout").onclick=async()=>{
+  if(confirm("Точно выйти из аккаунта?")){
+   try{await logout()}catch(e){showError("appMsg",e)}
+  }
+ };
  updateThemePreview();
 }
 $("settingsButton").onclick=()=>openSettings().catch(e=>showError("appMsg",e));
 
-/* Создание группы: ID создаётся заранее, чтение новой записи не требуется. */
+/* Создание группы — существующая логика сохранена. */
 async function createGroup(){
- if(!friendsCache.length){
-  note("appMsg","Сначала добавь друзей.");
-  return;
- }
-
+ if(!friendsCache.length){note("appMsg","Сначала добавь друзей.");return}
  let html='<h2>Новая группа</h2><label>Название группы</label><input id="groupNameInput" maxlength="40" placeholder="Например, Друзья"><p>Выбери участников:</p>';
-
  for(const f of friendsCache){
   html+=`<div class="member-choice"><input type="checkbox" value="${escapeText(f.id)}" id="friend_${escapeText(f.id)}"><label for="friend_${escapeText(f.id)}">${escapeText(f.username)}</label></div>`;
  }
-
  openModal(html,async()=>{
-  const save=$("modalSave");
-  if(save.disabled)return;
-
+  const save=$("modalSave");if(save.disabled)return;
   const name=$("groupNameInput").value.trim();
   const ids=[...$("modalContent").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
-
-  if(!name){
-   note("appMsg","Введи название группы.");
-   return;
-  }
-
-  save.disabled=true;
-  save.textContent="Создаём...";
-
+  if(!name){note("appMsg","Введи название группы.");return}
+  save.disabled=true;save.textContent="Создаём...";
   try{
    const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
    if(sessionError)throw sessionError;
-
    const currentUser=sessionData.session?.user;
    if(!currentUser)throw new Error("Сессия истекла. Войди в аккаунт заново.");
-
    if(!crypto?.randomUUID)throw new Error("Браузер не поддерживает создание ID группы. Обнови Safari.");
-
    const groupId=crypto.randomUUID();
-
-   const {error:groupError}=await supabaseClient
-    .from("chat_groups")
-    .insert({
-     id:groupId,
-     name,
-     created_by:currentUser.id
-    });
-
+   const {error:groupError}=await supabaseClient.from("chat_groups").insert({id:groupId,name,created_by:currentUser.id});
    if(groupError)throw groupError;
-
    const rows=[
     {group_id:groupId,user_id:currentUser.id,role:"owner"},
-    ...ids.map(id=>({
-     group_id:groupId,
-     user_id:id,
-     role:"member"
-    }))
+    ...ids.map(id=>({group_id:groupId,user_id:id,role:"member"}))
    ];
-
-   const {error:memberError}=await supabaseClient
-    .from("group_members")
-    .insert(rows);
-
+   const {error:memberError}=await supabaseClient.from("group_members").insert(rows);
    if(memberError)throw memberError;
-
-   closeModal();
-   await loadConversations();
-   await showGroup(groupId,name,null);
+   closeModal();await loadConversations();await showGroup(groupId,name,null);
    note("appMsg","Группа создана!");
-
   }catch(e){
-   console.error("Ошибка создания группы:",e);
-   showError("appMsg",e);
-   save.disabled=false;
-   save.textContent="Сохранить";
+   console.error("Ошибка создания группы:",e);showError("appMsg",e);
+   save.disabled=false;save.textContent="Сохранить";
   }
  });
 }
