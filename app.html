@@ -151,6 +151,365 @@ body.light .search-box{background:#f5f3f8;color:#211d28;border-color:#ddd}
  .send input{padding:12px 10px}
  .auth{padding:23px}
 }
+ 
+/* ===== VYBE 2.0 — MODERN DESIGN ===== */
+
+:root{
+ --accent:#a875ff;
+ --accent2:#7544bd;
+ --surface:#15121d;
+ --surface2:#1d1928;
+ --border:#352b45;
+ --muted:#a49aaf;
+}
+
+body{
+ background:
+  radial-gradient(ellipse at 10% 0%,#382052 0%,transparent 38%),
+  radial-gradient(ellipse at 95% 100%,#21163a 0%,transparent 38%),
+  #09080e;
+}
+
+.brand{
+ font-size:27px;
+ letter-spacing:3px;
+ background:linear-gradient(110deg,#d9bdff,#9d69f5,#7544bd);
+ -webkit-background-clip:text;
+ background-clip:text;
+ color:transparent;
+ text-shadow:none;
+}
+
+.top{
+ border-bottom:1px solid #ffffff12;
+}
+
+.panel,.chat{
+ background:linear-gradient(145deg,#191522ee,#100e16f5);
+ border:1px solid #ffffff12;
+ border-radius:20px;
+ box-shadow:0 12px 45px #0005,inset 0 1px #ffffff08;
+}
+
+.panelhead{
+ background:linear-gradient(145deg,#281b39,#17131e);
+ border-bottom:1px solid #ffffff12;
+ padding:19px;
+}
+
+.paneltitle{
+ font-size:22px;
+ letter-spacing:-.5px;
+}
+
+.panel-subtitle{
+ color:#a99bb8;
+}
+
+.online-mark{
+ background:#322044;
+ border:1px solid #704ba0;
+ color:#d7baff;
+ box-shadow:0 0 18px #a875ff18;
+}
+
+input,select,textarea{
+ background:#211c2b;
+ border:1px solid #40344f;
+ border-radius:13px;
+ transition:border-color .2s,box-shadow .2s,background .2s;
+}
+
+input:focus,select:focus,textarea:focus{
+ border-color:#ae7cff;
+ box-shadow:0 0 0 3px #a875ff25,0 0 18px #a875ff12;
+ background:#251e31;
+}
+
+.primary{
+ background:linear-gradient(135deg,#b17cff,#804bd0 65%,#693ba9);
+ border:1px solid #c39aff55;
+ border-radius:13px;
+ box-shadow:0 5px 18px #874bd044,inset 0 1px #ffffff30;
+ transition:transform .18s,filter .18s,box-shadow .18s;
+}
+
+.primary:active{
+ transform:scale(.97);
+ filter:brightness(.92);
+}
+
+.smallbtn,.headactions button{
+ background:#282232;
+ border:1px solid #443751;
+ border-radius:12px;
+ transition:background .2s,border-color .2s;
+}
+
+.smallbtn:active,.headactions button:active{
+ background:#3a2b4d;
+}
+
+.chatitem{
+ padding:13px;
+ border-radius:15px;
+ margin:5px 0;
+ transition:background .2s,border-color .2s,transform .2s;
+}
+
+.chatitem.active{
+ background:linear-gradient(110deg,#3b2854,#292039);
+ border-color:#8056b2;
+ box-shadow:inset 3px 0 #b58aff,0 4px 16px #0002;
+}
+
+.chatitem:hover{
+ background:#292235;
+}
+
+.avatar{
+ background:linear-gradient(140deg,#c18cff,#7544bd 65%,#48286f);
+ box-shadow:0 3px 12px #0004,inset 0 1px #ffffff30;
+}
+
+.chatname{
+ font-size:14px;
+ letter-spacing:.1px;
+}
+
+.chatpreview{
+ color:#a69bad;
+}
+
+.chathead{
+ background:linear-gradient(100deg,#21172e,#15121c);
+ border-bottom:1px solid #ffffff12;
+}
+
+.chatheadname{
+ font-size:16px;
+ letter-spacing:.1px;
+}
+
+.messages{
+ background:
+  radial-gradient(ellipse at 50% 0%,#24183230,transparent 65%);
+}
+
+.bubble{
+ background:linear-gradient(145deg,#30283b,#25202e);
+ border:1px solid #ffffff0d;
+ border-radius:17px 17px 17px 5px;
+ padding:11px 14px;
+ box-shadow:0 4px 14px #0002;
+}
+
+.message-row.mine .bubble{
+ background:linear-gradient(135deg,#925bd0,#68419f);
+ border:1px solid #d5b5ff22;
+ border-radius:17px 17px 5px 17px;
+ box-shadow:0 5px 18px #7544bd30;
+}
+
+.message-author{
+ color:#d6b8ff;
+}
+
+.time{
+ color:#d0c0df;
+}
+
+.send{
+ background:linear-gradient(90deg,#17131e,#1b1524);
+ border-top:1px solid #ffffff12;
+ padding:13px;
+}
+
+.send input{
+ border-radius:15px;
+ background:#211c2b;
+}
+
+.send button{
+ border-radius:13px;
+ min-width:43px;
+ min-height:43px;
+ background:linear-gradient(135deg,#b17cff,#7544bd);
+ box-shadow:0 4px 14px #7544bd44;
+}
+
+.send .attach{
+ background:#30263c;
+ border:1px solid #4a3a5b;
+ box-shadow:none;
+}
+
+.extras{
+ border-top:1px solid #ffffff12;
+}
+
+.item{
+ background:#211c2b;
+ border:1px solid #ffffff09;
+ border-radius:13px;
+ padding:11px;
+}
+
+.item button{
+ border-radius:10px;
+ background:linear-gradient(135deg,#9a65e8,#7544bd);
+}
+
+.sidebar-footer{
+ border-top:1px solid #ffffff12;
+}
+
+.search-box{
+ border-radius:13px;
+ background:#211c2b;
+}
+
+.settings-footer{
+ border-radius:13px;
+ background:linear-gradient(145deg,#30243e,#211a2c);
+ border:1px solid #59436d;
+}
+
+.auth{
+ background:linear-gradient(145deg,#1d1727,#100e16);
+ border:1px solid #49365f;
+ border-radius:25px;
+ box-shadow:0 25px 90px #0009,0 0 35px #a875ff12;
+}
+
+.logo{
+ background:linear-gradient(110deg,#e1caff,#b17cff,#7544bd);
+ -webkit-background-clip:text;
+ background-clip:text;
+ color:transparent;
+}
+
+.tab{
+ border-radius:12px;
+}
+
+.tab.active{
+ background:linear-gradient(135deg,#b17cff,#7544bd);
+ box-shadow:0 4px 14px #7544bd44;
+}
+
+.modalbox{
+ background:linear-gradient(145deg,#20192b,#121018);
+ border:1px solid #49365f;
+ border-radius:22px;
+ box-shadow:0 20px 70px #0009;
+}
+
+.profile-preview,.member-choice{
+ background:#282033;
+ border:1px solid #ffffff0d;
+ border-radius:14px;
+}
+
+.photo-preview{
+ background:#1b1524;
+ border-top:1px solid #ffffff12;
+}
+
+.message-menu button{
+ border-radius:12px;
+ border:1px solid #ffffff0c;
+ transition:background .2s;
+}
+
+@media(max-width:700px){
+ .panel,.chat{
+  border-radius:17px;
+ }
+
+ .panelhead{
+  padding:15px;
+ }
+
+ .chathead{
+  min-height:66px;
+ }
+
+ .messages{
+  padding:12px;
+ }
+
+ .bubble{
+  max-width:88%;
+ }
+
+ .send{
+  padding:10px;
+ }
+
+ .auth{
+  border-radius:22px;
+ }
+}
+
+@media(prefers-reduced-motion:no-preference){
+ .chatitem,.primary,.smallbtn,.headactions button{
+  transition:all .18s ease;
+ }
+
+ .modalbox{
+  animation:pop .2s ease-out;
+ }
+}
+
+body.light{
+ background:#f3eff8;
+}
+
+body.light .panel,
+body.light .chat{
+ background:#fff;
+ border-color:#e4d9ef;
+ box-shadow:0 10px 35px #49365f12;
+}
+
+body.light .panelhead,
+body.light .chathead{
+ background:linear-gradient(120deg,#f3eafd,#fff);
+}
+
+body.light .bubble{
+ background:#eee8f5;
+ border-color:#e3d8ed;
+}
+
+body.light .message-row.mine .bubble{
+ background:linear-gradient(135deg,#d9c0fa,#c7a6ed);
+}
+
+body.light .send{
+ background:#fff;
+}
+
+body.light .send input,
+body.light input,
+body.light select,
+body.light textarea{
+ background:#f7f4fa;
+}
+
+body.light .item,
+body.light .profile-preview,
+body.light .member-choice{
+ background:#f5f0fa;
+ border-color:#e8dff0;
+}
+
+body.light .modalbox{
+ background:#fff;
+ border-color:#e4d9ef;
+}
+
 </style>
 </head>
 <body>
