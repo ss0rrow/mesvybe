@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{background:#09090d;color:#fff}
-button,input,select{font:inherit}
+button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}
 .hidden{display:none!important}
@@ -22,8 +22,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .tab{flex:1;padding:12px;border:0;border-radius:10px;background:#211e29;color:#aaa}
 .tab.active{background:#7544bd;color:white}
 label{display:block;color:#bbb;font-size:13px;margin:14px 0 7px}
-input,select{width:100%;padding:13px;background:#1a1920;border:1px solid #34303d;border-radius:10px;color:white;outline:none}
-input:focus,select:focus{border-color:#a879ff}
+input,select,textarea{width:100%;padding:13px;background:#1a1920;border:1px solid #34303d;border-radius:10px;color:white;outline:none}
+input:focus,select:focus,textarea:focus{border-color:#a879ff}
 .primary{padding:12px 15px;border:0;border-radius:10px;background:#8955d8;color:white;font-weight:bold}
 .auth .primary{width:100%;margin-top:12px}
 .msg{color:#c6a5ff;text-align:center;font-size:13px;margin-top:12px;overflow-wrap:anywhere}
@@ -37,7 +37,7 @@ input:focus,select:focus{border-color:#a879ff}
 .panelhead{padding:17px;border-bottom:1px solid #292631}
 .paneltitle{font-size:20px;font-weight:bold;margin-bottom:13px}
 .chatlist{overflow-y:auto;flex:1;padding:7px;min-height:0}
-.chatitem{display:flex;align-items:center;gap:11px;padding:12px;border-radius:11px;cursor:pointer;margin:3px 0;min-width:0;transition:background .18s}
+.chatitem{display:flex;align-items:center;gap:11px;padding:12px;border-radius:11px;cursor:pointer;margin:3px 0;min-width:0}
 .chatitem:hover{background:#1b1922}
 .chatitem.active{background:#302343}
 .avatar{width:42px;height:42px;flex-shrink:0;border-radius:50%;background:#7544bd;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:17px;overflow:hidden}
@@ -58,7 +58,6 @@ input:focus,select:focus{border-color:#a879ff}
 .sidebar-footer{display:flex;gap:9px;padding:12px;border-top:1px solid #292631;flex-shrink:0}
 .search-box{flex:1;min-width:0;padding:12px 13px;border:1px solid #383342;border-radius:10px;background:#1a1920;color:white}
 .settings-footer{flex:0 0 116px;border:1px solid #383342;border-radius:10px;background:#24212d;color:#eee;padding:10px 8px;font-weight:bold}
-.settings-footer:hover,.search-box:focus{border-color:#a879ff}
 .chat{display:flex;flex-direction:column;min-height:0}
 .chathead{padding:12px 15px;border-bottom:1px solid #292631;display:flex;align-items:center;gap:10px;min-height:70px}
 .chatheadinfo{min-width:0;flex:1}
@@ -115,7 +114,7 @@ input:focus,select:focus{border-color:#a879ff}
 #photoLightbox .close-lightbox{position:absolute;top:20px;right:20px;border:0;background:#292431;color:white;border-radius:50%;width:42px;height:42px;font-size:22px}
 body.light{background:#f1eff5;color:#211d28}
 body.light .auth,body.light .panel,body.light .chat,body.light .modalbox{background:#fff;color:#211d28;border-color:#ddd}
-body.light input,body.light select{background:#f5f3f8;color:#211d28;border-color:#ddd}
+body.light input,body.light select,body.light textarea{background:#f5f3f8;color:#211d28;border-color:#ddd}
 body.light .item,body.light .chatitem:hover,body.light .chatitem.active,body.light .profile-preview,body.light .member-choice{background:#eee9f6}
 body.light .bubble{background:#e8e4ed;color:#211d28}
 body.light .message-row.mine .bubble{background:#d8c4f5;color:#211d28}
@@ -273,24 +272,17 @@ function escapeText(s){
 }
 function showError(id,e){console.error(e);note(id,e?.message||String(e))}
 function initials(s){return String(s||"V").charAt(0).toUpperCase()}
-function avatarHTML(url,name){
- return url?`<img src="${escapeText(url)}" alt="">`:escapeText(initials(name));
-}
+function avatarHTML(url,name){return url?`<img src="${escapeText(url)}" alt="">`:escapeText(initials(name))}
 function avatarElement(url,name){
- const d=document.createElement("div");
- d.className="avatar";
- d.innerHTML=avatarHTML(url,name);
- return d;
+ const d=document.createElement("div");d.className="avatar";d.innerHTML=avatarHTML(url,name);return d;
 }
 
 async function getProfile(id,force=false){
  if(!force&&profileCache[id])return profileCache[id];
- const {data,error}=await supabaseClient.from("profiles")
-  .select("id,username,avatar_url,theme").eq("id",id).maybeSingle();
+ const {data,error}=await supabaseClient.from("profiles").select("id,username,avatar_url,theme").eq("id",id).maybeSingle();
  if(error)throw error;
  if(!data)throw new Error("Профиль не найден.");
- profileCache[id]=data;
- return data;
+ profileCache[id]=data;return data;
 }
 
 function applyTheme(theme){
@@ -300,80 +292,69 @@ function applyTheme(theme){
 }
 
 function openModal(html,saveFn){
- $("modalContent").innerHTML=html;
- $("modal").style.display="flex";
+ $("modalContent").innerHTML=html;$("modal").style.display="flex";
  $("modalSave").classList.toggle("hidden",!saveFn);
- $("modalSave").disabled=false;
- $("modalSave").textContent="Сохранить";
+ $("modalSave").disabled=false;$("modalSave").textContent="Сохранить";
  $("modalSave").onclick=saveFn||null;
 }
-function closeModal(){
- $("modal").style.display="none";
- applyTheme(profile?.theme||"system");
-}
+function closeModal(){$("modal").style.display="none";applyTheme(profile?.theme||"system")}
 $("modalCancel").onclick=closeModal;
 $("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal()});
 
-function openLightbox(url){
- if(!url)return;
- $("lightboxImage").src=url;
- $("photoLightbox").style.display="flex";
-}
-function closeLightbox(){
- $("photoLightbox").style.display="none";
- $("lightboxImage").src="";
-}
+function openLightbox(url){if(!url)return;$("lightboxImage").src=url;$("photoLightbox").style.display="flex"}
+function closeLightbox(){$("photoLightbox").style.display="none";$("lightboxImage").src=""}
 function makeAvatarPlaceholder(name){
- const canvas=document.createElement("canvas");
- canvas.width=300;canvas.height=300;
- const ctx=canvas.getContext("2d");
- ctx.fillStyle="#7544bd";ctx.fillRect(0,0,300,300);
- ctx.fillStyle="#fff";ctx.font="bold 130px Arial";
- ctx.textAlign="center";ctx.textBaseline="middle";
- ctx.fillText(initials(name),150,155);
- return canvas.toDataURL();
+ const canvas=document.createElement("canvas");canvas.width=300;canvas.height=300;
+ const ctx=canvas.getContext("2d");ctx.fillStyle="#7544bd";ctx.fillRect(0,0,300,300);
+ ctx.fillStyle="#fff";ctx.font="bold 130px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+ ctx.fillText(initials(name),150,155);return canvas.toDataURL();
 }
 
 function setMode(m){
- mode=m;
- $("nickBlock").classList.toggle("hidden",m!=="register");
- $("nick").required=m==="register";
- $("regTab").classList.toggle("active",m==="register");
- $("loginTab").classList.toggle("active",m==="login");
- $("authButton").textContent=m==="register"?"Создать аккаунт":"Войти";
- note("authMsg","");
+ mode=m;$("nickBlock").classList.toggle("hidden",m!=="register");$("nick").required=m==="register";
+ $("regTab").classList.toggle("active",m==="register");$("loginTab").classList.toggle("active",m==="login");
+ $("authButton").textContent=m==="register"?"Создать аккаунт":"Войти";note("authMsg","");
 }
 $("regTab").onclick=()=>setMode("register");
 $("loginTab").onclick=()=>setMode("login");
+
+async function checkPermanentBan(){
+ const {data,error}=await supabaseClient.rpc("vybe_check_ban");
+ if(error)throw error;
+ return data===true;
+}
 
 async function startApp(u){
  if(starting)return;
  starting=true;
  try{
   user=u;
+  const banned=await checkPermanentBan();
+  if(banned){
+   await supabaseClient.auth.signOut();
+   user=null;profile=null;
+   $("app").classList.add("hidden");$("auth").classList.remove("hidden");
+   note("authMsg","Этот аккаунт заблокирован навсегда.");
+   $("boot").classList.add("hidden");
+   return;
+  }
   profile=await getProfile(user.id,true);
   $("myName").textContent=profile.username;
   $("adminButton").classList.toggle("hidden",user.id!==OWNER_ID);
   applyTheme(profile.theme||"system");
-  $("auth").classList.add("hidden");
-  $("app").classList.remove("hidden");
+  $("auth").classList.add("hidden");$("app").classList.remove("hidden");
   await refreshAll();
   await restoreLastChat();
   note("appMsg","");
  }catch(e){
-  showError("authMsg",e);
-  $("app").classList.add("hidden");
-  $("auth").classList.remove("hidden");
+  showError("authMsg",e);$("app").classList.add("hidden");$("auth").classList.remove("hidden");
  }finally{
-  starting=false;
-  $("boot").classList.add("hidden");
+  starting=false;$("boot").classList.add("hidden");
  }
 }
 
 function showRecovery(){
- $("resetPanel").style.display="flex";
- $("app").classList.add("hidden");
- $("auth").classList.add("hidden");
+ $("resetPanel").style.display="flex";$("app").classList.add("hidden");$("auth").classList.add("hidden");
 }
 
 async function init(){
@@ -389,59 +370,44 @@ async function init(){
   else{$("auth").classList.remove("hidden");$("boot").classList.add("hidden")}
   note("debugStatus","VYBE подключён");
  }catch(e){
-  showError("authMsg",e);
-  note("debugStatus","Ошибка запуска");
-  $("auth").classList.remove("hidden");
-  $("boot").classList.add("hidden");
+  showError("authMsg",e);note("debugStatus","Ошибка запуска");
+  $("auth").classList.remove("hidden");$("boot").classList.add("hidden");
  }
 }
 
 $("authForm").onsubmit=async e=>{
- e.preventDefault();
- const b=$("authButton");
- if(b.disabled)return;
- b.disabled=true;
+ e.preventDefault();const b=$("authButton");if(b.disabled)return;b.disabled=true;
  note("authMsg","Подключаемся...");
  try{
   const email=$("email").value.trim(),password=$("password").value;
   if(mode==="register"){
    const username=$("nick").value.trim();
-   if(!/^[A-Za-z0-9_]{3,20}$/.test(username))
-    throw new Error("Ник: 3–20 английских букв, цифр или _.");
-   const {data,error}=await supabaseClient.auth.signUp({
-    email,password,
-    options:{data:{username},emailRedirectTo:"https://ss0rrow.github.io/mesvybe/app.html"}
-   });
+   if(!/^[A-Za-z0-9_]{3,20}$/.test(username))throw new Error("Ник: 3–20 английских букв, цифр или _.");
+   const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{username},emailRedirectTo:"https://ss0rrow.github.io/mesvybe/app.html"}});
    if(error)throw error;
    if(data.session)await startApp(data.user);
    else note("authMsg","Регистрация создана! Подтверди Email, затем войди.");
   }else{
    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
-   if(error)throw error;
-   await startApp(data.user);
+   if(error)throw error;await startApp(data.user);
   }
  }catch(e){showError("authMsg",e)}
  finally{b.disabled=false}
 };
 
 $("forgotPassword").onclick=async()=>{
- const email=$("email").value.trim();
- if(!email){note("authMsg","Сначала введи Email.");return}
+ const email=$("email").value.trim();if(!email){note("authMsg","Сначала введи Email.");return}
  try{
   const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:"https://ss0rrow.github.io/mesvybe/app.html"});
-  if(error)throw error;
-  note("authMsg","Письмо отправлено. Проверь почту.");
+  if(error)throw error;note("authMsg","Письмо отправлено. Проверь почту.");
  }catch(e){showError("authMsg",e)}
 };
 
 $("saveNewPassword").onclick=async()=>{
- const password=$("newPassword").value;
- if(password.length<8){note("resetMsg","Минимум 8 символов.");return}
+ const password=$("newPassword").value;if(password.length<8){note("resetMsg","Минимум 8 символов.");return}
  try{
-  const {error}=await supabaseClient.auth.updateUser({password});
-  if(error)throw error;
-  note("resetMsg","Пароль изменён!");
-  setTimeout(()=>location.reload(),1200);
+  const {error}=await supabaseClient.auth.updateUser({password});if(error)throw error;
+  note("resetMsg","Пароль изменён!");setTimeout(()=>location.reload(),1200);
  }catch(e){showError("resetMsg",e)}
 };
 
@@ -450,40 +416,39 @@ function stopMessageUpdates(){
  if(pollTimer){clearInterval(pollTimer);pollTimer=null}
 }
 async function logout(){
- stopMessageUpdates();
- await supabaseClient.auth.signOut();
- location.reload();
+ stopMessageUpdates();await supabaseClient.auth.signOut();location.reload();
 }
-$("backToChats").onclick=()=>$("layout").classList.remove("chat-open");
+
+function showLobby(){
+ stopMessageUpdates();
+ currentChat=null;currentFriend=null;currentType=null;currentGroup=null;
+ $("layout").classList.remove("chat-open");
+ $("messageInput").disabled=true;$("sendButton").disabled=true;$("attachButton").disabled=true;
+ $("chatTitle").textContent="Личные сообщения";$("chatStatus").textContent="Выбери чат";
+ $("chatAvatar").innerHTML="V";$("messages").innerHTML='<div class="empty">Выбери чат, чтобы начать переписку 💜</div>';
+ if(user)localStorage.setItem("vybe_screen_"+user.id,JSON.stringify({type:"lobby"}));
+}
+$("backToChats").onclick=showLobby;
 
 async function refreshAll(){
- await loadRequests();
- await loadFriends();
- await loadConversations();
+ await loadRequests();await loadFriends();await loadConversations();
 }
 
 async function loadRequests(){
- const {data,error}=await supabaseClient.from("friend_requests")
-  .select("id,sender_id,created_at").eq("receiver_id",user.id)
-  .eq("status","pending").order("created_at",{ascending:false});
+ const {data,error}=await supabaseClient.from("friend_requests").select("id,sender_id,created_at")
+  .eq("receiver_id",user.id).eq("status","pending").order("created_at",{ascending:false});
  if(error)throw error;
  const el=$("requests");el.innerHTML="";
  if(!data.length){el.innerHTML='<div class="muted">Нет новых заявок</div>';return}
  for(const r of data){
-  const p=await getProfile(r.sender_id);
-  const div=document.createElement("div");div.className="item";
-  const av=avatarElement(p.avatar_url,p.username);
-  av.style.width="30px";av.style.height="30px";
-  av.classList.add("click-avatar");
-  av.onclick=()=>showUserProfile(p.id);
-  const name=document.createElement("span");name.className="name profile-link";name.textContent=p.username;
-  name.onclick=()=>showUserProfile(p.id);
+  const p=await getProfile(r.sender_id);const div=document.createElement("div");div.className="item";
+  const av=avatarElement(p.avatar_url,p.username);av.style.width="30px";av.style.height="30px";av.classList.add("click-avatar");av.onclick=()=>showUserProfile(p.id);
+  const name=document.createElement("span");name.className="name profile-link";name.textContent=p.username;name.onclick=()=>showUserProfile(p.id);
   const btn=document.createElement("button");btn.textContent="Принять";
   btn.onclick=async()=>{
    try{
     const {error}=await supabaseClient.from("friend_requests").update({status:"accepted"}).eq("id",r.id).eq("receiver_id",user.id);
-    if(error)throw error;
-    await refreshAll();note("appMsg","Заявка принята!");
+    if(error)throw error;await refreshAll();note("appMsg","Заявка принята!");
    }catch(e){showError("appMsg",e)}
   };
   div.append(av,name,btn);el.appendChild(div);
@@ -491,141 +456,94 @@ async function loadRequests(){
 }
 
 async function loadFriends(){
- const {data,error}=await supabaseClient.from("friend_requests")
-  .select("sender_id,receiver_id").eq("status","accepted")
-  .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`);
+ const {data,error}=await supabaseClient.from("friend_requests").select("sender_id,receiver_id")
+  .eq("status","accepted").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`);
  if(error)throw error;
- friendsCache=[];
- const el=$("friends");el.innerHTML="";
+ friendsCache=[];const el=$("friends");el.innerHTML="";
  if(!data.length){el.innerHTML='<div class="muted">Пока нет друзей</div>';return}
  for(const r of data){
-  const id=r.sender_id===user.id?r.receiver_id:r.sender_id;
-  const p=await getProfile(id);
-  friendsCache.push(p);
+  const id=r.sender_id===user.id?r.receiver_id:r.sender_id;const p=await getProfile(id);friendsCache.push(p);
   const div=document.createElement("div");div.className="item";
-  const av=avatarElement(p.avatar_url,p.username);
-  av.style.width="30px";av.style.height="30px";av.classList.add("click-avatar");
-  av.onclick=()=>showUserProfile(p.id);
-  const name=document.createElement("span");name.className="name profile-link";name.textContent=p.username;
-  name.onclick=()=>showUserProfile(p.id);
-  const btn=document.createElement("button");btn.textContent="Написать";
-  btn.onclick=()=>openChat(id,p.username);
+  const av=avatarElement(p.avatar_url,p.username);av.style.width="30px";av.style.height="30px";av.classList.add("click-avatar");av.onclick=()=>showUserProfile(p.id);
+  const name=document.createElement("span");name.className="name profile-link";name.textContent=p.username;name.onclick=()=>showUserProfile(p.id);
+  const btn=document.createElement("button");btn.textContent="Написать";btn.onclick=()=>openChat(id,p.username);
   div.append(av,name,btn);el.appendChild(div);
  }
 }
 
-/* Поиск пользователей в нижнем прямоугольном поле */
 async function searchUsers(){
- const q=$("searchInput").value.trim(),el=$("searchResults");
- el.innerHTML="";
- if(!q)return;
- if(q.length<3){el.textContent="Введи минимум 3 символа";return}
+ const q=$("searchInput").value.trim(),el=$("searchResults");el.innerHTML="";
+ if(!q)return;if(q.length<3){el.textContent="Введи минимум 3 символа";return}
  try{
-  const {data,error}=await supabaseClient.from("profiles")
-   .select("id,username,avatar_url").ilike("username","%"+q+"%").limit(10);
+  const {data,error}=await supabaseClient.from("profiles").select("id,username,avatar_url").ilike("username","%"+q+"%").limit(10);
   if(error)throw error;
   const list=(data||[]).filter(p=>p.id!==user.id);
   if(!list.length){el.textContent="Пользователь не найден";return}
-  const heading=document.createElement("div");heading.className="section";heading.textContent="РЕЗУЛЬТАТЫ ПОИСКА";
-  el.appendChild(heading);
+  const heading=document.createElement("div");heading.className="section";heading.textContent="РЕЗУЛЬТАТЫ ПОИСКА";el.appendChild(heading);
   for(const p of list){
-   profileCache[p.id]=p;
-   const div=document.createElement("div");div.className="item";
-   const av=avatarElement(p.avatar_url,p.username);
-   av.style.width="32px";av.style.height="32px";av.classList.add("click-avatar");
-   av.onclick=()=>showUserProfile(p.id);
-   const name=document.createElement("span");name.className="name profile-link";name.textContent=p.username;
-   name.onclick=()=>showUserProfile(p.id);
-   const btn=document.createElement("button");btn.textContent="Добавить";
-   btn.onclick=()=>sendRequest(p.id);
+   profileCache[p.id]=p;const div=document.createElement("div");div.className="item";
+   const av=avatarElement(p.avatar_url,p.username);av.style.width="32px";av.style.height="32px";av.classList.add("click-avatar");av.onclick=()=>showUserProfile(p.id);
+   const name=document.createElement("span");name.className="name profile-link";name.textContent=p.username;name.onclick=()=>showUserProfile(p.id);
+   const btn=document.createElement("button");btn.textContent="Добавить";btn.onclick=()=>sendRequest(p.id);
    div.append(av,name,btn);el.appendChild(div);
   }
  }catch(e){showError("appMsg",e)}
 }
-$("searchInput").oninput=()=>{
- clearTimeout(searchTimer);
- searchTimer=setTimeout(searchUsers,350);
-};
-$("searchInput").onkeydown=e=>{
- if(e.key==="Enter"){e.preventDefault();clearTimeout(searchTimer);searchUsers()}
-};
+$("searchInput").oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchUsers,350)};
+$("searchInput").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();clearTimeout(searchTimer);searchUsers()}};
 
 async function sendRequest(target){
  try{
   const {error}=await supabaseClient.from("friend_requests").insert({sender_id:user.id,receiver_id:target});
-  if(error){
-   if(error.code==="23505")throw new Error("Заявка уже отправлена.");
-   throw error;
-  }
+  if(error){if(error.code==="23505")throw new Error("Заявка уже отправлена.");throw error}
   note("appMsg","Заявка отправлена!");
  }catch(e){showError("appMsg",e)}
 }
 
 async function getLastPreview(table,column,id){
  try{
-  const {data,error}=await supabaseClient.from(table)
-   .select("content,image_url,created_at").eq(column,id)
+  const {data,error}=await supabaseClient.from(table).select("content,image_url,created_at").eq(column,id)
    .order("created_at",{ascending:false}).limit(1).maybeSingle();
-  if(error)throw error;
-  if(!data)return "Нет сообщений";
-  if(data.content)return data.content;
-  if(data.image_url)return "📷 Фото";
-  return "Сообщение";
- }catch(e){
-  console.warn("Превью чата:",e);
-  return "Открыть чат";
- }
+  if(error)throw error;if(!data)return "Нет сообщений";
+  if(data.content)return data.content;if(data.image_url)return "📷 Фото";return "Сообщение";
+ }catch(e){console.warn("Превью чата:",e);return "Открыть чат"}
 }
 
 async function loadConversations(){
- const el=$("conversations");el.innerHTML="";
- chatProfiles={};
- const filter=$("chatSearch").value.trim().toLowerCase();
- let items=[];
- const {data:dm,error}=await supabaseClient.from("conversations")
-  .select("id,user1_id,user2_id").or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`);
+ const el=$("conversations");el.innerHTML="";chatProfiles={};
+ const filter=$("chatSearch").value.trim().toLowerCase();let items=[];
+ const {data:dm,error}=await supabaseClient.from("conversations").select("id,user1_id,user2_id")
+  .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`);
  if(error)throw error;
  for(const c of dm||[]){
-  const other=c.user1_id===user.id?c.user2_id:c.user1_id;
-  let p;
+  const other=c.user1_id===user.id?c.user2_id:c.user1_id;let p;
   try{p=await getProfile(other)}catch(e){continue}
   chatProfiles[c.id]={friendId:other,name:p.username};
   if(filter&&!p.username.toLowerCase().includes(filter))continue;
   const preview=await getLastPreview("messages","conversation_id",c.id);
   items.push({id:c.id,name:p.username,avatar:p.avatar_url,type:"dm",friendId:other,preview});
  }
- const {data:members,error:me}=await supabaseClient.from("group_members")
-  .select("group_id,chat_groups(id,name,avatar_url)").eq("user_id",user.id);
+ const {data:members,error:me}=await supabaseClient.from("group_members").select("group_id,chat_groups(id,name,avatar_url)").eq("user_id",user.id);
  if(me)console.warn("Группы:",me);
  for(const m of members||[]){
-  const g=m.chat_groups;
-  if(!g)continue;
-  if(filter&&!g.name.toLowerCase().includes(filter))continue;
+  const g=m.chat_groups;if(!g)continue;if(filter&&!g.name.toLowerCase().includes(filter))continue;
   const preview=await getLastPreview("group_messages","group_id",g.id);
   items.push({id:g.id,name:g.name,avatar:g.avatar_url,type:"group",preview});
  }
- items.sort((a,b)=>0);
  for(const item of items)addChatItem(el,item);
  if(!items.length)el.innerHTML='<div class="emptylist">Пока нет чатов.<br>Добавь друга или создай группу 💜</div>';
 }
 
 function addChatItem(el,item){
- const div=document.createElement("div");
- div.className="chatitem";
- div.dataset.chatId=item.id;
- div.dataset.type=item.type;
+ const div=document.createElement("div");div.className="chatitem";div.dataset.chatId=item.id;div.dataset.type=item.type;
  if(currentChat===item.id&&currentType===item.type)div.classList.add("active");
- const av=avatarElement(item.avatar,item.name);
- const info=document.createElement("div");info.className="chatinfo";
+ const av=avatarElement(item.avatar,item.name);const info=document.createElement("div");info.className="chatinfo";
  const name=document.createElement("div");name.className="chatname";name.textContent=item.name;
  const preview=document.createElement("div");preview.className="chatpreview";preview.textContent=item.preview||"Нет сообщений";
  info.append(name,preview);div.append(av,info);
  div.onclick=()=>item.type==="dm"?showConversation(item.id,item.friendId,item.name,item.avatar):showGroup(item.id,item.name,item.avatar);
- av.classList.add("click-avatar");
- av.onclick=e=>{
-  e.stopPropagation();
-  if(item.type==="dm")showUserProfile(item.friendId);
-  else showGroupMembers();
+ av.classList.add("click-avatar");av.onclick=e=>{
+  e.stopPropagation();if(item.type==="dm")showUserProfile(item.friendId);else showGroupMembers(item.id);
  };
  el.appendChild(div);
 }
@@ -634,30 +552,26 @@ $("chatSearch").oninput=()=>loadConversations().catch(e=>showError("appMsg",e));
 async function openChat(friendId,name){
  try{
   const {data,error}=await supabaseClient.rpc("create_dm",{target_user:friendId});
-  if(error)throw error;
-  await loadConversations();
-  const p=await getProfile(friendId);
+  if(error)throw error;await loadConversations();const p=await getProfile(friendId);
   await showConversation(data,friendId,name,p.avatar_url);
  }catch(e){showError("appMsg",e)}
 }
 
+/* Запоминаем отдельно состояние экрана и открытый чат. */
 async function restoreLastChat(){
- const saved=localStorage.getItem("vybe_last_chat_"+user.id);
+ const saved=localStorage.getItem("vybe_screen_"+user.id);
  if(!saved)return;
  try{
   const s=JSON.parse(saved);
-  if(s.type==="group"&&s.chatId){
+  if(s.type!=="chat"||!s.chatId)return;
+  if(s.chatType==="group"){
    const {data,error}=await supabaseClient.from("chat_groups").select("id,name,avatar_url").eq("id",s.chatId).maybeSingle();
-   if(error)throw error;
-   if(data)await showGroup(data.id,data.name,data.avatar_url);
+   if(error)throw error;if(data)await showGroup(data.id,data.name,data.avatar_url);
    return;
   }
-  if(!s.chatId||!s.friendId)return;
   const {data,error}=await supabaseClient.from("conversations").select("id,user1_id,user2_id").eq("id",s.chatId).maybeSingle();
-  if(error)throw error;
-  if(!data)return;
+  if(error)throw error;if(!data)return;
   const other=data.user1_id===user.id?data.user2_id:data.user1_id;
-  if(other!==s.friendId)return;
   const p=await getProfile(other,true);
   await showConversation(data.id,other,p.username,p.avatar_url);
  }catch(e){console.warn("Восстановление чата:",e)}
@@ -665,32 +579,27 @@ async function restoreLastChat(){
 
 function setChatUI(id,name,avatar,type){
  currentChat=id;currentType=type;currentGroup=type==="group"?id:null;
- $("chatTitle").textContent=name;
- $("chatAvatar").innerHTML=avatarHTML(avatar,name);
+ $("chatTitle").textContent=name;$("chatAvatar").innerHTML=avatarHTML(avatar,name);
  $("chatStatus").textContent=type==="group"?"Групповой чат":"Личные сообщения";
  $("messageInput").disabled=false;$("sendButton").disabled=false;$("attachButton").disabled=false;
  $("layout").classList.add("chat-open");
  document.querySelectorAll(".chatitem").forEach(x=>x.classList.toggle("active",x.dataset.chatId===id&&x.dataset.type===type));
+ localStorage.setItem("vybe_screen_"+user.id,JSON.stringify({type:"chat",chatId:id,chatType:type}));
  localStorage.setItem("vybe_last_chat_"+user.id,JSON.stringify({chatId:id,type,friendId:type==="dm"?currentFriend:null}));
  $("chatInfoButton").textContent=type==="group"?"Участники":"Профиль";
  $("chatAvatar").classList.add("click-avatar");
 }
 
 async function showConversation(id,friendId,name,avatar){
- currentFriend=friendId;
- if(!avatar){try{avatar=(await getProfile(friendId)).avatar_url}catch(e){}}
- setChatUI(id,name,avatar,"dm");
- await loadMessages();subscribeToMessages(id,"dm");
+ currentFriend=friendId;if(!avatar){try{avatar=(await getProfile(friendId)).avatar_url}catch(e){}}
+ setChatUI(id,name,avatar,"dm");await loadMessages();subscribeToMessages(id,"dm");
 }
 async function showGroup(id,name,avatar){
- currentFriend=null;
- setChatUI(id,name,avatar,"group");
- await loadMessages();subscribeToMessages(id,"group");
+ currentFriend=null;setChatUI(id,name,avatar,"group");await loadMessages();subscribeToMessages(id,"group");
 }
 
 function subscribeToMessages(id,type){
- stopMessageUpdates();
- const table=type==="group"?"group_messages":"messages";
+ stopMessageUpdates();const table=type==="group"?"group_messages":"messages";
  const column=type==="group"?"group_id":"conversation_id";
  messagesSubscription=supabaseClient.channel("vybe-"+type+"-"+id+"-"+user.id)
   .on("postgres_changes",{event:"*",schema:"public",table,filter:column+"=eq."+id},()=>{
@@ -699,77 +608,53 @@ function subscribeToMessages(id,type){
    if(currentChat!==id)return;
    $("chatStatus").textContent=status==="SUBSCRIBED"?"В сети • обновления включены":"Резервное обновление";
   });
- pollTimer=setInterval(()=>{
-  if(currentChat===id&&currentType===type&&!document.hidden)loadMessages();
- },5000);
+ pollTimer=setInterval(()=>{if(currentChat===id&&currentType===type&&!document.hidden)loadMessages()},5000);
 }
 
 async function signedPhoto(path){
- if(!path)return null;
- if(/^https?:\/\//i.test(path))return path;
+ if(!path)return null;if(/^https?:\/\//i.test(path))return path;
  const {data,error}=await supabaseClient.storage.from("chat-media").createSignedUrl(path,3600);
- if(error){console.warn(error);return null}
- return data.signedUrl;
+ if(error){console.warn(error);return null}return data.signedUrl;
 }
 
 async function loadMessages(){
- if(!currentChat)return;
- const id=currentChat,type=currentType;
+ if(!currentChat)return;const id=currentChat,type=currentType;
  const table=type==="group"?"group_messages":"messages";
  const column=type==="group"?"group_id":"conversation_id";
- const {data,error}=await supabaseClient.from(table)
-  .select("id,sender_id,content,created_at,image_url,edited_at")
+ const {data,error}=await supabaseClient.from(table).select("id,sender_id,content,created_at,image_url,edited_at")
   .eq(column,id).order("created_at",{ascending:true}).limit(100);
  if(error){if(currentChat===id)showError("appMsg",error);return}
  if(currentChat!==id||currentType!==type)return;
- const ids=(data||[]).map(m=>(type==="group"?"group:":"dm:")+m.id);
- let hidden=new Set();
+ const ids=(data||[]).map(m=>(type==="group"?"group:":"dm:")+m.id);let hidden=new Set();
  if(ids.length){
-  const {data:h,error:he}=await supabaseClient.from("message_hidden_for")
-   .select("message_id").eq("user_id",user.id).in("message_id",ids);
-  if(he)console.warn("Скрытые сообщения:",he);
-  else hidden=new Set((h||[]).map(x=>x.message_id));
+  const {data:h,error:he}=await supabaseClient.from("message_hidden_for").select("message_id").eq("user_id",user.id).in("message_id",ids);
+  if(he)console.warn("Скрытые сообщения:",he);else hidden=new Set((h||[]).map(x=>x.message_id));
  }
  const visible=(data||[]).filter(m=>!hidden.has((type==="group"?"group:":"dm:")+m.id));
- const el=$("messages"),near=el.scrollHeight-el.scrollTop-el.clientHeight<110;
- el.innerHTML="";
+ const el=$("messages"),near=el.scrollHeight-el.scrollTop-el.clientHeight<110;el.innerHTML="";
  if(!visible.length){el.innerHTML='<div class="empty">Начни переписку 💜</div>';return}
  for(const m of visible){
-  const own=m.sender_id===user.id;
-  const row=document.createElement("div");row.className="message-row"+(own?" mine":"");
+  const own=m.sender_id===user.id;const row=document.createElement("div");row.className="message-row"+(own?" mine":"");
   const bubble=document.createElement("div");bubble.className="bubble";
   if(!own){
    try{
-    const sender=await getProfile(m.sender_id);
-    const author=document.createElement("div");author.className="message-author";author.textContent=sender.username;
-    author.onclick=()=>showUserProfile(sender.id);bubble.appendChild(author);
+    const sender=await getProfile(m.sender_id);const author=document.createElement("div");
+    author.className="message-author";author.textContent=sender.username;author.onclick=()=>showUserProfile(sender.id);bubble.appendChild(author);
    }catch(e){}
   }
   if(m.image_url){
    const url=await signedPhoto(m.image_url);
-   if(url){
-    const img=document.createElement("img");img.className="message-photo";img.src=url;img.alt="Фото";img.loading="lazy";
-    img.onclick=()=>openLightbox(url);bubble.appendChild(img);
-   }
+   if(url){const img=document.createElement("img");img.className="message-photo";img.src=url;img.alt="Фото";img.loading="lazy";img.onclick=()=>openLightbox(url);bubble.appendChild(img)}
   }
-  if(m.content){
-   const t=document.createElement("div");t.className="bubble-text";t.textContent=m.content;bubble.appendChild(t);
-  }
+  if(m.content){const t=document.createElement("div");t.className="bubble-text";t.textContent=m.content;bubble.appendChild(t)}
   const time=document.createElement("div");time.className="time";
   const date=new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
-  time.innerHTML=(m.edited_at?'<span class="edited">изменено</span>':"")+escapeText(date);
-  bubble.appendChild(time);
-  let holdTimer=null,held=false;
-  const showMenu=()=>{held=true;messageMenu(m,type,own)};
+  time.innerHTML=(m.edited_at?'<span class="edited">изменено</span>':"")+escapeText(date);bubble.appendChild(time);
+  let holdTimer=null,held=false;const showMenu=()=>{held=true;messageMenu(m,type,own)};
   bubble.addEventListener("contextmenu",e=>{e.preventDefault();showMenu()});
-  bubble.addEventListener("pointerdown",e=>{
-   if(e.pointerType==="mouse"&&e.button!==0)return;
-   held=false;holdTimer=setTimeout(showMenu,550);
-  });
+  bubble.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"&&e.button!==0)return;held=false;holdTimer=setTimeout(showMenu,550)});
   ["pointerup","pointerleave","pointercancel"].forEach(ev=>bubble.addEventListener(ev,()=>clearTimeout(holdTimer)));
-  bubble.addEventListener("click",e=>{
-   if(held){e.preventDefault();e.stopPropagation();held=false}
-  });
+  bubble.addEventListener("click",e=>{if(held){e.preventDefault();e.stopPropagation();held=false}});
   row.appendChild(bubble);el.appendChild(row);
  }
  if(near)el.scrollTop=el.scrollHeight;
@@ -794,13 +679,10 @@ async function editMessage(m,type){
  `,async()=>{
   const save=$("modalSave");save.disabled=true;save.textContent="Сохраняем...";
   try{
-   const content=$("editMessageText").value.trim();
-   if(!content)throw new Error("Сообщение не может быть пустым.");
+   const content=$("editMessageText").value.trim();if(!content)throw new Error("Сообщение не может быть пустым.");
    const table=type==="group"?"group_messages":"messages";
-   const {error}=await supabaseClient.from(table).update({content,edited_at:new Date().toISOString()})
-    .eq("id",m.id).eq("sender_id",user.id);
-   if(error)throw error;
-   closeModal();await loadMessages();note("appMsg","Сообщение изменено.");
+   const {error}=await supabaseClient.from(table).update({content,edited_at:new Date().toISOString()}).eq("id",m.id).eq("sender_id",user.id);
+   if(error)throw error;closeModal();await loadMessages();note("appMsg","Сообщение изменено.");
   }catch(e){note("editMessageStatus",e.message||String(e));save.disabled=false;save.textContent="Сохранить"}
  });
 }
@@ -821,27 +703,22 @@ async function deleteMessage(m,type,all){
  }catch(e){showError("appMsg",e)}
 }
 
-/* Фото сначала попадает в черновик, а отправляется только по кнопке */
 $("sendForm").onsubmit=async e=>{
- e.preventDefault();
- const content=$("messageInput").value.trim();
+ e.preventDefault();const content=$("messageInput").value.trim();
  if(!currentChat||(!content&&!pendingPhotoFile))return;
  const b=$("sendButton");b.disabled=true;$("attachButton").disabled=true;
  try{
   let image_url=null;
   if(pendingPhotoFile){
-   const file=pendingPhotoFile;
-   const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg";
+   const file=pendingPhotoFile;const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg";
    const path=`${currentType==="group"?"group":"dm"}/${currentChat}/${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
    const {error:up}=await supabaseClient.storage.from("chat-media").upload(path,file,{contentType:file.type,upsert:false});
    if(up)throw up;image_url=path;
   }
   const table=currentType==="group"?"group_messages":"messages";
   const payload=currentType==="group"?{group_id:currentChat,sender_id:user.id,content,image_url}:{conversation_id:currentChat,sender_id:user.id,content,image_url};
-  const {error}=await supabaseClient.from(table).insert(payload);
-  if(error)throw error;
-  $("messageInput").value="";clearPendingPhoto();await loadMessages();await loadConversations();
-  note("appMsg","Сообщение отправлено!");
+  const {error}=await supabaseClient.from(table).insert(payload);if(error)throw error;
+  $("messageInput").value="";clearPendingPhoto();await loadMessages();await loadConversations();note("appMsg","Сообщение отправлено!");
  }catch(e){showError("appMsg",e)}
  finally{b.disabled=false;$("attachButton").disabled=false;$("messageInput").focus()}
 };
@@ -859,37 +736,85 @@ $("photoInput").onchange=()=>{
  if(!currentChat){note("appMsg","Сначала открой чат.");$("photoInput").value="";return}
  if(pendingPhotoUrl)URL.revokeObjectURL(pendingPhotoUrl);
  pendingPhotoFile=file;pendingPhotoUrl=URL.createObjectURL(file);
- $("pendingPhotoThumb").src=pendingPhotoUrl;
- $("pendingPhotoName").textContent=file.name+" • готово к отправке";
+ $("pendingPhotoThumb").src=pendingPhotoUrl;$("pendingPhotoName").textContent=file.name+" • готово к отправке";
  $("pendingPhoto").classList.remove("hidden");note("appMsg","Фото добавлено. Можешь написать подпись.");
 };
 $("removePendingPhoto").onclick=clearPendingPhoto;
 
-/* Профили пользователей */
+/* Блокировка и вечный бан в профиле. */
+async function isBlockedByMe(targetId){
+ const {data,error}=await supabaseClient.from("user_blocks").select("id").eq("blocker_id",user.id).eq("blocked_id",targetId).maybeSingle();
+ if(error)throw error;return !!data;
+}
+async function isBlockingMe(targetId){
+ const {data,error}=await supabaseClient.from("user_blocks").select("id").eq("blocker_id",targetId).eq("blocked_id",user.id).maybeSingle();
+ if(error)throw error;return !!data;
+}
+async function toggleBlock(targetId,blocked){
+ try{
+  if(blocked){
+   const {error}=await supabaseClient.from("user_blocks").delete().eq("blocker_id",user.id).eq("blocked_id",targetId);
+   if(error)throw error;
+   note("appMsg","Пользователь разблокирован.");
+  }else{
+   const {error}=await supabaseClient.from("user_blocks").insert({blocker_id:user.id,blocked_id:targetId});
+   if(error)throw error;
+   note("appMsg","Пользователь заблокирован. Он не сможет писать тебе.");
+  }
+  await showUserProfile(targetId);
+ }catch(e){showError("appMsg",e)}
+}
+
+async function permanentBan(targetId,username){
+ if(user.id!==OWNER_ID){note("appMsg","Нет доступа.");return}
+ const reason=prompt("Причина вечного бана для "+username+":","Нарушение правил VYBE");
+ if(reason===null)return;
+ if(!confirm("Выдать вечный бан пользователю "+username+"?"))return;
+ try{
+  const {data,error}=await supabaseClient.rpc("vybe_permanent_ban",{target_user_id:targetId,ban_reason:reason.trim()||"Нарушение правил"});
+  if(error)throw error;
+  if(!data?.success)throw new Error("База не подтвердила бан.");
+  note("appMsg","Вечный бан выдан: "+username);
+  await showUserProfile(targetId);
+ }catch(e){showError("appMsg",e)}
+}
+
 async function showUserProfile(id){
  try{
-  const p=await getProfile(id,true);
-  const own=id===user.id;
+  const p=await getProfile(id,true);const own=id===user.id;
+  let blocked=false,blockingMe=false;
+  if(!own){blocked=await isBlockedByMe(id);blockingMe=await isBlockingMe(id)}
+  const banButton=user.id===OWNER_ID&&!own
+   ?'<button class="primary" id="profileBan" type="button" style="width:100%;margin-top:8px;background:#73333c">⛔ Вечный бан</button>':'';
+  const actions=own
+   ?'<button class="primary" id="editOwnProfile" type="button" style="width:100%;margin-top:10px">Настроить профиль</button>'
+   :`<button class="primary" id="profileWrite" type="button" style="width:100%;margin-top:10px" ${blockingMe?'disabled':''}>${blockingMe?'Пользователь запретил вам писать':'Написать сообщение'}</button>
+     <button class="smallbtn" id="profileBlock" type="button" style="width:100%;margin-top:8px">${blocked?'Разблокировать':'Заблокировать'}</button>${banButton}`;
   openModal(`
    <div style="text-align:center;padding:8px">
     <div class="avatar click-avatar" id="profileAvatar" style="width:104px;height:104px;font-size:34px;margin:0 auto 15px">${avatarHTML(p.avatar_url,p.username)}</div>
     <h2 style="margin-bottom:5px">${escapeText(p.username)}</h2>
     <p style="margin-top:0">Пользователь VYBE</p>
-    ${own?'<button class="primary" id="editOwnProfile" type="button" style="width:100%;margin-top:10px">Настроить профиль</button>':'<button class="primary" id="profileWrite" type="button" style="width:100%;margin-top:10px">Написать сообщение</button>'}
+    ${actions}
    </div>
   `);
   $("profileAvatar").onclick=()=>openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username));
   if(own)$("editOwnProfile").onclick=()=>openSettings();
-  else $("profileWrite").onclick=()=>{closeModal();openChat(p.id,p.username)};
+  else{
+   $("profileWrite").onclick=()=>{closeModal();openChat(p.id,p.username)};
+   $("profileBlock").onclick=()=>toggleBlock(id,blocked);
+   if(user.id===OWNER_ID)$("profileBan").onclick=()=>permanentBan(id,p.username);
+  }
  }catch(e){showError("appMsg",e)}
 }
+
 $("chatInfoButton").onclick=async()=>{
- if(currentType==="group")await showGroupMembers();
+ if(currentType==="group")await showGroupMembers(currentChat);
  else if(currentType==="dm"&&currentFriend)await showUserProfile(currentFriend);
 };
 $("chatAvatar").onclick=()=>{
  if(currentType==="dm"&&currentFriend)showUserProfile(currentFriend);
- else if(currentType==="group")showGroupMembers();
+ else if(currentType==="group")showGroupMembers(currentChat);
 };
 
 /* Настройки профиля */
@@ -917,8 +842,7 @@ async function openSettings(){
   <p id="settingsStatus" class="msg">Изменения вступят в силу после сохранения.</p>
   <button id="settingsLogout" type="button" style="width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;background:#73333c;color:white">Выйти из аккаунта</button>
  `,async()=>{
-  const save=$("modalSave");save.disabled=true;save.textContent="Сохраняем...";
-  note("settingsStatus","Сохраняем изменения...");
+  const save=$("modalSave");save.disabled=true;save.textContent="Сохраняем...";note("settingsStatus","Сохраняем изменения...");
   try{
    const username=$("settingNick").value.trim(),theme=$("settingTheme").value,file=$("settingAvatar").files[0];
    if(!/^[A-Za-z0-9_]{3,20}$/.test(username))throw new Error("Ник: 3–20 английских букв, цифр или _.");
@@ -929,23 +853,20 @@ async function openSettings(){
     const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg";
     const path=user.id+"/"+Date.now()+"."+ext;
     const {error:up}=await supabaseClient.storage.from("avatars").upload(path,file,{contentType:file.type,upsert:false});
-    if(up)throw up;
-    avatar_url=supabaseClient.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+    if(up)throw up;avatar_url=supabaseClient.storage.from("avatars").getPublicUrl(path).data.publicUrl;
    }
    const {data:updated,error}=await supabaseClient.from("profiles").update({username,avatar_url,theme})
     .eq("id",user.id).select("id,username,avatar_url,theme").single();
    if(error){if(error.code==="23505")throw new Error("Этот никнейм уже занят.");throw error}
    if(!updated)throw new Error("База не вернула обновлённый профиль.");
    profile=updated;profileCache[user.id]=updated;$("myName").textContent=updated.username;
-   applyTheme(updated.theme||"system");closeModal();
-   await loadConversations();await loadFriends();note("appMsg","Настройки успешно сохранены!");
+   applyTheme(updated.theme||"system");closeModal();await loadConversations();await loadFriends();note("appMsg","Настройки успешно сохранены!");
   }catch(e){note("settingsStatus",e.message||String(e));save.disabled=false;save.textContent="Сохранить"}
  });
  $("settingTheme").value=p.theme||"system";
  function updateThemePreview(){
   const v=$("settingTheme").value;
-  $("darkCard").classList.toggle("selected",v==="dark");
-  $("lightCard").classList.toggle("selected",v==="light");
+  $("darkCard").classList.toggle("selected",v==="dark");$("lightCard").classList.toggle("selected",v==="light");
   $("systemCard").classList.toggle("selected",v==="system");applyTheme(v);
  }
  $("settingTheme").onchange=updateThemePreview;
@@ -954,8 +875,7 @@ async function openSettings(){
  $("systemCard").onclick=()=>{$("settingTheme").value="system";updateThemePreview()};
  $("settingNick").oninput=()=>$("settingsNamePreview").textContent=$("settingNick").value||"VYBE";
  $("settingAvatar").onchange=()=>{
-  const f=$("settingAvatar").files[0];if(!f)return;
-  if(!f.type.startsWith("image/"))return;
+  const f=$("settingAvatar").files[0];if(!f)return;if(!f.type.startsWith("image/"))return;
   if(f.size>5*1024*1024){note("settingsStatus","Аватар должен быть меньше 5 МБ.");$("settingAvatar").value="";return}
   const reader=new FileReader();reader.onload=()=>$("settingsAvatarPreview").innerHTML=`<img src="${reader.result}" alt="">`;reader.readAsDataURL(f);
  };
@@ -964,9 +884,7 @@ async function openSettings(){
   if(f){const reader=new FileReader();reader.onload=()=>openLightbox(reader.result);reader.readAsDataURL(f)}
   else openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username));
  };
- $("settingsLogout").onclick=async()=>{
-  if(confirm("Точно выйти из аккаунта?"))await logout();
- };
+ $("settingsLogout").onclick=async()=>{if(confirm("Точно выйти из аккаунта?"))await logout()};
  updateThemePreview();
 }
 $("settingsButton").onclick=()=>openSettings().catch(e=>showError("appMsg",e));
@@ -974,9 +892,7 @@ $("settingsButton").onclick=()=>openSettings().catch(e=>showError("appMsg",e));
 async function createGroup(){
  if(!friendsCache.length){note("appMsg","Сначала добавь друзей.");return}
  let html='<h2>Новая группа</h2><label>Название группы</label><input id="groupNameInput" maxlength="40" placeholder="Например, Друзья"><p>Выбери участников:</p>';
- for(const f of friendsCache){
-  html+=`<div class="member-choice"><input type="checkbox" value="${escapeText(f.id)}" id="friend_${escapeText(f.id)}"><label for="friend_${escapeText(f.id)}">${escapeText(f.username)}</label></div>`;
- }
+ for(const f of friendsCache)html+=`<div class="member-choice"><input type="checkbox" value="${escapeText(f.id)}" id="friend_${escapeText(f.id)}"><label for="friend_${escapeText(f.id)}">${escapeText(f.username)}</label></div>`;
  openModal(html,async()=>{
   const name=$("groupNameInput").value.trim();
   const ids=[...$("modalContent").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
@@ -985,18 +901,16 @@ async function createGroup(){
    const {data,error}=await supabaseClient.from("chat_groups").insert({name,created_by:user.id}).select("id").single();
    if(error)throw error;
    const rows=[{group_id:data.id,user_id:user.id,role:"owner"},...ids.map(id=>({group_id:data.id,user_id:id,role:"member"}))];
-   const {error:me}=await supabaseClient.from("group_members").insert(rows);
-   if(me)throw me;
+   const {error:me}=await supabaseClient.from("group_members").insert(rows);if(me)throw me;
    closeModal();await loadConversations();await showGroup(data.id,name,null);note("appMsg","Группа создана!");
   }catch(e){showError("appMsg",e)}
  });
 }
 $("createGroupButton").onclick=createGroup;
 
-async function showGroupMembers(){
- if(currentType!=="group")return;
+async function showGroupMembers(groupId=currentChat){
+ if(!groupId)return;
  try{
-  const groupId=currentChat;
   const {data,error}=await supabaseClient.from("group_members").select("user_id,role").eq("group_id",groupId);
   if(error)throw error;
   let html="<h2>Участники группы</h2>";
@@ -1005,32 +919,26 @@ async function showGroupMembers(){
    html+=`<div class="item"><span class="name profile-link" data-profile="${escapeText(p.id)}">${escapeText(p.username)} <span class="muted">${escapeText(m.role)}</span></span></div>`;
   }
   const {data:g,error:ge}=await supabaseClient.from("chat_groups").select("created_by,avatar_url,name").eq("id",groupId).single();
-  if(ge)throw ge;
-  const owner=g?.created_by===user.id;
+  if(ge)throw ge;const owner=g?.created_by===user.id;
   if(owner){
    html+='<p>Аватар группы</p><input id="groupAvatarFile" type="file" accept="image/*">';
    html+='<button id="saveGroupAvatar" class="primary" type="button" style="width:100%;margin-top:8px">Изменить аватар группы</button>';
    html+='<p>Добавить друга:</p>';
-   for(const f of friendsCache){
-    if(!(data||[]).some(x=>x.user_id===f.id)){
-     html+=`<div class="member-choice"><input type="checkbox" value="${escapeText(f.id)}"><label>${escapeText(f.username)}</label></div>`;
-    }
-   }
+   for(const f of friendsCache)if(!(data||[]).some(x=>x.user_id===f.id))
+    html+=`<div class="member-choice"><input type="checkbox" value="${escapeText(f.id)}"><label>${escapeText(f.username)}</label></div>`;
   }
   openModal(html,owner?async()=>{
    const ids=[...$("modalContent").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
    if(!ids.length){closeModal();return}
    try{
     const {error}=await supabaseClient.from("group_members").insert(ids.map(id=>({group_id:groupId,user_id:id,role:"member"})));
-    if(error)throw error;
-    closeModal();note("appMsg","Участники добавлены.");
+    if(error)throw error;closeModal();note("appMsg","Участники добавлены.");
    }catch(e){showError("appMsg",e)}
   }:null);
   $("modalContent").querySelectorAll("[data-profile]").forEach(el=>el.onclick=()=>showUserProfile(el.dataset.profile));
   if(owner){
    $("saveGroupAvatar").onclick=async()=>{
-    const file=$("groupAvatarFile").files[0];
-    if(!file){note("appMsg","Сначала выбери изображение.");return}
+    const file=$("groupAvatarFile").files[0];if(!file){note("appMsg","Сначала выбери изображение.");return}
     if(!file.type.startsWith("image/")||file.size>5*1024*1024){note("appMsg","Нужно изображение размером до 5 МБ.");return}
     try{
      const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg";
@@ -1040,19 +948,18 @@ async function showGroupMembers(){
      const url=supabaseClient.storage.from("avatars").getPublicUrl(path).data.publicUrl;
      const {error}=await supabaseClient.from("chat_groups").update({avatar_url:url}).eq("id",groupId);
      if(error)throw error;
-     closeModal();await loadConversations();await showGroup(groupId,g.name,url);
-     note("appMsg","Аватар группы изменён.");
+     closeModal();await loadConversations();await showGroup(groupId,g.name,url);note("appMsg","Аватар группы изменён.");
     }catch(e){showError("appMsg",e)}
    };
   }
  }catch(e){showError("appMsg",e)}
 }
 
+/* Админ-панель */
 async function adminPanel(){
  if(user.id!==OWNER_ID){note("appMsg","Нет доступа.");return}
  try{
-  const {data,error}=await supabaseClient.from("permanent_bans")
-   .select("id,username,email,reason,created_at").order("created_at",{ascending:false});
+  const {data,error}=await supabaseClient.from("permanent_bans").select("id,user_id,username,email,reason,created_at").order("created_at",{ascending:false});
   if(error)throw error;
   let html="<h2>Администрирование VYBE</h2><p>Список постоянных блокировок аккаунтов.</p><div class='section'>ЗАБЛОКИРОВАННЫЕ АККАУНТЫ</div>";
   for(const b of data||[]){
@@ -1063,8 +970,9 @@ async function adminPanel(){
   $("modalContent").querySelectorAll("[data-unban]").forEach(btn=>{
    btn.onclick=async()=>{
     try{
-     const {error}=await supabaseClient.rpc("vybe_remove_permanent_ban",{ban_id:Number(btn.dataset.unban)});
+     const {data:result,error}=await supabaseClient.rpc("vybe_remove_permanent_ban",{ban_id:Number(btn.dataset.unban)});
      if(error)throw error;
+     if(!result?.success)throw new Error("База не подтвердила снятие бана.");
      await adminPanel();note("appMsg","Блокировка снята.");
     }catch(e){showError("appMsg",e)}
    };
