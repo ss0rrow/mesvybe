@@ -1,0 +1,1563 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#09090d">
+<title>VYBE — Messenger</title>
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;min-height:0;margin:0;overflow:hidden;font-family:Arial,sans-serif;touch-action:manipulation;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+body{position:fixed;inset:0;background:radial-gradient(ellipse at 10% 0%,#382052 0%,transparent 38%),radial-gradient(ellipse at 95% 100%,#21163a 0%,transparent 38%),#09080e;color:#fff}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hidden{display:none!important}
+#boot{position:fixed;inset:0;background:#09090d;display:flex;align-items:center;justify-content:center;z-index:10000;color:#b58aff;font-weight:bold;font-size:25px;letter-spacing:3px}
+.auth{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:calc(100% - 28px);max-width:410px;max-height:calc(100dvh - 24px);overflow-y:auto;margin:0;padding:28px;background:linear-gradient(145deg,#1d1727,#100e16);border:1px solid #49365f;border-radius:25px;box-shadow:0 25px 90px #0009,0 0 35px #a875ff12}
+.logo{text-align:center;font-size:30px;font-weight:800;letter-spacing:3px;margin-bottom:8px;background:linear-gradient(110deg,#e1caff,#b17cff,#7544bd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;color:#888;margin-bottom:25px;font-size:13px}
+.tabs{display:flex;gap:7px;margin-bottom:20px}
+.tab{flex:1;padding:12px;border:0;border-radius:12px;background:#211e29;color:#aaa}
+.tab.active{background:linear-gradient(135deg,#b17cff,#7544bd);color:white;box-shadow:0 4px 14px #7544bd44}
+label{display:block;color:#bbb;font-size:13px;margin:14px 0 7px}
+input,select,textarea{width:100%;padding:13px;background:#211c2b;border:1px solid #40344f;border-radius:13px;color:white;outline:none;transition:border-color .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{border-color:#ae7cff;box-shadow:0 0 0 3px #a875ff25,0 0 18px #a875ff12;background:#251e31}
+.primary{padding:12px 15px;border:1px solid #c39aff55;border-radius:13px;background:linear-gradient(135deg,#b17cff,#804bd0 65%,#693ba9);color:white;font-weight:bold;box-shadow:0 5px 18px #874bd044,inset 0 1px #ffffff30;transition:transform .18s,filter .18s}
+.primary:active{transform:scale(.97);filter:brightness(.92)}
+.auth .primary{width:100%;margin-top:12px}
+.msg{color:#c6a5ff;text-align:center;font-size:13px;margin-top:12px;overflow-wrap:anywhere}
+.app{position:fixed;inset:0;width:100%;max-width:1200px;height:100%;height:100dvh;min-height:0;margin:0 auto;padding:10px;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff12;padding:7px 2px 13px;gap:10px;flex:0 0 auto}
+.brand{font-size:27px;font-weight:800;letter-spacing:3px;background:linear-gradient(110deg,#d9bdff,#9d69f5,#7544bd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;margin-top:12px;flex:1;min-height:0;height:auto;overflow:hidden}
+.panel,.chat{background:linear-gradient(145deg,#191522ee,#100e16f5);border:1px solid #ffffff12;border-radius:20px;overflow:hidden;min-width:0;min-height:0;box-shadow:0 12px 45px #0005,inset 0 1px #ffffff08}
+.panel{display:flex;flex-direction:column}
+.panelhead{padding:19px;border-bottom:1px solid #ffffff12;background:linear-gradient(145deg,#281b39,#17131e);flex-shrink:0}
+.panel-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:15px}
+.paneltitle{font-size:22px;font-weight:bold;margin:0;letter-spacing:-.5px}
+.panel-subtitle{font-size:11px;color:#a99bb8;margin-top:5px}
+.online-mark{font-size:10px;color:#d7baff;background:#322044;border:1px solid #704ba0;padding:6px 9px;border-radius:20px;white-space:nowrap;box-shadow:0 0 18px #a875ff18}
+.online-mark span{color:#a879ff;margin-right:4px}
+.chatlist{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;flex:1;padding:9px;min-height:0}
+.chatitem{display:flex;align-items:center;gap:11px;padding:13px;border-radius:15px;cursor:pointer;margin:5px 0;min-width:0;border:1px solid transparent;transition:all .18s ease}
+.chatitem:hover{background:#292235;border-color:#30283b}
+.chatitem.active{background:linear-gradient(110deg,#3b2854,#292039);border-color:#8056b2;box-shadow:inset 3px 0 #b58aff,0 4px 16px #0002}
+.avatar{width:42px;height:42px;flex-shrink:0;border-radius:50%;background:linear-gradient(140deg,#c18cff,#7544bd 65%,#48286f);box-shadow:0 3px 12px #0004,inset 0 1px #ffffff30;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:17px;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.click-avatar{cursor:pointer}
+.chatinfo{min-width:0;flex:1}
+.chatname{font-weight:bold;font-size:14px;letter-spacing:.1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chatpreview{font-size:12px;color:#a69bad;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emptylist{padding:20px;color:#888;text-align:center;font-size:13px;line-height:1.5}
+.extras{border-top:1px solid #ffffff12;padding:10px 14px;max-height:190px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;flex-shrink:0}
+.section{font-size:12px;color:#b58aff;font-weight:bold;margin:13px 0 8px}
+.item{padding:11px;background:#211c2b;border:1px solid #ffffff09;border-radius:13px;margin:6px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.item button{border:0;background:linear-gradient(135deg,#9a65e8,#7544bd);color:white;padding:8px 10px;border-radius:10px;font-size:12px}
+.item .name{overflow-wrap:anywhere;font-size:13px;min-width:0}
+.profile-link{cursor:pointer}
+.profile-link:hover{color:#c6a5ff}
+.muted{color:#888;font-size:12px}
+.sidebar-footer{display:flex;gap:9px;padding:12px;border-top:1px solid #ffffff12;flex-shrink:0}
+.search-box{flex:1;min-width:0;padding:12px 13px;border:1px solid #443751;border-radius:13px;background:#211c2b;color:white}
+.settings-footer{flex:0 0 116px;border:1px solid #59436d;border-radius:13px;background:linear-gradient(145deg,#30243e,#211a2c);color:#eee;padding:10px 8px;font-weight:bold}
+.chat{display:flex;flex-direction:column;min-height:0}
+.chathead{padding:12px 15px;border-bottom:1px solid #ffffff12;display:flex;align-items:center;gap:10px;min-height:70px;flex-shrink:0;background:linear-gradient(100deg,#21172e,#15121c)}
+.chatheadinfo{min-width:0;flex:1}
+.chatheadname{font-weight:bold;font-size:16px;letter-spacing:.1px;overflow-wrap:anywhere}
+.chatheadstatus{font-size:11px;color:#888;margin-top:4px}
+.backbtn{display:none;background:#24212d;color:#ddd;border:0;border-radius:9px;padding:9px 12px}
+.headactions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.headactions button{background:#282232;color:#ddd;border:1px solid #443751;border-radius:12px;padding:8px;font-size:12px}
+.messages{flex:1;padding:15px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;min-height:0;display:flex;flex-direction:column;align-items:stretch;gap:3px;scroll-behavior:auto;background:radial-gradient(ellipse at 50% 0%,#24183230,transparent 65%)}
+.message-row{display:flex;width:100%;min-width:0;justify-content:flex-start;margin:3px 0}
+.message-row.mine{justify-content:flex-end}
+.bubble{display:block;flex:0 1 auto;width:fit-content;max-width:min(82%,520px);min-width:0;padding:11px 14px;border-radius:17px 17px 17px 5px;background:linear-gradient(145deg,#30283b,#25202e);border:1px solid #ffffff0d;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap;align-self:flex-start;user-select:none;-webkit-user-select:none;box-shadow:0 4px 14px #0002}
+.message-row.mine .bubble{background:linear-gradient(135deg,#925bd0,#68419f);border:1px solid #d5b5ff22;border-radius:17px 17px 5px 17px;box-shadow:0 5px 18px #7544bd30}
+.bubble-text{display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;user-select:text}
+.bubble img.message-photo{display:block;max-width:100%;width:auto;max-height:300px;object-fit:contain;border-radius:9px;margin-bottom:5px;cursor:pointer}
+.message-author{font-size:12px;color:#d6b8ff;font-weight:bold;margin-bottom:6px;cursor:pointer}
+.time{display:block;font-size:10px;color:#d0c0df;margin-top:5px;text-align:right}
+.edited{font-size:9px;color:#c5b8d5;margin-right:4px}
+.send{display:flex;gap:8px;padding:13px;border-top:1px solid #ffffff12;align-items:center;flex-shrink:0;background:linear-gradient(90deg,#17131e,#1b1524)}
+.send input{flex:1;min-width:0;border-radius:15px;background:#211c2b}
+.send button{border:0;background:linear-gradient(135deg,#b17cff,#7544bd);color:white;border-radius:13px;padding:12px;min-width:43px;min-height:43px;box-shadow:0 4px 14px #7544bd44}
+.send .attach{background:#30263c;border:1px solid #4a3a5b;box-shadow:none}
+.empty{color:#888;text-align:center;margin:auto;padding:25px;line-height:1.6}
+#debugStatus,#appMsg{display:none!important}
+.modal{display:none;position:fixed;inset:0;z-index:9999;background:#09090deF;align-items:center;justify-content:center;padding:16px}
+.modalbox{background:linear-gradient(145deg,#20192b,#121018);padding:22px;border:1px solid #49365f;border-radius:22px;width:100%;max-width:440px;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;animation:pop .2s ease-out;box-shadow:0 20px 70px #0009}
+.modalbox h2{margin:0 0 12px}
+.modalbox p{color:#aaa;font-size:13px;line-height:1.5;margin:10px 0}
+.modalactions{display:flex;gap:8px;margin-top:15px}
+.modalactions button{flex:1}
+.member-choice{display:flex;align-items:center;gap:9px;padding:9px;background:#282033;border:1px solid #ffffff0d;border-radius:14px;margin:6px 0}
+.member-choice input{width:auto}
+.member-choice label{margin:0;flex:1}
+.profile-preview{display:flex;align-items:center;gap:14px;padding:15px;background:#282033;border:1px solid #ffffff0d;border-radius:14px;margin:14px 0}
+.profile-preview .avatar{width:68px;height:68px;font-size:24px}
+.theme-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.theme-card{border:2px solid #393342;border-radius:12px;padding:8px;cursor:pointer;text-align:center;min-width:0}
+.theme-card.selected{border-color:#a879ff}
+.theme-sample{height:60px;border-radius:8px;margin-bottom:7px;padding:7px;display:flex;gap:5px;align-items:flex-end}
+.theme-sample span{height:20px;width:45%;border-radius:8px}
+.theme-dark{background:#09090d}.theme-dark span:first-child{background:#24212d}.theme-dark span:last-child{background:#7544bd}
+.theme-light{background:#f1eff5}.theme-light span:first-child{background:#e8e4ed}.theme-light span:last-child{background:#d8c4f5}
+.theme-system{background:linear-gradient(90deg,#09090d 50%,#f1eff5 50%)}.theme-system span:first-child{background:#24212d}.theme-system span:last-child{background:#d8c4f5}
+.preview-label{font-size:11px;color:#aaa}
+.message-menu{display:grid;gap:7px;margin-top:15px}
+.message-menu button{padding:12px;border:1px solid #ffffff0c;border-radius:12px;background:#25212e;color:white;text-align:left}
+.message-menu button.danger{background:#73333c}
+.photo-preview{padding:10px;background:#1b1524;border-top:1px solid #ffffff12;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.photo-preview img{width:65px;height:65px;object-fit:cover;border-radius:9px}
+.photo-preview-info{flex:1;min-width:0;color:#ccc;font-size:12px;overflow-wrap:anywhere}
+.photo-preview button{border:0;border-radius:8px;padding:9px 12px;background:#73333c;color:white}
+#photoLightbox{z-index:12000;background:#050508f5}
+#photoLightbox img{max-width:95vw;max-height:85vh;object-fit:contain;border-radius:10px}
+#photoLightbox .close-lightbox{position:absolute;top:20px;right:20px;border:0;background:#292431;color:white;border-radius:50%;width:42px;height:42px;font-size:22px}
+
+/* ===== НОВЫЙ ДИЗАЙН ПРОФИЛЯ ===== */
+.profile-screen{padding:0 0 4px}
+.profile-cover{height:125px;position:relative;overflow:hidden;border-radius:16px 16px 0 0;background:linear-gradient(125deg,#47266d,#a46be9 48%,#382052)}
+.profile-cover:before,.profile-cover:after{content:"";position:absolute;border-radius:50%;background:#ffffff12}
+.profile-cover:before{width:190px;height:190px;right:-30px;top:-95px}
+.profile-cover:after{width:130px;height:130px;right:90px;bottom:-95px;background:#ffffff16}
+.profile-cover-glow{position:absolute;width:170px;height:170px;border-radius:50%;background:#d7baff22;filter:blur(28px);left:-50px;bottom:-110px}
+.profile-main{position:relative;padding:0 20px 18px;text-align:center}
+.profile-avatar-wrap{width:104px;height:104px;margin:-52px auto 12px;position:relative;padding:4px;border-radius:50%;background:#17121f;box-shadow:0 5px 25px #0008}
+.profile-avatar{width:100%;height:100%;border-radius:50%;font-size:35px;border:3px solid #a875ff;box-shadow:none}
+.profile-name{font-size:23px;font-weight:800;letter-spacing:-.4px;margin:4px 0 5px;overflow-wrap:anywhere}
+.profile-handle{font-size:12px;color:#ad9cbd;margin:0 0 13px}
+.profile-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:20px;background:#30213f;border:1px solid #67458c;color:#d9c0ff;font-size:11px}
+.profile-chip-dot{width:6px;height:6px;border-radius:50%;background:#b58aff;box-shadow:0 0 8px #b58aff}
+.profile-divider{height:1px;background:#ffffff12;margin:17px 0}
+.profile-actions{display:grid;gap:9px}
+.profile-action-secondary{width:100%;padding:11px;border:1px solid #51405f;border-radius:12px;background:#292232;color:#eee}
+.profile-action-danger{width:100%;padding:11px;border:1px solid #87444d;border-radius:12px;background:#512b35;color:#ffdce0}
+.profile-settings-title{font-size:12px;font-weight:bold;letter-spacing:1px;color:#b58aff;margin:18px 0 7px}
+.settings-avatar-row{display:flex;align-items:center;gap:13px;padding:14px;background:#282033;border:1px solid #ffffff0d;border-radius:14px;margin:13px 0}
+.settings-avatar-row .avatar{width:64px;height:64px;font-size:23px}
+.settings-avatar-copy{min-width:0;flex:1}
+.settings-avatar-copy strong{display:block;overflow-wrap:anywhere}
+.settings-avatar-copy span{font-size:11px;color:#9e91aa;display:block;margin-top:5px}
+.settings-file-label{display:block;text-align:center;padding:10px;border:1px solid #59436d;border-radius:10px;background:#30243e;color:#e6d5ff;font-size:12px;margin:10px 0}
+body.light .profile-cover{background:linear-gradient(125deg,#8d5ac4,#c5a1ef 48%,#7951a0)}
+body.light .profile-avatar-wrap{background:#fff}
+body.light .profile-chip{background:#f0e8fa;border-color:#ddc8f5;color:#7544bd}
+body.light .profile-action-secondary{background:#eee9f6;color:#30243e;border-color:#ddd0eb}
+body.light .profile-action-danger{background:#f7e7e9;color:#702b35;border-color:#e8c5cb}
+body.light .settings-avatar-row{background:#f5f0fa;border-color:#e8dff0}
+body.light .profile-divider{background:#00000012}
+
+@keyframes pop{from{opacity:0;transform:translateY(4px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:700px){
+ .app{padding:7px;padding-top:calc(7px + env(safe-area-inset-top,0px));padding-bottom:calc(7px + env(safe-area-inset-bottom,0px))}
+ .top{padding:5px 3px 10px}
+ .layout{display:block;margin-top:8px}
+ .panel{height:100%;width:100%}
+ .chat{display:none;height:100%;width:100%}
+ .layout.chat-open .panel{display:none}
+ .layout.chat-open .chat{display:flex}
+ .backbtn{display:block}
+ .extras{max-height:170px}
+ .headactions button{padding:7px 6px}
+ .chathead{gap:7px;padding:10px;min-height:66px}
+ .messages{padding:12px}
+ .settings-footer{flex-basis:108px}
+ .send{padding:10px}
+ .send input{padding:12px 10px}
+ .auth{padding:23px;border-radius:22px}
+ .panel,.chat{border-radius:17px}
+ .panelhead{padding:15px}
+ .bubble{max-width:88%}
+ .profile-cover{height:115px}
+ .profile-main{padding-left:16px;padding-right:16px}
+ .profile-avatar-wrap{width:96px;height:96px;margin-top:-48px}
+ .profile-name{font-size:21px}
+}
+body.light{background:#f3eff8;color:#211d28}
+body.light .panel,body.light .chat{background:#fff;border-color:#e4d9ef;box-shadow:0 10px 35px #49365f12}
+body.light .panelhead,body.light .chathead{background:linear-gradient(120deg,#f3eafd,#fff)}
+body.light .bubble{background:#eee8f5;color:#211d28;border-color:#e3d8ed}
+body.light .message-row.mine .bubble{background:linear-gradient(135deg,#d9c0fa,#c7a6ed)}
+body.light .send{background:#fff}
+body.light .send input,body.light input,body.light select,body.light textarea{background:#f7f4fa;color:#211d28}
+body.light .item,body.light .profile-preview,body.light .member-choice{background:#f5f0fa;border-color:#e8dff0}
+body.light .modalbox{background:#fff;border-color:#e4d9ef}
+body.light .smallbtn,body.light .headactions button,body.light .settings-footer{background:#eee;color:#211d28;border-color:#ddd}
+body.light .chatitem:hover,body.light .chatitem.active{background:#eee9f6}
+body.light .tab{background:#eee;color:#555}
+body.light .tab.active{background:#7544bd;color:white}
+body.light .message-menu button{background:#eee;color:#211d28}
+body.light .message-menu button.danger{background:#f2dadd;color:#702b35}
+body.light .photo-preview{background:#eee9f6}
+body.light .search-box{background:#f5f3f8;color:#211d28;border-color:#ddd}
+  
+/* ===== VYBE NEW DESIGN ===== */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Unbounded:wght@500;600;700&display=swap');
+
+:root{
+  --vy-bg:#0e0f12;
+  --vy-card:#181a1f;
+  --vy-card2:#202229;
+  --vy-border:#292c35;
+  --vy-purple:#8b5cf6;
+  --vy-mint:#5ee0b8;
+  --vy-text:#f4f3f8;
+  --vy-muted:#92939f;
+}
+
+body:not(.light){
+  background:var(--vy-bg)!important;
+  color:var(--vy-text);
+  font-family:'DM Sans',Arial,sans-serif;
+}
+
+body:not(.light) .app{
+  background:var(--vy-bg);
+}
+
+body:not(.light) .top{
+  background:rgba(14,15,18,.94);
+  border-bottom:1px solid var(--vy-border);
+  backdrop-filter:blur(18px);
+}
+
+body:not(.light) .brand{
+  font-family:'Unbounded',sans-serif;
+  letter-spacing:-1px;
+  color:#fff;
+}
+
+body:not(.light) .brand span{
+  color:var(--vy-purple);
+}
+
+body:not(.light) .layout{
+  gap:18px;
+  padding:18px;
+}
+
+body:not(.light) .panel,
+body:not(.light) .chat{
+  background:var(--vy-card);
+  border:1px solid var(--vy-border);
+  border-radius:20px;
+  overflow:hidden;
+}
+
+body:not(.light) .panelhead{
+  padding:20px;
+  border-bottom:1px solid var(--vy-border);
+}
+
+body:not(.light) .paneltitle,
+body:not(.light) .chatheadname{
+  font-family:'Unbounded',sans-serif;
+  font-size:15px;
+  letter-spacing:-.5px;
+  color:var(--vy-text);
+}
+
+body:not(.light) .panel-subtitle,
+body:not(.light) .chatheadstatus{
+  color:var(--vy-muted);
+}
+
+body:not(.light) .chatlist{
+  padding:9px;
+}
+
+body:not(.light) .chatitem{
+  border:1px solid transparent;
+  border-radius:14px;
+  padding:12px;
+  margin-bottom:5px;
+  transition:.2s;
+}
+
+body:not(.light) .chatitem:hover{
+  background:var(--vy-card2);
+  border-color:var(--vy-border);
+}
+
+body:not(.light) .chatitem.active{
+  background:rgba(139,92,246,.13);
+  border-color:rgba(139,92,246,.35);
+}
+
+body:not(.light) .avatar{
+  border-radius:15px;
+  background:linear-gradient(135deg,#8b5cf6,#5ee0b8);
+  color:white;
+}
+
+body:not(.light) .chatname{
+  color:var(--vy-text);
+  font-weight:700;
+}
+
+body:not(.light) .chatpreview,
+body:not(.light) .muted,
+body:not(.light) .time{
+  color:var(--vy-muted);
+}
+
+body:not(.light) .online-mark{
+  background:var(--vy-mint);
+  box-shadow:0 0 10px rgba(94,224,184,.5);
+}
+
+body:not(.light) .section{
+  color:var(--vy-muted);
+  letter-spacing:1.5px;
+  font-size:10px;
+  font-weight:800;
+  text-transform:uppercase;
+}
+
+body:not(.light) .item,
+body:not(.light) .profile-link{
+  border-radius:12px;
+  transition:.2s;
+}
+
+body:not(.light) .item:hover,
+body:not(.light) .profile-link:hover{
+  background:var(--vy-card2);
+}
+
+body:not(.light) .search-box,
+body:not(.light) #searchInput,
+body:not(.light) #chatSearch{
+  background:#111318;
+  border:1px solid var(--vy-border);
+  border-radius:13px;
+  color:var(--vy-text);
+}
+
+body:not(.light) .search-box:focus-within{
+  border-color:var(--vy-purple);
+}
+
+body:not(.light) .chathead{
+  background:var(--vy-card);
+  border-bottom:1px solid var(--vy-border);
+  padding:16px 20px;
+}
+
+body:not(.light) .messages{
+  background:
+    radial-gradient(ellipse at 80% 0%,rgba(139,92,246,.055),transparent 45%),
+    var(--vy-bg);
+  padding:20px;
+}
+
+body:not(.light) .bubble{
+  border:1px solid var(--vy-border);
+  border-radius:17px 17px 17px 5px;
+  background:#202229;
+  color:var(--vy-text);
+  box-shadow:0 3px 12px rgba(0,0,0,.12);
+}
+
+body:not(.light) .message-row.mine .bubble{
+  background:linear-gradient(135deg,#7650d9,#8b5cf6);
+  border-color:transparent;
+  color:white;
+  border-radius:17px 17px 5px 17px;
+}
+
+body:not(.light) .bubble-text{
+  line-height:1.55;
+}
+
+body:not(.light) .send{
+  background:var(--vy-card);
+  border-top:1px solid var(--vy-border);
+  padding:14px;
+  gap:10px;
+}
+
+body:not(.light) .send input,
+body:not(.light) #messageInput{
+  background:#111318;
+  border:1px solid var(--vy-border);
+  border-radius:15px;
+  color:var(--vy-text);
+  padding:14px;
+  outline:none;
+}
+
+body:not(.light) .send input:focus,
+body:not(.light) #messageInput:focus{
+  border-color:var(--vy-purple);
+}
+
+body:not(.light) .send button,
+body:not(.light) .primary{
+  background:var(--vy-purple);
+  color:white;
+  border:0;
+  border-radius:14px;
+  font-weight:700;
+  transition:.2s;
+}
+
+body:not(.light) .send button:hover,
+body:not(.light) .primary:hover{
+  background:#9b76ff;
+  transform:translateY(-1px);
+}
+
+body:not(.light) button,
+body:not(.light) .attach{
+  cursor:pointer;
+}
+
+body:not(.light) .attach{
+  background:var(--vy-card2);
+  border:1px solid var(--vy-border);
+  border-radius:13px;
+  color:var(--vy-text);
+}
+
+body:not(.light) .empty{
+  color:var(--vy-muted);
+}
+
+body:not(.light) .modal{
+  background:rgba(0,0,0,.72);
+  backdrop-filter:blur(8px);
+}
+
+body:not(.light) .modalbox{
+  background:var(--vy-card);
+  border:1px solid var(--vy-border);
+  border-radius:22px;
+  box-shadow:0 25px 80px rgba(0,0,0,.45);
+}
+
+body:not(.light) .modalbox input,
+body:not(.light) .modalbox textarea,
+body:not(.light) .modalbox select{
+  background:#111318;
+  border:1px solid var(--vy-border);
+  color:var(--vy-text);
+  border-radius:12px;
+}
+
+body:not(.light) .profile-screen{
+  background:var(--vy-card);
+  border:1px solid var(--vy-border);
+  border-radius:20px;
+}
+
+body:not(.light) .profile-cover{
+  background:linear-gradient(120deg,#302052,#8b5cf6,#245c56);
+}
+
+body:not(.light) .profile-name{
+  font-family:'Unbounded',sans-serif;
+}
+
+body:not(.light) .profile-chip{
+  background:rgba(94,224,184,.1);
+  border:1px solid rgba(94,224,184,.25);
+  color:var(--vy-mint);
+  border-radius:30px;
+}
+
+body:not(.light) .profile-divider{
+  border-color:var(--vy-border);
+}
+
+body:not(.light) .profile-action-secondary{
+  background:var(--vy-card2);
+  border:1px solid var(--vy-border);
+  color:var(--vy-text);
+  border-radius:13px;
+}
+
+body:not(.light) .profile-action-danger{
+  border-radius:13px;
+}
+
+body:not(.light) .theme-card{
+  background:var(--vy-card2);
+  border:1px solid var(--vy-border);
+  border-radius:14px;
+}
+
+body:not(.light) .theme-card.selected{
+  border-color:var(--vy-purple);
+  box-shadow:0 0 0 2px rgba(139,92,246,.15);
+}
+
+body:not(.light) .message-menu{
+  background:var(--vy-card);
+  border:1px solid var(--vy-border);
+  border-radius:13px;
+  box-shadow:0 12px 35px rgba(0,0,0,.4);
+}
+
+body:not(.light) .sidebar-footer{
+  border-top:1px solid var(--vy-border);
+}
+
+body:not(.light) .settings-footer{
+  border-top:1px solid var(--vy-border);
+}
+
+body:not(.light) #appMsg{
+  color:var(--vy-mint);
+}
+
+/* Не меняем экран авторизации */
+.auth,
+.auth *{
+  font-family:inherit;
+}
+
+/* Мобильная адаптация */
+@media(max-width:700px){
+  body:not(.light) .layout{
+    padding:9px;
+    gap:0;
+  }
+
+  body:not(.light) .panel,
+  body:not(.light) .chat{
+    border-radius:17px;
+  }
+
+  body:not(.light) .chathead{
+    padding:13px;
+  }
+
+  body:not(.light) .messages{
+    padding:13px;
+  }
+
+  body:not(.light) .send{
+    padding:10px;
+  }
+
+  body:not(.light) .panelhead{
+    padding:16px;
+  }
+}
+
+</style>
+</head>
+<body>
+
+<div id="boot">◉ VYBE</div>
+
+<div class="auth hidden" id="auth">
+ <div class="logo">◉ VYBE</div>
+ <div class="sub">Your chats. Everywhere.</div>
+ <div class="tabs">
+  <button class="tab active" id="regTab" type="button">Регистрация</button>
+  <button class="tab" id="loginTab" type="button">Вход</button>
+ </div>
+ <form id="authForm">
+  <div id="nickBlock">
+   <label>Никнейм</label>
+   <input id="nick" placeholder="Например, Alex123" maxlength="20" autocomplete="username">
+  </div>
+  <label>Email</label>
+  <input id="email" type="email" placeholder="you@example.com" required autocomplete="email">
+  <label>Пароль</label>
+  <input id="password" type="password" minlength="8" placeholder="Минимум 8 символов" required autocomplete="current-password">
+  <button class="primary" id="authButton" type="submit">Создать аккаунт</button>
+  <button type="button" class="smallbtn" id="forgotPassword" style="margin-top:12px">Забыли пароль?</button>
+ </form>
+ <div class="msg" id="authMsg"></div>
+</div>
+
+<div class="app hidden" id="app">
+ <div class="top">
+  <div class="brand">◉ VYBE</div>
+  <div style="display:flex;align-items:center;gap:7px">
+   <span class="muted" id="myName"></span>
+   <button class="smallbtn hidden" id="adminButton" type="button">Админ</button>
+  </div>
+ </div>
+ <div class="layout" id="layout">
+  <div class="panel">
+   <div class="panelhead">
+    <div class="panel-title-row">
+     <div><div class="paneltitle">Твои чаты</div><div class="panel-subtitle">Общайся без границ</div></div>
+     <div class="online-mark"><span>●</span> VYBE</div>
+    </div>
+    <input id="chatSearch" placeholder="Поиск чатов...">
+    <button class="primary" id="createGroupButton" type="button" style="width:100%;margin-top:10px">＋ Создать группу</button>
+   </div>
+   <div class="chatlist" id="conversations"><div class="emptylist">Загрузка чатов...</div></div>
+   <div class="extras">
+    <div id="searchResults"></div>
+    <div class="section">ЗАЯВКИ В ДРУЗЬЯ</div>
+    <div id="requests"><div class="muted">Загрузка...</div></div>
+    <div class="section">МОИ ДРУЗЬЯ</div>
+    <div id="friends"><div class="muted">Пока нет друзей</div></div>
+   </div>
+   <div class="sidebar-footer">
+    <input class="search-box" id="searchInput" placeholder="Поиск" autocomplete="off">
+    <button class="settings-footer" id="settingsButton" type="button">⚙ Настройки</button>
+   </div>
+  </div>
+  <div class="chat">
+   <div class="chathead">
+    <button class="backbtn" id="backToChats" type="button">←</button>
+    <div class="avatar click-avatar" id="chatAvatar">V</div>
+    <div class="chatheadinfo">
+     <div class="chatheadname" id="chatTitle">Личные сообщения</div>
+     <div class="chatheadstatus" id="chatStatus">Выбери чат</div>
+    </div>
+    <div class="headactions"><button id="chatInfoButton" type="button">Участники</button></div>
+   </div>
+   <div class="messages" id="messages"><div class="empty">Выбери чат, чтобы начать переписку 💜</div></div>
+   <div id="pendingPhoto" class="photo-preview hidden">
+    <img id="pendingPhotoThumb" alt="Предпросмотр">
+    <div class="photo-preview-info" id="pendingPhotoName">Фото готово к отправке</div>
+    <button id="removePendingPhoto" type="button">Убрать</button>
+   </div>
+   <form class="send" id="sendForm">
+    <input id="messageInput" placeholder="Напиши сообщение..." autocomplete="off" disabled>
+    <input id="photoInput" type="file" accept="image/*" class="hidden">
+    <button class="attach" id="attachButton" type="button" disabled>＋</button>
+    <button id="sendButton" type="submit" disabled>➤</button>
+   </form>
+  </div>
+ </div>
+ <div class="msg" id="appMsg"></div>
+</div>
+
+<div id="resetPanel" class="modal">
+ <div class="modalbox">
+  <h2>Новый пароль</h2>
+  <p>Придумай новый пароль для VYBE.</p>
+  <input id="newPassword" type="password" placeholder="Новый пароль" minlength="8">
+  <button id="saveNewPassword" class="primary" type="button" style="width:100%;margin-top:10px">Сохранить пароль</button>
+  <p id="resetMsg" class="msg"></p>
+ </div>
+</div>
+
+<div class="modal" id="modal">
+ <div class="modalbox">
+  <div id="modalContent"></div>
+  <div class="modalactions">
+   <button class="smallbtn" id="modalCancel" type="button">Закрыть</button>
+   <button class="primary hidden" id="modalSave" type="button">Сохранить</button>
+  </div>
+ </div>
+</div>
+
+<div class="modal" id="photoLightbox" onclick="closeLightbox()">
+ <button class="close-lightbox" type="button" onclick="closeLightbox()">×</button>
+ <img id="lightboxImage" alt="Фото">
+</div>
+<div id="debugStatus">VYBE</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script>
+"use strict";
+
+const SUPABASE_URL="https://rxycxafvjevgwcnrucpr.supabase.co";
+const SUPABASE_KEY="sb_publishable_LUevzayF5fDnvXzFT66n5w_TkcLEU2U";
+const OWNER_ID="3c6e7041-1e1d-4119-b73c-f817ad9b3e40";
+const $=id=>document.getElementById(id);
+const note=(id,t)=>{const el=$(id);if(el)el.textContent=t};
+
+let supabaseClient=null,user=null,profile=null,mode="register";
+let currentChat=null,currentFriend=null,currentType=null,currentGroup=null;
+let messagesSubscription=null,pollTimer=null,starting=false;
+let friendsCache=[],chatProfiles={},pendingPhotoFile=null;
+let profileCache={},pendingPhotoUrl=null,searchTimer=null;
+let messageLoadToken=0;
+let messageLoadBusy=false,messageLoadAgain=false;
+
+function escapeText(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function showError(id,e){console.error(e);note(id,e?.message||String(e))}
+function initials(s){return String(s||"V").charAt(0).toUpperCase()}
+function avatarHTML(url,name){return url?`<img src="${escapeText(url)}" alt="">`:escapeText(initials(name))}
+function avatarElement(url,name){
+ const d=document.createElement("div");d.className="avatar";d.innerHTML=avatarHTML(url,name);return d;
+}
+
+async function getProfile(id,force=false){
+ if(!force&&profileCache[id])return profileCache[id];
+ const {data,error}=await supabaseClient.from("profiles").select("id,username,avatar_url,theme").eq("id",id).maybeSingle();
+ if(error)throw error;
+ if(!data)throw new Error("Профиль не найден.");
+ profileCache[id]=data;return data;
+}
+
+function applyTheme(theme){
+ let chosen=theme||"system";
+ if(chosen==="system")chosen=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
+ document.body.classList.toggle("light",chosen==="light");
+}
+
+function openModal(html,saveFn){
+ $("modalContent").innerHTML=html;$("modal").style.display="flex";
+ $("modalSave").classList.toggle("hidden",!saveFn);
+ $("modalSave").disabled=false;$("modalSave").textContent="Сохранить";
+ $("modalSave").onclick=saveFn||null;
+}
+function closeModal(){$("modal").style.display="none";applyTheme(profile?.theme||"system")}
+$("modalCancel").onclick=closeModal;
+$("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal()});
+
+function openLightbox(url){if(!url)return;$("lightboxImage").src=url;$("photoLightbox").style.display="flex"}
+function closeLightbox(){$("photoLightbox").style.display="none";$("lightboxImage").src=""}
+function makeAvatarPlaceholder(name){
+ const canvas=document.createElement("canvas");canvas.width=300;canvas.height=300;
+ const ctx=canvas.getContext("2d");ctx.fillStyle="#7544bd";ctx.fillRect(0,0,300,300);
+ ctx.fillStyle="#fff";ctx.font="bold 130px Arial";ctx.textAlign="center";ctx.textBaseline="middle";
+ ctx.fillText(initials(name),150,155);return canvas.toDataURL();
+}
+
+function setMode(m){
+ mode=m;$("nickBlock").classList.toggle("hidden",m!=="register");$("nick").required=m==="register";
+ $("regTab").classList.toggle("active",m==="register");$("loginTab").classList.toggle("active",m==="login");
+ $("authButton").textContent=m==="register"?"Создать аккаунт":"Войти";note("authMsg","");
+}
+$("regTab").onclick=()=>setMode("register");
+$("loginTab").onclick=()=>setMode("login");
+
+async function checkPermanentBan(){
+ const {data,error}=await supabaseClient.rpc("vybe_check_ban");
+ if(error)throw error;
+ return data===true;
+}
+
+async function startApp(u){
+ if(starting)return;
+ starting=true;
+ try{
+  user=u;
+  const banned=await checkPermanentBan();
+  if(banned){
+   await supabaseClient.auth.signOut();
+   user=null;profile=null;
+   $("app").classList.add("hidden");$("auth").classList.remove("hidden");
+   note("authMsg","Этот аккаунт заблокирован навсегда.");
+   $("boot").classList.add("hidden");
+   return;
+  }
+  profile=await getProfile(user.id,true);
+  $("myName").textContent=profile.username;
+  $("adminButton").classList.toggle("hidden",user.id!==OWNER_ID);
+  applyTheme(profile.theme||"system");
+  $("auth").classList.add("hidden");$("app").classList.remove("hidden");
+  await refreshAll();
+  await restoreLastChat();
+  note("appMsg","");
+ }catch(e){
+  showError("authMsg",e);$("app").classList.add("hidden");$("auth").classList.remove("hidden");
+ }finally{
+  starting=false;$("boot").classList.add("hidden");
+ }
+}
+
+function showRecovery(){
+ $("resetPanel").style.display="flex";$("app").classList.add("hidden");$("auth").classList.add("hidden");
+}
+
+async function init(){
+ try{
+  if(!window.supabase?.createClient)throw new Error("Supabase не загрузился. Обнови страницу.");
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  supabaseClient.auth.onAuthStateChange((event,session)=>{
+   if(event==="PASSWORD_RECOVERY"&&session){user=session.user;showRecovery()}
+  });
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error)throw error;
+  if(data.session)await startApp(data.session.user);
+  else{$("auth").classList.remove("hidden");$("boot").classList.add("hidden")}
+  note("debugStatus","VYBE подключён");
+ }catch(e){
+  showError("authMsg",e);note("debugStatus","Ошибка запуска");
+  $("auth").classList.remove("hidden");$("boot").classList.add("hidden");
+ }
+}
+
+$("authForm").onsubmit=async e=>{
+ e.preventDefault();const b=$("authButton");if(b.disabled)return;b.disabled=true;
+ note("authMsg","Подключаемся...");
+ try{
+  const email=$("email").value.trim(),password=$("password").value;
+  if(mode==="register"){
+   const username=$("nick").value.trim();
+   if(!/^[A-Za-z0-9_]{3,20}$/.test(username))throw new Error("Ник: 3–20 английских букв, цифр или _.");
+   const {data,error}=await supabaseClient.auth.signUp({email,password,options:{data:{username},emailRedirectTo:"https://ss0rrow.github.io/mesvybe/app.html"}});
+   if(error)throw error;
+   if(data.session)await startApp(data.user);
+   else note("authMsg","Регистрация создана! Подтверди Email, затем войди.");
+  }else{
+   const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+   if(error)throw error;await startApp(data.user);
+  }
+ }catch(e){showError("authMsg",e)}
+ finally{b.disabled=false}
+};
+
+$("forgotPassword").onclick=async()=>{
+ const email=$("email").value.trim();if(!email){note("authMsg","Сначала введи Email.");return}
+ try{
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:"https://ss0rrow.github.io/mesvybe/app.html"});
+  if(error)throw error;note("authMsg","Письмо отправлено. Проверь почту.");
+ }catch(e){showError("authMsg",e)}
+};
+
+$("saveNewPassword").onclick=async()=>{
+ const password=$("newPassword").value;
+ if(password.length<8){note("resetMsg","Минимум 8 символов.");return}
+ const b=$("saveNewPassword");b.disabled=true;
+ try{
+  const {error}=await supabaseClient.auth.updateUser({password});
+  if(error)throw error;
+  $("resetPanel").style.display="none";
+  $("newPassword").value="";
+  if(user){
+   await startApp(user);
+   note("appMsg","Пароль изменён!");
+  }else{
+   $("auth").classList.remove("hidden");
+   setMode("login");
+   note("authMsg","Пароль изменён. Теперь войди с новым паролем.");
+  }
+ }catch(e){showError("resetMsg",e)}
+ finally{b.disabled=false}
+};
+
+function stopMessageUpdates(){
+ messageLoadToken++;
+ messageLoadAgain=false;
+ if(messagesSubscription){supabaseClient.removeChannel(messagesSubscription);messagesSubscription=null}
+ if(pollTimer){clearInterval(pollTimer);pollTimer=null}
+}
+
+async function logout(){
+ stopMessageUpdates();
+ const {error}=await supabaseClient.auth.signOut();
+ if(error)throw error;
+ user=null;profile=null;friendsCache=[];chatProfiles={};profileCache={};
+ currentChat=null;currentFriend=null;currentType=null;currentGroup=null;
+ $("app").classList.add("hidden");$("auth").classList.remove("hidden");
+ $("resetPanel").style.display="none";
+ $("email").value="";$("password").value="";
+ setMode("login");
+ note("authMsg","Ты вышел из аккаунта.");
+}
+
+function showLobby(){
+ stopMessageUpdates();
+ currentChat=null;currentFriend=null;currentType=null;currentGroup=null;
+ $("layout").classList.remove("chat-open");
+ $("messageInput").disabled=true;$("sendButton").disabled=true;$("attachButton").disabled=true;
+ $("chatTitle").textContent="Личные сообщения";$("chatStatus").textContent="Выбери чат";
+ $("chatAvatar").innerHTML="V";$("messages").innerHTML='<div class="empty">Выбери чат, чтобы начать переписку 💜</div>';
+ if(user)localStorage.setItem("vybe_screen_"+user.id,JSON.stringify({type:"lobby"}));
+}
+$("backToChats").onclick=showLobby;
+
+async function refreshAll(){
+ await loadRequests();await loadFriends();await loadConversations();
+}
+
+async function loadRequests(){
+ const {data,error}=await supabaseClient.from("friend_requests").select("id,sender_id,created_at")
+  .eq("receiver_id",user.id).eq("status","pending").order("created_at",{ascending:false});
+ if(error)throw error;
+ const el=$("requests");el.innerHTML="";
+ if(!data.length){el.innerHTML='<div class="muted">Нет новых заявок</div>';return}
+ for(const r of data){
+  const p=await getProfile(r.sender_id);const div=document.createElement("div");div.className="item";
+  const av=avatarElement(p.avatar_url,p.username);av.style.width="30px";av.style.height="30px";av.classList.add("click-avatar");av.onclick=()=>showUserProfile(p.id);
+  const name=document.createElement("span");name.className="name profile-link";name.textContent=p.username;name.onclick=()=>showUserProfile(p.id);
+  const btn=document.createElement("button");btn.textContent="Принять";
+  btn.onclick=async()=>{
+   try{
+    const {error}=await supabaseClient.from("friend_requests").update({status:"accepted"}).eq("id",r.id).eq("receiver_id",user.id);
+    if(error)throw error;await refreshAll();note("appMsg","Заявка принята!");
+   }catch(e){showError("appMsg",e)}
+  };
+  div.append(av,name,btn);el.appendChild(div);
+ }
+}
+
+async function loadFriends(){
+ const {data,error}=await supabaseClient.from("friend_requests").select("sender_id,receiver_id")
+  .eq("status","accepted").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`);
+ if(error)throw error;
+ friendsCache=[];const el=$("friends");el.innerHTML="";
+ if(!data.length){el.innerHTML='<div class="muted">Пока нет друзей</div>';return}
+ for(const r of data){
+  const id=r.sender_id===user.id?r.receiver_id:r.sender_id;const p=await getProfile(id);friendsCache.push(p);
+  const div=document.createElement("div");div.className="item";
+  const av=avatarElement(p.avatar_url,p.username);av.style.width="30px";av.style.height="30px";av.classList.add("click-avatar");av.onclick=()=>showUserProfile(p.id);
+  const name=document.createElement("span");name.className="name profile-link";name.textContent=p.username;name.onclick=()=>showUserProfile(p.id);
+  const btn=document.createElement("button");btn.textContent="Написать";btn.onclick=()=>openChat(id,p.username);
+  div.append(av,name,btn);el.appendChild(div);
+ }
+}
+
+async function searchUsers(){
+ const q=$("searchInput").value.trim(),el=$("searchResults");el.innerHTML="";
+ if(!q)return;if(q.length<3){el.textContent="Введи минимум 3 символа";return}
+ try{
+  const {data,error}=await supabaseClient.from("profiles").select("id,username,avatar_url").ilike("username","%"+q+"%").limit(10);
+  if(error)throw error;
+  const list=(data||[]).filter(p=>p.id!==user.id);
+  if(!list.length){el.textContent="Пользователь не найден";return}
+  const heading=document.createElement("div");heading.className="section";heading.textContent="РЕЗУЛЬТАТЫ ПОИСКА";el.appendChild(heading);
+  for(const p of list){
+   profileCache[p.id]=p;const div=document.createElement("div");div.className="item";
+   const av=avatarElement(p.avatar_url,p.username);av.style.width="32px";av.style.height="32px";av.classList.add("click-avatar");av.onclick=()=>showUserProfile(p.id);
+   const name=document.createElement("span");name.className="name profile-link";name.textContent=p.username;name.onclick=()=>showUserProfile(p.id);
+   const btn=document.createElement("button");btn.textContent="Добавить";btn.onclick=()=>sendRequest(p.id);
+   div.append(av,name,btn);el.appendChild(div);
+  }
+ }catch(e){showError("appMsg",e)}
+}
+$("searchInput").oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(searchUsers,350)};
+$("searchInput").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();clearTimeout(searchTimer);searchUsers()}};
+
+async function sendRequest(target){
+ try{
+  const {error}=await supabaseClient.from("friend_requests").insert({sender_id:user.id,receiver_id:target});
+  if(error){if(error.code==="23505")throw new Error("Заявка уже отправлена.");throw error}
+  note("appMsg","Заявка отправлена!");
+ }catch(e){showError("appMsg",e)}
+}
+
+async function getLastPreview(table,column,id){
+ try{
+  const {data,error}=await supabaseClient.from(table).select("content,image_url,created_at").eq(column,id)
+   .order("created_at",{ascending:false}).limit(1).maybeSingle();
+  if(error)throw error;if(!data)return "Нет сообщений";
+  if(data.content)return data.content;if(data.image_url)return "📷 Фото";return "Сообщение";
+ }catch(e){console.warn("Превью чата:",e);return "Открыть чат"}
+}
+
+async function loadConversations(){
+ const el=$("conversations");el.innerHTML="";chatProfiles={};
+ const filter=$("chatSearch").value.trim().toLowerCase();let items=[];
+ const {data:dm,error}=await supabaseClient.from("conversations").select("id,user1_id,user2_id")
+  .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`);
+ if(error)throw error;
+ for(const c of dm||[]){
+  const other=c.user1_id===user.id?c.user2_id:c.user1_id;let p;
+  try{p=await getProfile(other)}catch(e){continue}
+  chatProfiles[c.id]={friendId:other,name:p.username};
+  if(filter&&!p.username.toLowerCase().includes(filter))continue;
+  const preview=await getLastPreview("messages","conversation_id",c.id);
+  items.push({id:c.id,name:p.username,avatar:p.avatar_url,type:"dm",friendId:other,preview});
+ }
+ const {data:members,error:me}=await supabaseClient.from("group_members").select("group_id,chat_groups(id,name,avatar_url)").eq("user_id",user.id);
+ if(me)console.warn("Группы:",me);
+ for(const m of members||[]){
+  const g=m.chat_groups;if(!g)continue;if(filter&&!g.name.toLowerCase().includes(filter))continue;
+  const preview=await getLastPreview("group_messages","group_id",g.id);
+  items.push({id:g.id,name:g.name,avatar:g.avatar_url,type:"group",preview});
+ }
+ for(const item of items)addChatItem(el,item);
+ if(!items.length)el.innerHTML='<div class="emptylist">Пока нет чатов.<br>Добавь друга или создай группу 💜</div>';
+}
+
+function addChatItem(el,item){
+ const div=document.createElement("div");div.className="chatitem";div.dataset.chatId=item.id;div.dataset.type=item.type;
+ if(currentChat===item.id&&currentType===item.type)div.classList.add("active");
+ const av=avatarElement(item.avatar,item.name);const info=document.createElement("div");info.className="chatinfo";
+ const name=document.createElement("div");name.className="chatname";name.textContent=item.name;
+ const preview=document.createElement("div");preview.className="chatpreview";preview.textContent=item.preview||"Нет сообщений";
+ info.append(name,preview);div.append(av,info);
+ div.onclick=()=>item.type==="dm"?showConversation(item.id,item.friendId,item.name,item.avatar):showGroup(item.id,item.name,item.avatar);
+ av.classList.add("click-avatar");av.onclick=e=>{
+  e.stopPropagation();if(item.type==="dm")showUserProfile(item.friendId);else showGroupMembers(item.id);
+ };
+ el.appendChild(div);
+}
+
+function updateChatPreview(id,type,content,image){
+ const item=[...$("conversations").querySelectorAll(".chatitem")].find(x=>x.dataset.chatId===id&&x.dataset.type===type);
+ const preview=item?.querySelector(".chatpreview");
+ if(preview)preview.textContent=content||(image?"📷 Фото":"Сообщение");
+}
+$("chatSearch").oninput=()=>loadConversations().catch(e=>showError("appMsg",e));
+
+async function openChat(friendId,name){
+ try{
+  const {data,error}=await supabaseClient.rpc("create_dm",{target_user:friendId});
+  if(error)throw error;await loadConversations();const p=await getProfile(friendId);
+  await showConversation(data,friendId,name,p.avatar_url);
+ }catch(e){showError("appMsg",e)}
+}
+
+async function restoreLastChat(){
+ const saved=localStorage.getItem("vybe_screen_"+user.id);
+ if(!saved)return;
+ try{
+  const s=JSON.parse(saved);
+  if(s.type!=="chat"||!s.chatId)return;
+  if(s.chatType==="group"){
+   const {data,error}=await supabaseClient.from("chat_groups").select("id,name,avatar_url").eq("id",s.chatId).maybeSingle();
+   if(error)throw error;if(data)await showGroup(data.id,data.name,data.avatar_url);
+   return;
+  }
+  const {data,error}=await supabaseClient.from("conversations").select("id,user1_id,user2_id").eq("id",s.chatId).maybeSingle();
+  if(error)throw error;if(!data)return;
+  const other=data.user1_id===user.id?data.user2_id:data.user1_id;
+  const p=await getProfile(other,true);
+  await showConversation(data.id,other,p.username,p.avatar_url);
+ }catch(e){console.warn("Восстановление чата:",e)}
+}
+
+function setChatUI(id,name,avatar,type){
+ messageLoadToken++;
+ currentChat=id;currentType=type;currentGroup=type==="group"?id:null;
+ $("chatTitle").textContent=name;$("chatAvatar").innerHTML=avatarHTML(avatar,name);
+ $("chatStatus").textContent=type==="group"?"Групповой чат":"Личные сообщения";
+ $("messageInput").disabled=false;$("sendButton").disabled=false;$("attachButton").disabled=false;
+ $("layout").classList.add("chat-open");
+ document.querySelectorAll(".chatitem").forEach(x=>x.classList.toggle("active",x.dataset.chatId===id&&x.dataset.type===type));
+ localStorage.setItem("vybe_screen_"+user.id,JSON.stringify({type:"chat",chatId:id,chatType:type}));
+ localStorage.setItem("vybe_last_chat_"+user.id,JSON.stringify({chatId:id,type,friendId:type==="dm"?currentFriend:null}));
+ $("chatInfoButton").textContent=type==="group"?"Участники":"Профиль";
+ $("chatAvatar").classList.add("click-avatar");
+}
+
+async function showConversation(id,friendId,name,avatar){
+ currentFriend=friendId;if(!avatar){try{avatar=(await getProfile(friendId)).avatar_url}catch(e){}}
+ setChatUI(id,name,avatar,"dm");await loadMessages();subscribeToMessages(id,"dm");
+}
+
+async function showGroup(id,name,avatar){
+ currentFriend=null;setChatUI(id,name,avatar,"group");await loadMessages();subscribeToMessages(id,"group");
+}
+
+function subscribeToMessages(id,type){
+ stopMessageUpdates();const table=type==="group"?"group_messages":"messages";
+ const column=type==="group"?"group_id":"conversation_id";
+ messagesSubscription=supabaseClient.channel("vybe-"+type+"-"+id+"-"+user.id)
+  .on("postgres_changes",{event:"*",schema:"public",table,filter:column+"=eq."+id},()=>{
+   if(currentChat===id&&currentType===type)loadMessages();
+  }).subscribe(status=>{
+   if(currentChat!==id||currentType!==type)return;
+   $("chatStatus").textContent=status==="SUBSCRIBED"?"В сети • обновления включены":"Резервное обновление";
+  });
+ pollTimer=setInterval(()=>{if(currentChat===id&&currentType===type&&!document.hidden)loadMessages()},8000);
+}
+
+async function signedPhoto(path){
+ if(!path)return null;if(/^https?:\/\//i.test(path))return path;
+ const {data,error}=await supabaseClient.storage.from("chat-media").createSignedUrl(path,3600);
+ if(error){console.warn(error);return null}return data.signedUrl;
+}
+
+async function createMessageRow(m,type,token,fingerprint){
+ const own=m.sender_id===user.id;
+ const row=document.createElement("div");
+ row.className="message-row"+(own?" mine":"");
+ row.dataset.messageId=String(m.id);
+ row.dataset.fingerprint=fingerprint;
+
+ const bubble=document.createElement("div");bubble.className="bubble";
+
+ if(!own){
+  try{
+   const sender=await getProfile(m.sender_id);
+   if(token!==messageLoadToken)return null;
+   const author=document.createElement("div");
+   author.className="message-author";author.textContent=sender.username;
+   author.onclick=()=>showUserProfile(sender.id);
+   bubble.appendChild(author);
+  }catch(e){}
+ }
+
+ if(m.image_url){
+  const url=await signedPhoto(m.image_url);
+  if(token!==messageLoadToken)return null;
+  if(url){
+   const img=document.createElement("img");img.className="message-photo";
+   img.src=url;img.alt="Фото";img.loading="lazy";
+   img.onclick=()=>openLightbox(url);bubble.appendChild(img);
+  }
+ }
+
+ if(m.content){
+  const t=document.createElement("div");t.className="bubble-text";
+  t.textContent=m.content;bubble.appendChild(t);
+ }
+
+ const time=document.createElement("div");time.className="time";
+ const date=new Date(m.created_at).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+ time.innerHTML=(m.edited_at?'<span class="edited">изменено</span>':"")+escapeText(date);
+ bubble.appendChild(time);
+
+ let holdTimer=null,held=false;
+ const showMenu=()=>{held=true;messageMenu(m,type,own)};
+ bubble.addEventListener("contextmenu",e=>{e.preventDefault();showMenu()});
+ bubble.addEventListener("pointerdown",e=>{
+  if(e.pointerType==="mouse"&&e.button!==0)return;
+  held=false;holdTimer=setTimeout(showMenu,550);
+ });
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>bubble.addEventListener(ev,()=>clearTimeout(holdTimer)));
+ bubble.addEventListener("click",e=>{
+  if(held){e.preventDefault();e.stopPropagation();held=false}
+ });
+ row.appendChild(bubble);
+ return row;
+}
+
+/* Точечное обновление: существующие сообщения остаются в DOM. */
+async function loadMessages(){
+ if(!currentChat)return;
+ if(messageLoadBusy){messageLoadAgain=true;return}
+ messageLoadBusy=true;
+
+ try{
+  do{
+   messageLoadAgain=false;
+   const token=++messageLoadToken,id=currentChat,type=currentType;
+   const table=type==="group"?"group_messages":"messages";
+   const column=type==="group"?"group_id":"conversation_id";
+
+   const {data,error}=await supabaseClient.from(table).select("id,sender_id,content,created_at,image_url,edited_at")
+    .eq(column,id).order("created_at",{ascending:true}).limit(100);
+
+   if(error){if(currentChat===id&&token===messageLoadToken)showError("appMsg",error);continue}
+   if(currentChat!==id||currentType!==type||token!==messageLoadToken)continue;
+
+   const ids=(data||[]).map(m=>(type==="group"?"group:":"dm:")+m.id);
+   let hidden=new Set();
+   if(ids.length){
+    const {data:h,error:he}=await supabaseClient.from("message_hidden_for").select("message_id")
+     .eq("user_id",user.id).in("message_id",ids);
+    if(he)console.warn("Скрытые сообщения:",he);
+    else hidden=new Set((h||[]).map(x=>x.message_id));
+   }
+   if(currentChat!==id||currentType!==type||token!==messageLoadToken)continue;
+
+   const visible=(data||[]).filter(m=>!hidden.has((type==="group"?"group:":"dm:")+m.id));
+   const el=$("messages");
+   const near=el.scrollHeight-el.scrollTop-el.clientHeight<110;
+
+   if(!visible.length){
+    if(!el.querySelector(".empty"))el.innerHTML='<div class="empty">Начни переписку 💜</div>';
+    continue;
+   }
+
+   el.querySelector(".empty")?.remove();
+
+   const existing=new Map(
+    [...el.querySelectorAll(".message-row[data-message-id]")].map(row=>[row.dataset.messageId,row])
+   );
+   let cursor=el.firstElementChild;
+
+   for(const m of visible){
+    if(token!==messageLoadToken||currentChat!==id||currentType!==type)break;
+
+    const key=String(m.id);
+    const fingerprint=JSON.stringify([m.sender_id,m.content,m.image_url,m.edited_at,m.created_at]);
+    let row=existing.get(key);
+
+    if(!row||row.dataset.fingerprint!==fingerprint){
+     row=await createMessageRow(m,type,token,fingerprint);
+     if(!row)break;
+    }
+
+    existing.delete(key);
+
+    if(row!==cursor)el.insertBefore(row,cursor);
+    cursor=row.nextElementSibling;
+   }
+
+   if(token!==messageLoadToken||currentChat!==id||currentType!==type)continue;
+   for(const row of existing.values())row.remove();
+
+   if(near)el.scrollTop=el.scrollHeight;
+  }while(messageLoadAgain);
+ }finally{
+  messageLoadBusy=false;
+  if(messageLoadAgain&&currentChat)loadMessages();
+ }
+}
+
+function messageMenu(m,type,own){
+ let html='<h2>Сообщение</h2><p>Выбери действие.</p><div class="message-menu">';
+ if(own&&m.content)html+='<button id="menuEdit">✏️ Изменить сообщение</button>';
+ if(own)html+='<button id="menuDeleteAll" class="danger">Удалить у всех</button>';
+ html+='<button id="menuDeleteMe">Удалить у себя</button></div>';
+ openModal(html);
+ if(own&&m.content)$("menuEdit").onclick=()=>{closeModal();editMessage(m,type)};
+ if(own)$("menuDeleteAll").onclick=()=>{closeModal();deleteMessage(m,type,true)};
+ $("menuDeleteMe").onclick=()=>{closeModal();deleteMessage(m,type,false)};
+}
+
+async function editMessage(m,type){
+ openModal(`
+  <h2>Изменить сообщение</h2>
+  <textarea id="editMessageText" rows="4" style="width:100%;padding:12px;background:#1a1920;border:1px solid #34303d;border-radius:10px;color:white">${escapeText(m.content||"")}</textarea>
+  <p id="editMessageStatus" class="msg"></p>
+ `,async()=>{
+  const save=$("modalSave");save.disabled=true;save.textContent="Сохраняем...";
+  try{
+   const content=$("editMessageText").value.trim();if(!content)throw new Error("Сообщение не может быть пустым.");
+   const table=type==="group"?"group_messages":"messages";
+   const {error}=await supabaseClient.from(table).update({content,edited_at:new Date().toISOString()}).eq("id",m.id).eq("sender_id",user.id);
+   if(error)throw error;closeModal();await loadMessages();note("appMsg","Сообщение изменено.");
+  }catch(e){note("editMessageStatus",e.message||String(e));save.disabled=false;save.textContent="Сохранить"}
+ });
+}
+
+async function deleteMessage(m,type,all){
+ if(!confirm(all?"Удалить сообщение у всех участников?":"Скрыть сообщение только у себя?"))return;
+ try{
+  if(all){
+   const table=type==="group"?"group_messages":"messages";
+   const {error}=await supabaseClient.from(table).delete().eq("id",m.id).eq("sender_id",user.id);
+   if(error)throw error;
+  }else{
+   const key=(type==="group"?"group:":"dm:")+m.id;
+   const {error}=await supabaseClient.from("message_hidden_for").insert({message_id:key,user_id:user.id});
+   if(error&&error.code!=="23505")throw error;
+  }
+  await loadMessages();note("appMsg",all?"Сообщение удалено у всех.":"Сообщение скрыто у тебя.");
+ }catch(e){showError("appMsg",e)}
+}
+
+$("sendForm").onsubmit=async e=>{
+ e.preventDefault();
+ const content=$("messageInput").value.trim();
+ if(!currentChat||(!content&&!pendingPhotoFile))return;
+ const chatId=currentChat,type=currentType;
+ const b=$("sendButton");b.disabled=true;$("attachButton").disabled=true;
+ try{
+  let image_url=null;
+  if(pendingPhotoFile){
+   const file=pendingPhotoFile;
+   const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg";
+   const path=`${type==="group"?"group":"dm"}/${chatId}/${user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+   const {error:up}=await supabaseClient.storage.from("chat-media").upload(path,file,{contentType:file.type,upsert:false});
+   if(up)throw up;image_url=path;
+  }
+  const table=type==="group"?"group_messages":"messages";
+  const payload=type==="group"
+   ?{group_id:chatId,sender_id:user.id,content,image_url}
+   :{conversation_id:chatId,sender_id:user.id,content,image_url};
+  const {error}=await supabaseClient.from(table).insert(payload);
+  if(error)throw error;
+
+  $("messageInput").value="";
+  clearPendingPhoto();
+  updateChatPreview(chatId,type,content,image_url);
+  if(currentChat===chatId&&currentType===type)await loadMessages();
+ }catch(e){showError("appMsg",e)}
+ finally{
+  b.disabled=false;
+  $("attachButton").disabled=!currentChat;
+  $("messageInput").focus();
+ }
+};
+
+function clearPendingPhoto(){
+ pendingPhotoFile=null;$("photoInput").value="";$("pendingPhoto").classList.add("hidden");
+ $("pendingPhotoThumb").src="";$("pendingPhotoName").textContent="";
+ if(pendingPhotoUrl){URL.revokeObjectURL(pendingPhotoUrl);pendingPhotoUrl=null}
+}
+$("attachButton").onclick=()=>$("photoInput").click();
+$("photoInput").onchange=()=>{
+ const file=$("photoInput").files[0];if(!file)return;
+ if(!file.type.startsWith("image/")){note("appMsg","Можно отправлять только изображения.");$("photoInput").value="";return}
+ if(file.size>8*1024*1024){note("appMsg","Фото должно быть меньше 8 МБ.");$("photoInput").value="";return}
+ if(!currentChat){note("appMsg","Сначала открой чат.");$("photoInput").value="";return}
+ if(pendingPhotoUrl)URL.revokeObjectURL(pendingPhotoUrl);
+ pendingPhotoFile=file;pendingPhotoUrl=URL.createObjectURL(file);
+ $("pendingPhotoThumb").src=pendingPhotoUrl;$("pendingPhotoName").textContent=file.name+" • готово к отправке";
+ $("pendingPhoto").classList.remove("hidden");note("appMsg","Фото добавлено. Можешь написать подпись.");
+};
+$("removePendingPhoto").onclick=clearPendingPhoto;
+
+async function isBlockedByMe(targetId){
+ const {data,error}=await supabaseClient.from("user_blocks").select("id").eq("blocker_id",user.id).eq("blocked_id",targetId).maybeSingle();
+ if(error)throw error;return !!data;
+}
+async function isBlockingMe(targetId){
+ const {data,error}=await supabaseClient.from("user_blocks").select("id").eq("blocker_id",targetId).eq("blocked_id",user.id).maybeSingle();
+ if(error)throw error;return !!data;
+}
+async function toggleBlock(targetId,blocked){
+ try{
+  if(blocked){
+   const {error}=await supabaseClient.from("user_blocks").delete().eq("blocker_id",user.id).eq("blocked_id",targetId);
+   if(error)throw error;
+  }else{
+   const {error}=await supabaseClient.from("user_blocks").insert({blocker_id:user.id,blocked_id:targetId});
+   if(error)throw error;
+  }
+  await showUserProfile(targetId);
+ }catch(e){showError("appMsg",e)}
+}
+
+async function permanentBan(targetId,username){
+ if(user.id!==OWNER_ID){note("appMsg","Нет доступа.");return}
+ const reason=prompt("Причина вечного бана для "+username+":","Нарушение правил VYBE");
+ if(reason===null)return;
+ if(!confirm("Выдать вечный бан пользователю "+username+"?"))return;
+ try{
+  const {data,error}=await supabaseClient.rpc("vybe_permanent_ban",{target_user_id:targetId,ban_reason:reason.trim()||"Нарушение правил"});
+  if(error)throw error;
+  if(!data?.success)throw new Error("База не подтвердила бан.");
+  await showUserProfile(targetId);
+ }catch(e){showError("appMsg",e)}
+}
+
+/* Новый экран профиля: использует только существующие поля профиля. */
+async function showUserProfile(id){
+ try{
+  const p=await getProfile(id,true);const own=id===user.id;
+  let blocked=false,blockingMe=false;
+  if(!own){blocked=await isBlockedByMe(id);blockingMe=await isBlockingMe(id)}
+  const banButton=user.id===OWNER_ID&&!own
+   ?'<button class="profile-action-danger" id="profileBan" type="button">⛔ Вечный бан</button>':'';
+  const actions=own
+   ?'<button class="primary" id="editOwnProfile" type="button" style="width:100%">⚙ Настроить профиль</button>'
+   :`<button class="primary" id="profileWrite" type="button" style="width:100%" ${blockingMe?'disabled':''}>${blockingMe?'Пользователь запретил вам писать':'✉ Написать сообщение'}</button>
+     <button class="profile-action-secondary" id="profileBlock" type="button">${blocked?'Разблокировать пользователя':'Заблокировать пользователя'}</button>${banButton}`;
+  openModal(`
+   <div class="profile-screen">
+    <div class="profile-cover"><div class="profile-cover-glow"></div></div>
+    <div class="profile-main">
+     <div class="profile-avatar-wrap">
+      <div class="avatar profile-avatar click-avatar" id="profileAvatar">${avatarHTML(p.avatar_url,p.username)}</div>
+     </div>
+     <div class="profile-name">${escapeText(p.username)}</div>
+     <div class="profile-handle">@${escapeText(p.username)}</div>
+     <div class="profile-chip"><span class="profile-chip-dot"></span> Пользователь VYBE</div>
+     <div class="profile-divider"></div>
+     <div class="profile-actions">${actions}</div>
+    </div>
+   </div>
+  `);
+  $("profileAvatar").onclick=()=>openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username));
+  if(own)$("editOwnProfile").onclick=()=>openSettings();
+  else{
+   $("profileWrite").onclick=()=>{closeModal();openChat(p.id,p.username)};
+   $("profileBlock").onclick=()=>toggleBlock(id,blocked);
+   if(user.id===OWNER_ID)$("profileBan").onclick=()=>permanentBan(id,p.username);
+  }
+ }catch(e){showError("appMsg",e)}
+}
+
+$("chatInfoButton").onclick=async()=>{
+ if(currentType==="group")await showGroupMembers(currentChat);
+ else if(currentType==="dm"&&currentFriend)await showUserProfile(currentFriend);
+};
+$("chatAvatar").onclick=()=>{
+ if(currentType==="dm"&&currentFriend)showUserProfile(currentFriend);
+ else if(currentType==="group")showGroupMembers(currentChat);
+};
+
+async function openSettings(){
+ const p=await getProfile(user.id,true);
+ openModal(`
+  <h2>Настройки профиля</h2>
+  <div class="profile-cover" style="height:90px;border-radius:14px;margin-top:12px"><div class="profile-cover-glow"></div></div>
+  <div class="settings-avatar-row">
+   <div class="avatar click-avatar" id="settingsAvatarPreview">${avatarHTML(p.avatar_url,p.username)}</div>
+   <div class="settings-avatar-copy">
+    <strong id="settingsNamePreview">${escapeText(p.username)}</strong>
+    <span>Твой профиль VYBE</span>
+   </div>
+  </div>
+  <div class="profile-settings-title">ОСНОВНОЕ</div>
+  <label>Никнейм</label>
+  <input id="settingNick" maxlength="20" value="${escapeText(p.username)}">
+  <label>Аватар профиля</label>
+  <input id="settingAvatar" type="file" accept="image/*">
+  <div class="profile-settings-title">ОФОРМЛЕНИЕ</div>
+  <div class="theme-options">
+   <div class="theme-card" id="darkCard"><div class="theme-sample theme-dark"><span></span><span></span></div><div class="preview-label">Тёмная</div></div>
+   <div class="theme-card" id="lightCard"><div class="theme-sample theme-light"><span></span><span></span></div><div class="preview-label">Светлая</div></div>
+   <div class="theme-card" id="systemCard"><div class="theme-sample theme-system"><span></span><span></span></div><div class="preview-label">Системная</div></div>
+  </div>
+  <select id="settingTheme" style="margin-top:10px">
+   <option value="dark">Тёмная тема</option><option value="light">Светлая тема</option><option value="system">Как на устройстве</option>
+  </select>
+  <p id="settingsStatus" class="msg">Изменения вступят в силу после сохранения.</p>
+  <button id="settingsLogout" type="button" style="width:100%;margin-top:12px;padding:12px;border:1px solid #87444d;border-radius:12px;background:#512b35;color:white">Выйти из аккаунта</button>
+ `,async()=>{
+  const save=$("modalSave");save.disabled=true;save.textContent="Сохраняем...";note("settingsStatus","Сохраняем изменения...");
+  try{
+   const username=$("settingNick").value.trim(),theme=$("settingTheme").value,file=$("settingAvatar").files[0];
+   if(!/^[A-Za-z0-9_]{3,20}$/.test(username))throw new Error("Ник: 3–20 английских букв, цифр или _.");
+   let avatar_url=p.avatar_url;
+   if(file){
+    if(!file.type.startsWith("image/"))throw new Error("Выбери изображение.");
+    if(file.size>5*1024*1024)throw new Error("Аватар должен быть меньше 5 МБ.");
+    const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg";
+    const path=user.id+"/"+Date.now()+"."+ext;
+    const {error:up}=await supabaseClient.storage.from("avatars").upload(path,file,{contentType:file.type,upsert:false});
+    if(up)throw up;avatar_url=supabaseClient.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+   }
+   const {data:updated,error}=await supabaseClient.from("profiles").update({username,avatar_url,theme})
+    .eq("id",user.id).select("id,username,avatar_url,theme").single();
+   if(error){if(error.code==="23505")throw new Error("Этот никнейм уже занят.");throw error}
+   if(!updated)throw new Error("База не вернула обновлённый профиль.");
+   profile=updated;profileCache[user.id]=updated;$("myName").textContent=updated.username;
+   applyTheme(updated.theme||"system");closeModal();await loadConversations();await loadFriends();
+  }catch(e){note("settingsStatus",e.message||String(e));save.disabled=false;save.textContent="Сохранить"}
+ });
+ $("settingTheme").value=p.theme||"system";
+ function updateThemePreview(){
+  const v=$("settingTheme").value;
+  $("darkCard").classList.toggle("selected",v==="dark");$("lightCard").classList.toggle("selected",v==="light");
+  $("systemCard").classList.toggle("selected",v==="system");applyTheme(v);
+ }
+ $("settingTheme").onchange=updateThemePreview;
+ $("darkCard").onclick=()=>{$("settingTheme").value="dark";updateThemePreview()};
+ $("lightCard").onclick=()=>{$("settingTheme").value="light";updateThemePreview()};
+ $("systemCard").onclick=()=>{$("settingTheme").value="system";updateThemePreview()};
+ $("settingNick").oninput=()=>{
+  $("settingsNamePreview").textContent=$("settingNick").value||"VYBE";
+ };
+ $("settingAvatar").onchange=()=>{
+  const f=$("settingAvatar").files[0];if(!f)return;if(!f.type.startsWith("image/"))return;
+  if(f.size>5*1024*1024){note("settingsStatus","Аватар должен быть меньше 5 МБ.");$("settingAvatar").value="";return}
+  const reader=new FileReader();reader.onload=()=>$("settingsAvatarPreview").innerHTML=`<img src="${reader.result}" alt="">`;reader.readAsDataURL(f);
+ };
+ $("settingsAvatarPreview").onclick=()=>{
+  const f=$("settingAvatar").files[0];
+  if(f){const reader=new FileReader();reader.onload=()=>openLightbox(reader.result);reader.readAsDataURL(f)}
+  else openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username));
+ };
+ $("settingsLogout").onclick=async()=>{
+  if(confirm("Точно выйти из аккаунта?")){
+   try{await logout()}catch(e){showError("appMsg",e)}
+  }
+ };
+ updateThemePreview();
+}
+
+/* Создание группы — существующая логика сохранена. */
+async function createGroup(){
+ if(!friendsCache.length){note("appMsg","Сначала добавь друзей.");return}
+ let html='<h2>Новая группа</h2><label>Название группы</label><input id="groupNameInput" maxlength="40" placeholder="Например, Друзья"><p>Выбери участников:</p>';
+ for(const f of friendsCache){
+  html+=`<div class="member-choice"><input type="checkbox" value="${escapeText(f.id)}" id="friend_${escapeText(f.id)}"><label for="friend_${escapeText(f.id)}">${escapeText(f.username)}</label></div>`;
+ }
+ openModal(html,async()=>{
+  const save=$("modalSave");if(save.disabled)return;
+  const name=$("groupNameInput").value.trim();
+  const ids=[...$("modalContent").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
+  if(!name){note("appMsg","Введи название группы.");return}
+  save.disabled=true;save.textContent="Создаём...";
+  try{
+   const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+   if(sessionError)throw sessionError;
+   const currentUser=sessionData.session?.user;
+   if(!currentUser)throw new Error("Сессия истекла. Войди в аккаунт заново.");
+   if(!crypto?.randomUUID)throw new Error("Браузер не поддерживает создание ID группы. Обнови Safari.");
+   const groupId=crypto.randomUUID();
+   const {error:groupError}=await supabaseClient.from("chat_groups").insert({id:groupId,name,created_by:currentUser.id});
+   if(groupError)throw groupError;
+   const rows=[
+    {group_id:groupId,user_id:currentUser.id,role:"owner"},
+    ...ids.map(id=>({group_id:groupId,user_id:id,role:"member"}))
+   ];
+   const {error:memberError}=await supabaseClient.from("group_members").insert(rows);
+   if(memberError)throw memberError;
+   closeModal();await loadConversations();await showGroup(groupId,name,null);
+  }catch(e){
+   console.error("Ошибка создания группы:",e);showError("appMsg",e);
+   save.disabled=false;save.textContent="Сохранить";
+  }
+ });
+}
+$("createGroupButton").onclick=createGroup;
+
+async function showGroupMembers(groupId=currentChat){
+ if(!groupId)return;
+ try{
+  const {data,error}=await supabaseClient.from("group_members").select("user_id,role").eq("group_id",groupId);
+  if(error)throw error;
+  let html="<h2>Участники группы</h2>";
+  for(const m of data||[]){
+   const p=await getProfile(m.user_id);
+   html+=`<div class="item"><span class="name profile-link" data-profile="${escapeText(p.id)}">${escapeText(p.username)} <span class="muted">${escapeText(m.role)}</span></span></div>`;
+  }
+  const {data:g,error:ge}=await supabaseClient.from("chat_groups").select("created_by,avatar_url,name").eq("id",groupId).single();
+  if(ge)throw ge;const owner=g?.created_by===user.id;
+  if(owner){
+   html+='<p>Аватар группы</p><input id="groupAvatarFile" type="file" accept="image/*">';
+   html+='<button id="saveGroupAvatar" class="primary" type="button" style="width:100%;margin-top:8px">Изменить аватар группы</button>';
+   html+='<p>Добавить друга:</p>';
+   for(const f of friendsCache)if(!(data||[]).some(x=>x.user_id===f.id))
+    html+=`<div class="member-choice"><input type="checkbox" value="${escapeText(f.id)}"><label>${escapeText(f.username)}</label></div>`;
+  }
+  openModal(html,owner?async()=>{
+   const ids=[...$("modalContent").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
+   if(!ids.length){closeModal();return}
+   try{
+    const {error}=await supabaseClient.from("group_members").insert(ids.map(id=>({group_id:groupId,user_id:id,role:"member"})));
+    if(error)throw error;closeModal();
+   }catch(e){showError("appMsg",e)}
+  }:null);
+  $("modalContent").querySelectorAll("[data-profile]").forEach(el=>el.onclick=()=>showUserProfile(el.dataset.profile));
+  if(owner){
+   $("saveGroupAvatar").onclick=async()=>{
+    const file=$("groupAvatarFile").files[0];if(!file){note("appMsg","Сначала выбери изображение.");return}
+    if(!file.type.startsWith("image/")||file.size>5*1024*1024){note("appMsg","Нужно изображение размером до 5 МБ.");return}
+    try{
+     const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"").toLowerCase()||"jpg";
+     const path=`groups/${groupId}/${Date.now()}.${ext}`;
+     const {error:up}=await supabaseClient.storage.from("avatars").upload(path,file,{contentType:file.type,upsert:false});
+     if(up)throw up;
+     const url=supabaseClient.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+     const {error}=await supabaseClient.from("chat_groups").update({avatar_url:url}).eq("id",groupId);
+     if(error)throw error;
+     closeModal();await loadConversations();await showGroup(groupId,g.name,url);
+    }catch(e){showError("appMsg",e)}
+   };
+  }
+ }catch(e){showError("appMsg",e)}
+}
+
+/* Админ-панель */
+async function adminPanel(){
+ if(user.id!==OWNER_ID){note("appMsg","Нет доступа.");return}
+ try{
+  const {data,error}=await supabaseClient.from("permanent_bans").select("id,user_id,username,email,reason,created_at").order("created_at",{ascending:false});
+  if(error)throw error;
+  let html="<h2>Администрирование VYBE</h2><p>Список постоянных блокировок аккаунтов.</p><div class='section'>ЗАБЛОКИРОВАННЫЕ АККАУНТЫ</div>";
+  for(const b of data||[]){
+   html+=`<div class="item"><span class="name">${escapeText(b.username)}<br><span class="muted">${escapeText(b.email)}</span><br><span class="muted">${escapeText(b.reason||"Без причины")}</span></span><button data-unban="${escapeText(b.id)}">Снять бан</button></div>`;
+  }
+  if(!data?.length)html+="<p>Пока нет заблокированных аккаунтов.</p>";
+  openModal(html);
+  $("modalContent").querySelectorAll("[data-unban]").forEach(btn=>{
+   btn.onclick=async()=>{
+    try{
+     const {data:result,error}=await supabaseClient.rpc("vybe_remove_permanent_ban",{ban_id:Number(btn.dataset.unban)});
+     if(error)throw error;
+     if(!result?.success)throw new Error("База не подтвердила снятие бана.");
+     await adminPanel();
+    }catch(e){showError("appMsg",e)}
+   };
+  });
+ }catch(e){showError("appMsg","Админ-панель: "+(e.message||String(e)))}
+}
+$("adminButton").onclick=adminPanel;
+$("settingsButton").onclick=()=>openSettings().catch(e=>showError("appMsg",e));
+
+init();
+</script>
+</body>
+</html>
