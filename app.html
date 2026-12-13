@@ -1199,6 +1199,7 @@ async function adminPanel(){
  }catch(e){showError("appMsg","Админ-панель: "+(e.message||String(e)))}
 }
 $("adminButton").onclick=adminPanel;
+$("settingsButton").onclick=()=>openSettings().catch(e=>showError("appMsg",e));
 
 init();
 </script>
