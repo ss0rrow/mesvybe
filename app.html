@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -34,12 +33,16 @@ input:focus,select:focus,textarea:focus{border-color:#a879ff}
 .layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:14px;margin-top:15px;height:calc(100vh - 100px);min-height:540px}
 .panel,.chat{background:#111116;border:1px solid #292631;border-radius:16px;overflow:hidden;min-width:0}
 .panel{display:flex;flex-direction:column}
-.panelhead{padding:17px;border-bottom:1px solid #292631}
-.paneltitle{font-size:20px;font-weight:bold;margin-bottom:13px}
-.chatlist{overflow-y:auto;flex:1;padding:7px;min-height:0}
-.chatitem{display:flex;align-items:center;gap:11px;padding:12px;border-radius:11px;cursor:pointer;margin:3px 0;min-width:0}
-.chatitem:hover{background:#1b1922}
-.chatitem.active{background:#302343}
+.panelhead{padding:19px;border-bottom:1px solid #292631;background:linear-gradient(145deg,#17131f,#111116)}
+.panel-title-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:15px}
+.paneltitle{font-size:21px;font-weight:bold;margin:0}
+.panel-subtitle{font-size:11px;color:#898194;margin-top:5px}
+.online-mark{font-size:10px;color:#c6a5ff;background:#2b203b;border:1px solid #493466;padding:6px 9px;border-radius:20px;white-space:nowrap}
+.online-mark span{color:#a879ff;margin-right:4px}
+.chatlist{overflow-y:auto;flex:1;padding:9px;min-height:0}
+.chatitem{display:flex;align-items:center;gap:11px;padding:12px;border-radius:12px;cursor:pointer;margin:4px 0;min-width:0;border:1px solid transparent;transition:background .15s,border-color .15s}
+.chatitem:hover{background:#1b1922;border-color:#30283b}
+.chatitem.active{background:#302343;border-color:#493466}
 .avatar{width:42px;height:42px;flex-shrink:0;border-radius:50%;background:#7544bd;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:17px;overflow:hidden}
 .avatar img{width:100%;height:100%;object-fit:cover}
 .click-avatar{cursor:pointer}
@@ -114,6 +117,9 @@ input:focus,select:focus,textarea:focus{border-color:#a879ff}
 #photoLightbox .close-lightbox{position:absolute;top:20px;right:20px;border:0;background:#292431;color:white;border-radius:50%;width:42px;height:42px;font-size:22px}
 body.light{background:#f1eff5;color:#211d28}
 body.light .auth,body.light .panel,body.light .chat,body.light .modalbox{background:#fff;color:#211d28;border-color:#ddd}
+body.light .panelhead{background:linear-gradient(145deg,#f7f2fc,#fff)}
+body.light .panel-subtitle{color:#81788c}
+body.light .online-mark{background:#f0e8fa;border-color:#ddc8f5;color:#7544bd}
 body.light input,body.light select,body.light textarea{background:#f5f3f8;color:#211d28;border-color:#ddd}
 body.light .item,body.light .chatitem:hover,body.light .chatitem.active,body.light .profile-preview,body.light .member-choice{background:#eee9f6}
 body.light .bubble{background:#e8e4ed;color:#211d28}
@@ -181,7 +187,13 @@ body.light .search-box{background:#f5f3f8;color:#211d28;border-color:#ddd}
  <div class="layout" id="layout">
   <div class="panel">
    <div class="panelhead">
-    <div class="paneltitle">Сообщения</div>
+    <div class="panel-title-row">
+     <div>
+      <div class="paneltitle">Твои чаты</div>
+      <div class="panel-subtitle">Общайся без границ</div>
+     </div>
+     <div class="online-mark"><span>●</span> VYBE</div>
+    </div>
     <input id="chatSearch" placeholder="Поиск чатов...">
     <button class="primary" id="createGroupButton" type="button" style="width:100%;margin-top:10px">＋ Создать группу</button>
    </div>
@@ -557,7 +569,6 @@ async function openChat(friendId,name){
  }catch(e){showError("appMsg",e)}
 }
 
-/* Запоминаем отдельно состояние экрана и открытый чат. */
 async function restoreLastChat(){
  const saved=localStorage.getItem("vybe_screen_"+user.id);
  if(!saved)return;
@@ -741,7 +752,6 @@ $("photoInput").onchange=()=>{
 };
 $("removePendingPhoto").onclick=clearPendingPhoto;
 
-/* Блокировка и вечный бан в профиле. */
 async function isBlockedByMe(targetId){
  const {data,error}=await supabaseClient.from("user_blocks").select("id").eq("blocker_id",user.id).eq("blocked_id",targetId).maybeSingle();
  if(error)throw error;return !!data;
@@ -817,7 +827,6 @@ $("chatAvatar").onclick=()=>{
  else if(currentType==="group")showGroupMembers(currentChat);
 };
 
-/* Настройки профиля */
 async function openSettings(){
  const p=await getProfile(user.id,true);
  openModal(`
@@ -889,6 +898,7 @@ async function openSettings(){
 }
 $("settingsButton").onclick=()=>openSettings().catch(e=>showError("appMsg",e));
 
+/* Создание группы: ID создаётся заранее, чтение новой записи не требуется. */
 async function createGroup(){
  if(!friendsCache.length){
   note("appMsg","Сначала добавь друзей.");
@@ -902,6 +912,9 @@ async function createGroup(){
  }
 
  openModal(html,async()=>{
+  const save=$("modalSave");
+  if(save.disabled)return;
+
   const name=$("groupNameInput").value.trim();
   const ids=[...$("modalContent").querySelectorAll('input[type="checkbox"]:checked')].map(x=>x.value);
 
@@ -910,30 +923,34 @@ async function createGroup(){
    return;
   }
 
+  save.disabled=true;
+  save.textContent="Создаём...";
+
   try{
-   const {data:authData,error:authError}=await supabaseClient.auth.getUser();
-   if(authError)throw authError;
+   const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+   if(sessionError)throw sessionError;
 
-   const currentUser=authData.user;
-   if(!currentUser){
-    throw new Error("Сессия истекла. Войди в аккаунт заново.");
-   }
+   const currentUser=sessionData.session?.user;
+   if(!currentUser)throw new Error("Сессия истекла. Войди в аккаунт заново.");
 
-   const {data,error}=await supabaseClient
+   if(!crypto?.randomUUID)throw new Error("Браузер не поддерживает создание ID группы. Обнови Safari.");
+
+   const groupId=crypto.randomUUID();
+
+   const {error:groupError}=await supabaseClient
     .from("chat_groups")
     .insert({
+     id:groupId,
      name,
      created_by:currentUser.id
-    })
-    .select("id")
-    .single();
+    });
 
-   if(error)throw error;
+   if(groupError)throw groupError;
 
    const rows=[
-    {group_id:data.id,user_id:currentUser.id,role:"owner"},
+    {group_id:groupId,user_id:currentUser.id,role:"owner"},
     ...ids.map(id=>({
-     group_id:data.id,
+     group_id:groupId,
      user_id:id,
      role:"member"
     }))
@@ -947,11 +964,14 @@ async function createGroup(){
 
    closeModal();
    await loadConversations();
-   await showGroup(data.id,name,null);
+   await showGroup(groupId,name,null);
    note("appMsg","Группа создана!");
 
   }catch(e){
+   console.error("Ошибка создания группы:",e);
    showError("appMsg",e);
+   save.disabled=false;
+   save.textContent="Сохранить";
   }
  });
 }
