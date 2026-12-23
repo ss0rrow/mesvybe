@@ -1,13 +1,9 @@
 node_modules/
 dist/
-tools/mingit/
-tools/MinGit.zip
-android/.gradle/
-android/build/
-android/app/build/
-android/local.properties
-android/capacitor-cordova-android-plugins/build/
-android/capacitor-cordova-android-plugins/.gradle/
+android/
+build/
+tools/
+www/
 *.apk
 *.aab
 *.blockmap
