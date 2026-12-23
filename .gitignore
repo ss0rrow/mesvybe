@@ -1,0 +1,15 @@
+node_modules/
+dist/
+tools/mingit/
+tools/MinGit.zip
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/
+android/capacitor-cordova-android-plugins/.gradle/
+*.apk
+*.aab
+*.blockmap
+*.log
+.DS_Store

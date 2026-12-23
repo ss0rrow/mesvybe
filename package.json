@@ -1,0 +1,51 @@
+{
+  "name": "vybe",
+  "version": "1.0.0",
+  "description": "",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win",
+    "icon": "node tools/generate-icon.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/push-notifications": "^9.0.2"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.vybe.app",
+    "productName": "Vybe",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "www/**",
+      "electron-main.js",
+      "preload.js",
+      "package.json",
+      "build/icon.ico"
+    ],
+    "asarUnpack": [
+      "build/icon.ico"
+    ],
+    "win": {
+      "target": [
+        "dir",
+        "nsis"
+      ],
+      "icon": "build/icon.ico"
+    }
+  }
+}

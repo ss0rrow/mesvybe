@@ -1,0 +1,12 @@
+{
+  "appId": "com.vybe.app",
+  "appName": "Vybe",
+  "webDir": "www",
+  "server": {
+    "appStartPath": "/new-app.html"
+  },
+  "backgroundColor": "#1E0F3C",
+  "android": {
+    "allowMixedContent": true
+  }
+}
