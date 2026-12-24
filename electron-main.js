@@ -1,5 +1,6 @@
 const { app, BrowserWindow, globalShortcut, ipcMain, session, screen } = require('electron');
 const path = require('path');
+const fs = require('fs');
 
 app.setAppUserModelId('Vybe');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
@@ -7,12 +8,47 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 
 const BG = '#1E0F3C';
 const NORMAL_SIZE = { width: 1100, height: 750 };
-const CHAT_SIZE = { width: 340, height: 280 };
+const CHAT_SIZE = { width: 420, height: 520 };
+const OVERLAY_MIN = { width: 320, height: 360 };
 const BALL_SIZE = { width: 56, height: 56 };
 
 let win = null;
 let overlayOn = false;
 let collapsed = false;
+let savedOverlay = null;
+let saveTimer = null;
+
+function overlayStateFile() {
+  return path.join(app.getPath('userData'), 'vybe-overlay.json');
+}
+
+function loadOverlay() {
+  try { savedOverlay = JSON.parse(fs.readFileSync(overlayStateFile(), 'utf8')); }
+  catch (e) { savedOverlay = null; }
+}
+
+function saveOverlay() {
+  if (!win || win.isDestroyed() || !overlayOn || collapsed) return;
+  try { fs.writeFileSync(overlayStateFile(), JSON.stringify(win.getBounds())); }
+  catch (e) {}
+}
+
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveOverlay, 400);
+}
+
+function overlayBounds() {
+  const { workArea } = screen.getPrimaryDisplay();
+  const b = (savedOverlay && typeof savedOverlay === 'object') ? savedOverlay : CHAT_SIZE;
+  const width = Math.min(Math.max(b.width || CHAT_SIZE.width, OVERLAY_MIN.width), workArea.width);
+  const height = Math.min(Math.max(b.height || CHAT_SIZE.height, OVERLAY_MIN.height), workArea.height);
+  const defX = workArea.x + workArea.width - width - 24;
+  const defY = workArea.y + workArea.height - height - 24;
+  const x = Math.min(Math.max(b.x == null ? defX : b.x, workArea.x), workArea.x + workArea.width - width);
+  const y = Math.min(Math.max(b.y == null ? defY : b.y, workArea.y), workArea.y + workArea.height - height);
+  return { x, y, width, height };
+}
 
 function chatBounds(size) {
   const { workArea } = screen.getPrimaryDisplay();
@@ -45,13 +81,13 @@ async function setOverlay(on) {
     return;
   }
   collapsed = false;
-  win.setResizable(false);
-  // Оверлей меньше минимального размера обычного окна — временно
-  // опускаем ограничения, чтобы setBounds применился.
-  win.setMinimumSize(300, 200);
+  win.setResizable(true);
+  // Оверлей меньше минимального размера обычного окна — ставим
+  // собственные ограничения, чтобы окно можно было тянуть мышкой.
+  win.setMinimumSize(OVERLAY_MIN.width, OVERLAY_MIN.height);
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  await win.setBounds(chatBounds(CHAT_SIZE));
+  await win.setBounds(overlayBounds());
   win.show();
   win.focus();
   sendMode();
@@ -68,7 +104,7 @@ async function collapse() {
 async function expand() {
   if (!win || win.isDestroyed() || !overlayOn || !collapsed) return;
   collapsed = false;
-  await win.setBounds(chatBounds(CHAT_SIZE));
+  await win.setBounds(overlayBounds());
   win.focus();
   sendMode();
 }
@@ -107,10 +143,13 @@ function createWindow() {
 
   win.loadFile(path.join(__dirname, 'www', 'new-app.html'));
 
+  win.on('resize', scheduleSave);
+  win.on('move', scheduleSave);
   win.on('closed', () => { win = null; });
 }
 
 app.whenReady().then(() => {
+  loadOverlay();
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
     if (permission === 'display-capture') return callback(false);
     callback(true);

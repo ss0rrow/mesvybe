@@ -2583,6 +2583,7 @@ decorate();
 .send .inwrap .emobtn[aria-pressed="true"]{color:var(--pri)}
 @media (hover:hover){.send .inwrap .emobtn:hover{color:var(--fg)}}
 #emoPanel{display:flex;flex-direction:column;flex-shrink:0;height:min(320px,44dvh);border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom,0px)}
+.floating-compact #emoPanel{height:auto;max-height:180px}
 .chat:has(#emoPanel:not(.hidden)) .send{padding-bottom:8px}
 .chat:has(#emoPanel:not(.hidden)) .quick{display:none}
 .ep-top{display:flex;align-items:center;gap:6px;padding:8px 10px 4px;flex-shrink:0}
