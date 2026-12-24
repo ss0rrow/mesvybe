@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{color-scheme:dark;--bg:#0e0f12;--fg:#ecedef;--card:#181a1f;--pri:#8b5cf6;--on:#0e0f12;--mut:#8c909a;--acc:#5ee0b8;--line:#25282f;--danger:#ff8f9a;--disp:'Unbounded','Geist',sans-serif}
 body.light{color-scheme:light;--bg:#fff;--fg:#17181c;--card:#f1f1f4;--pri:#7c4ddb;--on:#fff;--mut:#666a73;--acc:#0b7a5c;--line:#e3e4e8;--danger:#b3263a}
@@ -34,7 +35,6 @@ svg.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;str
 .auth .primary{width:100%;margin-top:18px}
 .auth .smallbtn{width:100%;background:none;color:var(--mut)}
 .msg{color:var(--pri);text-align:center;font-size:13px;margin-top:12px;overflow-wrap:anywhere}
-#debugStatus{display:none!important}
 #appMsg{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:13000;background:var(--card);padding:10px 14px;border-radius:12px;pointer-events:none}
 #appMsg:empty{display:none}
 .muted{color:var(--mut);font-size:12px}
@@ -316,8 +316,60 @@ button:not(:disabled):active{transform:scale(.93)}
 #messages.opening{opacity:0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<style>
+/* ===== Плавающий компактный режим (Android-оверлей и Electron overlay) ===== */
+.floating-compact body{font-size:12px}
+.floating-compact .panelhead{padding:8px 10px 4px}
+.floating-compact .panel-title-row{margin-bottom:6px}
+.floating-compact .chathead{padding:6px 8px;gap:6px;min-height:0}
+.floating-compact .chathead .avatar{width:26px;height:26px;font-size:10px}
+.floating-compact .chatheadname{font-size:12px}
+.floating-compact .chatheadstatus{font-size:10px}
+.floating-compact .headactions{gap:2px}
+.floating-compact .headactions button{font-size:10px;padding:4px 6px}
+.floating-compact .messages{padding:8px 6px;gap:4px}
+.floating-compact .bubble{max-width:88%;padding:5px 9px;border-radius:12px 12px 12px 4px}
+.floating-compact .message-row.mine .bubble{border-radius:12px 12px 4px 12px}
+.floating-compact .message-row .bubble .bubble-text{font-size:12px}
+.floating-compact .bubble img.message-photo{max-height:160px}
+.floating-compact .time{font-size:9px}
+.floating-compact .send{padding:4px 6px;gap:4px}
+.floating-compact .send #messageInput{min-height:30px;padding:6px 10px;border-radius:16px;font-size:12px}
+.floating-compact .send button{width:30px;height:30px}
+.floating-compact .photo-preview{margin:0 6px 4px;padding:4px}
+.floating-compact .photo-preview img{width:36px;height:36px}
+.floating-compact .chatitem{padding:6px;gap:8px}
+.floating-compact .avatar{width:30px;height:30px;font-size:11px}
+.floating-compact .chatname{font-size:12px}
+.floating-compact .chatpreview{font-size:10px}
+.floating-compact .chips{padding:0 10px 4px;gap:4px}
+.floating-compact .chips button,.floating-compact .quick button{font-size:10px;padding:4px 9px}
+.floating-compact .stories{padding:4px 10px 6px;gap:8px}
+.floating-compact .story{width:44px;font-size:9px}
+.floating-compact .story .avatar{width:38px;height:38px}
+.floating-compact .modalbox{max-width:320px}
+.floating-compact .backbtn{padding:4px}
+
+/* ===== Telegram-style polish ===== */
+.panelhead,.chathead{background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5)}
+.chathead{border-bottom-color:color-mix(in srgb,var(--line) 55%,transparent)}
+.send{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4)}
+.bubble{border-radius:14px;box-shadow:0 1px 2px rgb(0 0 0 / .16)}
+.message-row.mine .bubble{border-radius:14px 14px 4px 14px}
+.message-row:not(.mine) .bubble{border-radius:14px 14px 14px 4px}
+.sx-body > *{animation:sxIn .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes sxIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.chatitem .avatar{position:relative}
+.chatitem .avatar.on::after{content:"";position:absolute;right:1px;bottom:1px;width:11px;height:11px;border-radius:50%;background:var(--online,#3fbf6f);border:2px solid var(--bg)}
+.theme-card.pr .pr-prev{display:flex;gap:3px;height:44px;border-radius:8px;overflow:hidden;margin-bottom:6px}
+.theme-card.pr .pr-prev i{flex:1;display:block}
+.theme-card.pr .pr-prev i:nth-child(1){flex:2}
+.theme-card.pr .pr-prev i:nth-child(2){flex:3}
+.theme-card.pr .pr-prev i:nth-child(3){flex:2;border-radius:8px 8px 0 0}
+</style>
 </head>
 <body>
+<script>if(/[?&]floating=/.test(location.search))document.documentElement.classList.add("floating-compact")</script>
 
 <div id="boot" class="brand"><span class="dot"></span>vybe</div>
 
@@ -425,12 +477,26 @@ button:not(:disabled):active{transform:scale(.93)}
  <button class="close-lightbox" type="button" onclick="closeLightbox()">×</button>
  <img id="lightboxImage" alt="Фото">
 </div>
-<div id="debugStatus">VYBE</div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-<script src="https://unpkg.com/@zegocloud/zego-uikit-prebuilt@2.18.5/zego-uikit-prebuilt.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js" defer></script>
 <script>
 "use strict";
+
+// Мягкий повтор сетевых запросов: при временном сбое ("Failed to fetch")
+// ждём и пробуем ещё раз, чтобы пользователь не видел сырую ошибку.
+(function(){
+ const orig=window.fetch&&window.fetch.bind(window);
+ if(!orig)return;
+ window.fetch=async function(){
+  const args=arguments;
+  try{return await orig.apply(window,args)}
+  catch(e){
+   const msg=String(e&&e.message||e);
+   if(!/failed to fetch|network|load failed|fetch/i.test(msg))throw e;
+   await new Promise(r=>setTimeout(r,800));
+   return orig.apply(window,args);
+  }
+ };
+})();
 
 const SUPABASE_URL="https://rxycxafvjevgwcnrucpr.supabase.co";
 const SUPABASE_KEY="sb_publishable_LUevzayF5fDnvXzFT66n5w_TkcLEU2U";
@@ -485,7 +551,7 @@ function loadDraft(type, id){
 
 async function touchLastSeen(){
   if(!user || !supabaseClient) return;
-  if(localStorage.getItem("vybe_s_online")==="0") return;
+  if(localStorage.getItem("vybe_s_online")==="0"||(localStorage.getItem("vybe_s_vis_online")||"all")==="none") return;
   try{
     await supabaseClient.from("profiles").update({ last_seen: new Date().toISOString() }).eq("id", user.id);
   }catch(e){}
@@ -503,7 +569,12 @@ function formatLastSeen(iso){
 function escapeText(s){
  return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-function showError(id,e){console.error(e);note(id,e?.message||String(e))}
+function showError(id,e){
+ console.error(e);
+ let m=e&&e.message||String(e);
+ if(/failed to fetch|network|load failed|fetch/i.test(String(m)))m="Нет соединения с сервером. Проверь интернет и попробуй ещё раз.";
+ note(id,m);
+}
 function initials(s){return String(s||"V").charAt(0).toUpperCase()}
 function avatarHTML(url,name){return url?`<img src="${escapeText(url)}" data-name="${escapeText(name)}" alt="">`:""}
 function avatarElement(url,name){
@@ -533,10 +604,32 @@ async function getProfile(id,force=false){
  profileCache[id]=data;vybeSaveProfile(data);return data;
 }
 
+/* ===== Цветовые пресеты тем (локальные, поверх dark/light/system) ===== */
+const THEME_PRESETS={
+ tg:{t:"Telegram",v:{"--bg":"#0e1621","--card":"#17212b","--secondary":"#1e2c3a","--line":"#2b5278","--pri":"#5288c1","--on":"#ffffff","--fg":"#e8eef5","--mut":"#7f91a4","--acc":"#4fae62","--danger":"#e5484d","--selected":"#233247"}},
+ amoled:{t:"AMOLED",v:{"--bg":"#000000","--card":"#101014","--secondary":"#1a1a20","--line":"#26262e","--pri":"#8b5cf6","--on":"#ffffff","--fg":"#f2f2f5","--mut":"#8a8a96","--acc":"#5ee0b8","--danger":"#ff5d6c","--selected":"#221a33"}},
+ vybe:{t:"Vybe",v:{"--bg":"#150f24","--card":"#1f1633","--secondary":"#2a1f45","--line":"#3a2d5c","--pri":"#a78bfa","--on":"#14101f","--fg":"#efeaff","--mut":"#9d8fc0","--acc":"#5ee0b8","--danger":"#ff8f9a","--selected":"#2d2350"}},
+ emerald:{t:"Изумруд",v:{"--bg":"#0a1512","--card":"#102019","--secondary":"#173026","--line":"#23483a","--pri":"#2fbf8f","--on":"#06110d","--fg":"#e2f5ec","--mut":"#7fa392","--acc":"#7bd88f","--danger":"#ff7a6b","--selected":"#1d3a2d"}},
+ sunset:{t:"Закат",v:{"--bg":"#170f16","--card":"#221320","--secondary":"#2e1a2b","--line":"#4a2a3d","--pri":"#ff7a59","--on":"#241016","--fg":"#fbe9ec","--mut":"#b08d99","--acc":"#ffc46b","--danger":"#ff6b7a","--selected":"#3a2233"}},
+ ocean:{t:"Океан",v:{"--bg":"#06141d","--card":"#0c2230","--secondary":"#12303f","--line":"#1e4a5e","--pri":"#3aa7d8","--on":"#04141c","--fg":"#e2f2fa","--mut":"#7fa8bd","--acc":"#5ee0b8","--danger":"#ff8f9a","--selected":"#16405a"}},
+ day:{t:"День",v:{"--bg":"#ffffff","--card":"#f1f3f5","--secondary":"#e4e7eb","--line":"#d5dae1","--pri":"#3390ec","--on":"#ffffff","--fg":"#1c1e21","--mut":"#6b7280","--acc":"#0b7a5c","--danger":"#e5484d","--selected":"#dcebfb"}}
+};
+const PRESET_KEYS=["--bg","--card","--secondary","--line","--pri","--on","--fg","--mut","--acc","--danger","--selected"];
+let _presetVars=[];
+function applyPreset(){
+ const st=document.body.style,id=localStorage.getItem("vybe_preset")||"";
+ const p=THEME_PRESETS[id];
+ _presetVars.forEach(k=>st.removeProperty(k));_presetVars=[];
+ if(p)PRESET_KEYS.forEach(k=>{if(p.v[k]){st.setProperty(k,p.v[k]);_presetVars.push(k)}});
+}
+window.vybeApplyPreset=applyPreset;
+applyPreset();
+
 function applyTheme(theme){
  let chosen=theme||"system";
  if(chosen==="system")chosen=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
  document.body.classList.toggle("light",chosen==="light");
+ applyPreset();
 }
 
 function openModal(html,saveFn){
@@ -637,9 +730,8 @@ async function init(){
   if(error)throw error;
   if(data.session)await startApp(data.session.user);
   else{$("auth").classList.remove("hidden");$("boot").classList.add("hidden")}
-  note("debugStatus","VYBE подключён");
  }catch(e){
-  showError("authMsg",e);note("debugStatus","Ошибка запуска");
+  showError("authMsg",e);
   $("auth").classList.remove("hidden");$("boot").classList.add("hidden");
  }
 }
@@ -909,7 +1001,7 @@ async function loadConversations(){
 }
 
 function addChatItem(el,item){
- const div=document.createElement("div");div.className="chatitem";div.dataset.chatId=item.id;div.dataset.type=item.type;
+ const div=document.createElement("div");div.className="chatitem";div.dataset.chatId=item.id;div.dataset.type=item.type;div.dataset.friendId=item.friendId||"";
  if(currentChat===item.id&&currentType===item.type)div.classList.add("active");
  let av;
  if(item.type === "saved"){
@@ -1804,7 +1896,7 @@ async function adminPanel(){
 $("adminButton").onclick=adminPanel;
 $("settingsButton").onclick=()=>openSettings().catch(e=>showError("appMsg",e));
 
-init();
+document.addEventListener("DOMContentLoaded",init);
 </script>
 <script>
 (()=>{
@@ -1821,6 +1913,7 @@ function applyScreen(){
  const n=parseInt(bg.slice(1),16),light=.299*(n>>16)+.587*(n>>8&255)+.114*(n&255)>140,ink=light?"#17181c":"#ecedef";
  st.setProperty("--bg",bg);st.setProperty("--fg",ink);st.setProperty("--mut",light?"#555a66":"#9a9ea8");st.setProperty("--on",light?"#fff":"#0e0f12");
  st.setProperty("--card",`color-mix(in srgb,${bg},${ink} 7%)`);st.setProperty("--line",`color-mix(in srgb,${bg},${ink} 13%)`);
+ if(window.vybeApplyPreset)window.vybeApplyPreset();
 }
 function shrink(file,done){const img=new Image();img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);done(c.toDataURL("image/jpeg",.75))};img.src=URL.createObjectURL(file)}
 function screenUI(){
@@ -2176,7 +2269,7 @@ function status(){const s=$("chatStatus");if(!currentChat)return;
 setInterval(status,800);
 function join(){if(!user)return;if(window.vybeP&&window.vybeP.uid!==user.id){supabaseClient.removeChannel(window.vybeP.ch);window.vybeP=null;online.clear()}
  if(window.vybeP)return;const ch=supabaseClient.channel("vybe-online",{config:{presence:{key:user.id}}});window.vybePres=ch;
- ch.on("presence",{event:"sync"},()=>{online.clear();Object.keys(ch.presenceState()).forEach(k=>online.add(k));status()}).subscribe(st=>{if(st==="SUBSCRIBED"&&localStorage.getItem("vybe_s_online")!=="0")ch.track({at:Date.now()})});
+ ch.on("presence",{event:"sync"},()=>{online.clear();Object.keys(ch.presenceState()).forEach(k=>online.add(k));status();document.querySelectorAll("#conversations .chatitem").forEach(r=>{const a=r.querySelector(".avatar");if(a&&r.dataset.friendId)a.classList.toggle("on",online.has(r.dataset.friendId))})}).subscribe(st=>{if(st==="SUBSCRIBED"&&localStorage.getItem("vybe_s_online")!=="0"&&(localStorage.getItem("vybe_s_vis_online")||"all")!=="none")ch.track({at:Date.now()})});
  window.vybeP={ch,uid:user.id}}
 setInterval(join,2000);
 new MutationObserver(()=>vybeClearReply()).observe($("chatTitle"),{childList:true,subtree:true,characterData:true});
@@ -3023,8 +3116,7 @@ box.addEventListener("pointercancel",()=>endSwipe(false));
 <style>
 /* ===== Наборы стикеров и GIF ===== */
 #emoPanel .ep-cats img{width:22px;height:22px;object-fit:contain;display:block}
-#emoPanel .ep-gsearch{flex:1;min-width:0;height:34px;border-radius:17px;padding:0 14px;font-size:14px}
-#emoPanel .ep-gkey,#emoPanel .ep-newpack{flex:0 0 auto;background:none;font-size:16px;padding:3px 8px;opacity:.7}
+#emoPanel .ep-newpack{flex:0 0 auto;background:none;font-size:16px;padding:3px 8px;opacity:.7}
 .ep-title{display:flex;align-items:center;justify-content:space-between}
 .ep-more{background:none;color:var(--mut);padding:0 8px;height:22px;font-size:18px;line-height:1}
 .ep-empty{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:4px 6px 14px;font-size:13px;color:var(--mut)}
@@ -3054,7 +3146,7 @@ box.addEventListener("pointercancel",()=>endSwipe(false));
 </style>
 <script>
 (()=>{
-const STK_MARK="✨ Стикер",GIF_MARK="🎬 GIF",KEY="vybe_giphy_key";
+const STK_MARK="✨ Стикер",GIF_MARK="🎬 GIF";
 const box=$("messages"),panel=document.getElementById("emoPanel");
 const coarse=()=>matchMedia("(pointer:coarse)").matches;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -3228,14 +3320,6 @@ const sendBlob=(blob,mark,ext)=>guard(async()=>{
  if(error)throw error;
  await afterInsert(t,mark,path);note("appMsg","");
 });
-const sendUrl=(link,mark)=>guard(async()=>{
- note("appMsg","Отправляем…");
- const t=await resolveTarget();
- const {error}=await supabaseClient.from(t.table).insert({[t.col]:t.chatId,sender_id:user.id,content:mark,image_url:link,...vybeReplyFields()});
- if(error)throw error;
- await afterInsert(t,mark,link);note("appMsg","");
-});
-
 /* ---------- Стикеры и GIF в переписке выглядят по-своему ---------- */
 const MARKS={[STK_MARK]:"stk-msg",[GIF_MARK]:"gif-msg"};
 function markMsg(row){
@@ -3339,17 +3423,6 @@ async function packModal(id){
   try{await S.deletePack(id);closeModal();refresh()}catch(e){showError("appMsg",e)}
  };
 }
-function keyModal(){
- const cur=localStorage.getItem(KEY)||"";
- openModal('<h2>Поиск GIF</h2><div class="muted">Поиск работает через GIPHY. Ключ бесплатный: зарегистрируйся на developers.giphy.com, создай API-ключ и вставь его сюда. Он хранится только на этом устройстве.</div><input id="gifKey" placeholder="API-ключ GIPHY" autocomplete="off" style="margin-top:12px">'+(cur?'<button type="button" class="smallbtn" id="gifKeyDel" style="margin-top:10px">Убрать ключ</button>':""),()=>{
-  const v=$("gifKey").value.trim();
-  if(v)localStorage.setItem(KEY,v);else localStorage.removeItem(KEY);
-  closeModal();refresh();
- });
- $("gifKey").value=cur;
- const d=$("gifKeyDel");if(d)d.onclick=()=>{localStorage.removeItem(KEY);closeModal();refresh()};
-}
-
 /* ---------- Вкладка «Стикеры»: свои наборы над готовыми ---------- */
 function hero(msg,canCreate){
  const s=document.createElement("section");s.className="ep-sec ep-hero";s.dataset.icon="＋";
@@ -3403,22 +3476,11 @@ window.vybeStkExt=async ctx=>{
  buildChips(body,ctx.cats);
 };
 
-/* ---------- Вкладка GIF ---------- */
-async function giphy(q,key){
- const base=q?"https://api.giphy.com/v1/gifs/search?q="+encodeURIComponent(q)+"&lang=ru&":"https://api.giphy.com/v1/gifs/trending?";
- const r=await fetch(base+"api_key="+encodeURIComponent(key)+"&limit=30&rating=pg-13");
- if(!r.ok)throw new Error(r.status===429?"GIPHY: лимит запросов исчерпан, попробуй позже.":"GIPHY ответил ошибкой "+r.status+". Проверь ключ (🔑).");
- const j=await r.json();
- return (j.data||[]).map(g=>{const im=g.images||{};return {prev:(im.fixed_width_small||im.fixed_width||im.original||{}).url,url:(im.downsized_medium||im.fixed_height||im.original||{}).url,title:g.title||"GIF"}}).filter(x=>x.prev&&x.url);
-}
+/* ---------- Вкладка GIF: только свои GIF ---------- */
 function titled(text){const s=document.createElement("section");s.className="ep-sec";const h=document.createElement("div");h.className="ep-title";h.textContent=text;s.append(h);return s}
 window.vybeGifExt=async ctx=>{
  revoke();
- const body=ctx.body,cats=ctx.cats,key=localStorage.getItem(KEY)||"";
- cats.textContent="";
- let inp=null;
- if(key){inp=document.createElement("input");inp.type="search";inp.className="ep-gsearch";inp.placeholder="Поиск GIF";inp.setAttribute("aria-label","Поиск GIF");cats.append(inp)}
- const kb=document.createElement("button");kb.type="button";kb.className="ep-gkey";kb.title="Ключ GIPHY";kb.textContent="🔑";kb.setAttribute("aria-label","Ключ GIPHY");cats.append(kb);
+ const body=ctx.body;
  let gifs=[];try{const S=await be();gifs=await S.gifs();if(S===cl)await signMany(gifs)}catch(e){}
  if(!ctx.isCurrent())return;
  // свои GIF
@@ -3430,32 +3492,6 @@ window.vybeGifExt=async ctx=>{
   const im=document.createElement("img");im.src=srcOf(g);im.alt="";b.append(im);mg.append(b);
  });
  mine.append(mg);body.append(mine);
- // GIPHY
- const gs=titled("GIPHY"),grid=document.createElement("div");grid.className="ep-grid";
- const status=document.createElement("div");status.className="ep-note";
- gs.append(grid,status);body.append(gs);
- if(!key){
-  status.textContent="Чтобы искать GIF по слову, подключи бесплатный ключ GIPHY.";
-  const b=document.createElement("button");b.type="button";b.className="ep-gconnect primary";b.textContent="Подключить поиск";b.style.margin="6px 4px";gs.append(b);
-  return;
- }
- let token=0;
- async function load(q){
-  const my=++token;grid.textContent="";status.textContent="Загружаем…";
-  try{
-   const list=await giphy(q,key);
-   if(my!==token||!ctx.isCurrent())return;
-   list.forEach(g=>{
-    const b=document.createElement("button");b.type="button";b.className="ep-g";b.dataset.url=g.url;b.setAttribute("aria-label",g.title);
-    const im=document.createElement("img");im.src=g.prev;im.alt="";im.loading="lazy";b.append(im);grid.append(b);
-   });
-   status.textContent=list.length?"Powered by GIPHY":"Ничего не нашлось.";
-  }catch(e){if(my===token)status.textContent=e.message||"Не получилось загрузить GIF."}
- }
- let t;
- inp.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(()=>load(inp.value.trim()),450)});
- inp.addEventListener("keydown",e=>{if(e.key==="Enter"){clearTimeout(t);load(inp.value.trim())}});
- load("");
 };
 
 /* ---------- Нажатия в панели ---------- */
@@ -3484,14 +3520,12 @@ panel.addEventListener("click",e=>{
  else if(b.classList.contains("ep-newpack"))newPackModal();
  else if(b.classList.contains("ep-more"))packModal(b.closest(".ep-pack").dataset.pack);
  else if(b.classList.contains("ep-p")){const it=items.get(b.dataset.id);if(it)blobOf(it).then(bl=>sendBlob(bl,STK_MARK,bl.type==="image/webp"?"webp":"png")).catch(err=>showError("appMsg",err))}
- else if(b.classList.contains("ep-gkey")||b.classList.contains("ep-gconnect"))keyModal();
  else if(b.classList.contains("ep-gadd"))pickFile("image/gif",async f=>{
   if(f.size>8*1024*1024){note("appMsg","GIF должен быть меньше 8 МБ.");return}
   try{await (await be()).addGif(new Blob([f],{type:"image/gif"}),f.name);refresh()}catch(err){showError("appMsg",err)}
  });
  else if(b.classList.contains("ep-g")){
   if(b.dataset.gif){const it=items.get(b.dataset.gif);if(it)blobOf(it).then(bl=>sendBlob(bl,GIF_MARK,"gif")).catch(err=>showError("appMsg",err))}
-  else if(b.dataset.url)sendUrl(b.dataset.url,GIF_MARK);
  }
 });
 
@@ -3933,11 +3967,25 @@ const PAGES={
  },
  app(){
   const body=document.createElement("div");
-  body.innerHTML='<div class="sx-sec">Тема</div><div class="theme-options"><div class="theme-card" data-t="dark"><div class="theme-sample theme-dark"><span></span><span></span></div><div class="preview-label">Тёмная</div></div><div class="theme-card" data-t="light"><div class="theme-sample theme-light"><span></span><span></span></div><div class="preview-label">Светлая</div></div><div class="theme-card" data-t="system"><div class="theme-sample theme-system"><span></span><span></span></div><div class="preview-label">Системная</div></div></div><div class="sx-hint" style="margin-top:-8px">Тема применяется сразу.</div>';
+  body.innerHTML='<div class="sx-sec">Цветовые темы</div><div class="theme-options" id="prGrid" style="grid-template-columns:repeat(4,1fr)"></div><div class="sx-hint" style="margin-top:-8px">Применяется сразу и хранится на этом устройстве.</div><div class="sx-sec">Режим</div><div class="theme-options"><div class="theme-card" data-t="dark"><div class="theme-sample theme-dark"><span></span><span></span></div><div class="preview-label">Тёмная</div></div><div class="theme-card" data-t="light"><div class="theme-sample theme-light"><span></span><span></span></div><div class="preview-label">Светлая</div></div><div class="theme-card" data-t="system"><div class="theme-sample theme-system"><span></span><span></span></div><div class="preview-label">Системная</div></div></div><div class="sx-hint" style="margin-top:-8px">Тема применяется сразу и сохраняется в профиле.</div>';
   return {title:"Оформление приложения",back:"Настройки",body,after(){
-   const mark=v=>body.querySelectorAll(".theme-card").forEach(c=>c.classList.toggle("selected",c.dataset.t===v));
+   const pg=body.querySelector("#prGrid");
+   const pmark=()=>pg.querySelectorAll(".theme-card").forEach(c=>c.classList.toggle("selected",c.dataset.p===(localStorage.getItem("vybe_preset")||"")));
+   const mkPrev=(pv)=>'<div class="pr-prev"><i style="background:'+(pv?pv["--bg"]:"var(--bg)")+'"></i><i style="background:'+(pv?pv["--card"]:"var(--card)")+'"></i><i style="background:'+(pv?pv["--pri"]:"var(--pri)")+'"></i></div>';
+   Object.entries(THEME_PRESETS).forEach(([id,pr])=>{
+    const c=document.createElement("div");c.className="theme-card pr";c.dataset.p=id;
+    c.innerHTML=mkPrev(pr.v)+'<div class="preview-label"></div>';
+    c.querySelector(".preview-label").textContent=pr.t;
+    c.onclick=()=>{localStorage.setItem("vybe_preset",id);applyPreset();pmark()};
+    pg.append(c);
+   });
+   const d=document.createElement("div");d.className="theme-card pr";d.dataset.p="";
+   d.innerHTML=mkPrev(null)+'<div class="preview-label">Стандарт</div>';
+   d.onclick=()=>{localStorage.removeItem("vybe_preset");applyPreset();pmark()};
+   pg.append(d);pmark();
+   const mark=v=>body.querySelectorAll(".theme-card[data-t]").forEach(c=>c.classList.toggle("selected",c.dataset.t===v));
    mark(p.theme||"system");
-   body.querySelectorAll(".theme-card").forEach(c=>c.onclick=()=>setTheme(c.dataset.t,mark));
+   body.querySelectorAll(".theme-card[data-t]").forEach(c=>c.onclick=()=>setTheme(c.dataset.t,mark));
    window.vybeLookTarget=body;if(window.vybeScreenUI)window.vybeScreenUI();
   }};
  }
@@ -3948,6 +3996,35 @@ const PARENT={blocked:"privacy"};
 const SK=k=>"vybe_s_"+k;
 const getS=(k,d)=>{const v=localStorage.getItem(SK(k));return v===null?d:v==="1"};
 const setS=(k,v)=>{try{localStorage.setItem(SK(k),v?"1":"0")}catch(e){}};
+const getV=(k,d)=>{const v=localStorage.getItem(SK(k));return v==null?d:v};
+const setV=(k,v)=>{try{localStorage.setItem(SK(k),v)}catch(e){}};
+// Селекторные настройки конфиденциальности: локально + попытка сохранить
+// в profiles.privacy (JSONB). Если колонки нет — тихо работаем локально.
+let privRemote=true;
+function savePrivacyRemote(){
+ if(!privRemote||!supabaseClient||!user)return;
+ const o={vis_online:getV("vis_online","all"),calls:getV("calls","all"),groups:getV("groups","all"),hide_msg:getS("hide_msg",false)?"1":"0",online:getS("online",true)?"1":"0"};
+ supabaseClient.from("profiles").update({privacy:o}).eq("id",user.id)
+  .then(({error})=>{if(error&&/column|schema cache|could not find|42703|PGRST204/i.test(String(error.message||"")+String(error.code||"")))privRemote=false})
+  .catch(()=>{});
+}
+function loadPrivacyRemote(){
+ if(!supabaseClient||!user)return Promise.resolve();
+ return supabaseClient.from("profiles").select("privacy").eq("id",user.id).maybeSingle()
+  .then(({data,error})=>{
+   const pr=data&&data.privacy;
+   if(error||!pr||typeof pr!=="object")return;
+   ["vis_online","calls","groups"].forEach(k=>{if(typeof pr[k]==="string")setV(k,pr[k])});
+   if(pr.hide_msg==="1"||pr.hide_msg===1||pr.hide_msg===true)setS("hide_msg",true);
+   if(pr.online==="0")setS("online",false);
+   if(window.vybeApplyPrivacy)window.vybeApplyPrivacy();
+  }).catch(()=>{});
+}
+window.vybeApplyPrivacy=()=>{
+ const vis=localStorage.getItem(SK("vis_online"))||"all";
+ const hidden=vis==="none"||localStorage.getItem(SK("online"))==="0";
+ try{if(window.vybePres){if(hidden){if(window.vybePres.untrack)window.vybePres.untrack()}else window.vybePres.track({at:Date.now()})}}catch(e){}
+};
 if(getS("motion",false))document.documentElement.classList.add("reduce-motion");
 let actx=null;
 window.vybeBeep=()=>{
@@ -3986,15 +4063,32 @@ Object.assign(PAGES,{
  },
  privacy(){
   const body=document.createElement("div");
+  body.append(secEl("Статус и активность"));
   body.append(group(
    toggleRow("Отчёты о прочтении","read",true,null,I.check,"blue"),
-   toggleRow("Статус «в сети»","online",true,v=>{if(window.vybePres){if(v)window.vybePres.track({at:Date.now()});else if(window.vybePres.untrack)window.vybePres.untrack()}},I.eye,"sage"),
    toggleRow("Показывать «печатает…»","typing",true,null,I.pen,"sand")
   ));
-  body.append(hintEl("Если выключить, другие не увидят, что ты в сети, когда ты печатаешь и прочитал(а) ли их сообщения."));
+  body.append(secEl("Кто видит мой статус «в сети»"));
+  body.append(choiceGroup([["all","Все"],["friends","Только друзья"],["none","Никто"]],getV("vis_online","all"),v=>{
+   setV("vis_online",v);
+   if(v==="none")setS("online",false);else if(v==="all")setS("online",true);
+   window.vybeApplyPrivacy();savePrivacyRemote();
+  }));
+  body.append(hintEl("«Только друзья» ограничивается на стороне сервера контактов — сейчас статус скрывается только при «Никто»."));
+  body.append(secEl("Звонки и группы"));
+  body.append(choiceGroup([["all","Все"],["friends","Только друзья"],["none","Никто"]],getV("calls","all"),v=>{setV("calls",v);savePrivacyRemote()},));
+  body.append(hintEl("Кто может мне звонить. При «Только друзья» звонки от людей не из списка друзей отклоняются автоматически."));
+  body.append(choiceGroup([["all","Все"],["friends","Только друзья"]],getV("groups","all"),v=>{setV("groups",v);savePrivacyRemote()},));
+  body.append(hintEl("Кто может добавлять тебя в группы."));
+  body.append(secEl("Уведомления"));
+  body.append(group(
+   toggleRow("Скрывать текст сообщений","hide_msg",false,v=>savePrivacyRemote(),I.bell,"clay")
+  ));
+  body.append(hintEl("Когда включено, в уведомлениях вместо текста сообщения показывается «Новое сообщение»."));
   const blk=row(I.ban,"clay","Заблокированные","…","blocked");
   body.append(group(blk));
   return {title:"Конфиденциальность",back:"Настройки",body,async after(){
+   loadPrivacyRemote();
    try{
     const {count,error}=await supabaseClient.from("user_blocks").select("id",{count:"exact",head:true}).eq("blocker_id",user.id);
     const v=blk.querySelector(".sx-val");if(v)v.textContent=error?"":String(count||0);
@@ -4433,6 +4527,23 @@ let zegoInstance=null,activeCall=null,callChannel=null,msgChannel=null,incomingC
 let notifyPerm="",notifyAsked=false;
 const notifiedIds=new Set();
 
+// Zego SDK (~1 МБ) подгружается лениво — только при первом звонке,
+// чтобы не тормозить старт приложения.
+let zegoLoadPromise=null;
+function vybeLoadZego(){
+ if(window.ZegoUIKitPrebuilt)return Promise.resolve();
+ if(!zegoLoadPromise){
+  zegoLoadPromise=new Promise((res,rej)=>{
+   const s=document.createElement("script");
+   s.src="https://unpkg.com/@zegocloud/zego-uikit-prebuilt@2.18.5/zego-uikit-prebuilt.js";
+   s.onload=()=>window.ZegoUIKitPrebuilt?res():rej(new Error("Zego SDK не загрузился"));
+   s.onerror=()=>{zegoLoadPromise=null;rej(new Error("Zego SDK не загрузился (нет сети?)"))};
+   document.head.appendChild(s);
+  });
+ }
+ return zegoLoadPromise;
+}
+
 /* ---------- Кнопки в шапке чата ---------- */
 window.vybeSyncCallButtons=function(type){
  const ok=type==="dm"||type==="group";
@@ -4501,6 +4612,7 @@ function vybeLeaveCall(){
 window.vybeCallsReset=function(){vybeLeaveCall();vybeHideIncoming()};
 
 async function vybeJoinCall(roomId,kind,chatType,chatId,initiator,peerId){
+ await vybeLoadZego();
  if(!window.ZegoUIKitPrebuilt)throw new Error("Zego SDK не загрузился (нет сети?)");
  const token=ZegoUIKitPrebuilt.generateKitTokenForTest(ZEGO_APP_ID,ZEGO_SECRET,roomId,vybeZid(user.id),vybeMyName(),3600);
  // Мягкая проверка устройств: без камеры/микрофона заходим всё равно
@@ -4615,7 +4727,10 @@ function vybeOnCallEvent(p,kind){
 }
 function vybeOnInvite(p){
  if(!p||!p.roomId||!p.from||p.from.id===user.id||!supabaseClient)return;
- if(activeCall||incomingCall){vybeCallSendTo(p.from.id,"call_decline",{roomId:p.roomId,from:user.id});return}
+ // Настройка «Кто может мне звонить»: none — никому, friends — только друзьям.
+ const cv=localStorage.getItem("vybe_s_calls")||"all";
+ const allowed=cv==="all"||(cv==="friends"&&friendsCache.some(f=>f.id===p.from.id));
+ if(!allowed||(activeCall||incomingCall)){vybeCallSendTo(p.from.id,"call_decline",{roomId:p.roomId,from:user.id});return}
  vybeShowIncoming(p);
 }
 
@@ -4692,10 +4807,12 @@ function vybeMaybeNotify(m,type,chatId){
  // Не тревожим только если окно в фокусе, чат открыт и ПК-оверлей не свёрнут в шарик
  if(!document.hidden&&document.hasFocus()&&isOpen&&!collapsed)return;
  vybeNotifySound();
- const text=String(m.content||"").trim()||((m.media_type==="video")?"🎬 Видео":(m.image_url?"📷 Фото":"📎 Вложение"));
+ const hide=localStorage.getItem("vybe_s_hide_msg")==="1";
+ const text=hide?"Новое сообщение":(String(m.content||"").trim()||((m.media_type==="video")?"🎬 Видео":(m.image_url?"📷 Фото":"📎 Вложение")));
+ const nbody=text.slice(0,140);
  getProfile(m.sender_id).then(p=>{
-  vybeSystemNotify((p&&p.username)||"VYBE",text.slice(0,140),{chatId:String(chatId),chatType:type==="group"?"group":"dm"});
- }).catch(()=>vybeSystemNotify("VYBE",text.slice(0,140),{chatId:String(chatId),chatType:type==="group"?"group":"dm"}));
+  vybeSystemNotify((p&&p.username)||"VYBE",nbody,{chatId:String(chatId),chatType:type==="group"?"group":"dm"});
+ }).catch(()=>vybeSystemNotify("VYBE",nbody,{chatId:String(chatId),chatType:type==="group"?"group":"dm"}));
 }
 async function vybeOpenChatByRef(type,id){
  try{

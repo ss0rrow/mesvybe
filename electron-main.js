@@ -7,7 +7,7 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 
 const BG = '#1E0F3C';
 const NORMAL_SIZE = { width: 1100, height: 750 };
-const CHAT_SIZE = { width: 340, height: 500 };
+const CHAT_SIZE = { width: 340, height: 280 };
 const BALL_SIZE = { width: 56, height: 56 };
 
 let win = null;
@@ -36,6 +36,7 @@ async function setOverlay(on) {
   if (!overlayOn) {
     collapsed = false;
     win.setResizable(true);
+    win.setMinimumSize(900, 620);
     win.setAlwaysOnTop(false);
     win.setVisibleOnAllWorkspaces(false, { visibleOnFullScreen: false });
     const b = chatBounds(NORMAL_SIZE);
@@ -45,6 +46,9 @@ async function setOverlay(on) {
   }
   collapsed = false;
   win.setResizable(false);
+  // Оверлей меньше минимального размера обычного окна — временно
+  // опускаем ограничения, чтобы setBounds применился.
+  win.setMinimumSize(300, 200);
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   await win.setBounds(chatBounds(CHAT_SIZE));
@@ -82,14 +86,23 @@ function createWindow() {
     minHeight: 620,
     title: 'Vybe',
     backgroundColor: BG,
+    show: false,
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      devTools: false,
+      // Окно грузит только локальный файл (loadFile), поэтому ослабляем
+      // webSecurity, чтобы запросы к Supabase не резались CORS при file://.
+      webSecurity: false,
       backgroundThrottling: false
     }
+  });
+
+  win.once('ready-to-show', () => {
+    if (win && !win.isDestroyed()) win.show();
   });
 
   win.loadFile(path.join(__dirname, 'www', 'new-app.html'));

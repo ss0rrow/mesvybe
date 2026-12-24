@@ -74,6 +74,7 @@ function applyMode(m) {
   lastMode = m || null;
   const collapsedMode = !!(m && m.overlay && m.collapsed);
   const overlayMode = !!(m && m.overlay);
+  document.documentElement.classList.toggle('floating-compact', overlayMode);
   document.body.classList.toggle('vybe-collapsed', collapsedMode);
   document.body.style.setProperty('-webkit-app-region', collapsedMode ? 'drag' : 'no-drag');
   const bar = document.getElementById('vybeDesktopBar');
