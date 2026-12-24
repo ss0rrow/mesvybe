@@ -2302,12 +2302,12 @@ m.addEventListener("scroll",()=>tb.classList.toggle("hidden",m.scrollHeight-m.sc
 .recrow button{width:44px;height:44px;padding:0;border-radius:50%}
 @keyframes blink{50%{opacity:.45}}
 /* анимации */
-@keyframes pop{from{opacity:0;transform:scale(.92) translateY(8px)}to{opacity:1;transform:none}}
-@keyframes inL{from{opacity:0;transform:translateX(-14px) scale(.96)}to{opacity:1;transform:none}}
-@keyframes inR{from{opacity:0;transform:translateX(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.96) translateY(6px)}to{opacity:1;transform:none}}
+@keyframes inL{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes inR{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes back{from{opacity:.4;transform:translateX(-24px)}to{opacity:1;transform:none}}
 @keyframes badge{0%{transform:scale(0)}70%{transform:scale(1.25)}100%{transform:scale(1)}}
-.message-row{animation:inL .3s cubic-bezier(.2,.8,.2,1)}.message-row.mine{animation-name:inR}
+.message-row{animation:inL .18s cubic-bezier(.22,1,.36,1)}.message-row.mine{animation-name:inR}
 .modalbox{animation:pop .26s cubic-bezier(.2,.9,.3,1.1)}
 #photoLightbox img{animation:pop .3s cubic-bezier(.2,.9,.3,1)}
 .layout.chat-open .chat{animation:side .32s cubic-bezier(.2,.8,.2,1)}
@@ -2976,6 +2976,14 @@ function markAlbum(){
   if(!photoOnly(a)||!photoOnly(b)||who(a)!==who(b))continue;
   const ta=Date.parse(a.dataset.created),tb=Date.parse(b.dataset.created);
   if(isFinite(ta)&&isFinite(tb)&&Math.abs(tb-ta)<120000){a.classList.add("alb-head");b.classList.add("alb-cont")}
+ }
+ // группировка подряд идущих сообщений одного автора (как в Telegram)
+ rows.forEach(r=>r.classList.remove("g-prev","g-next"));
+ for(let i=0;i<rows.length-1;i++){
+  const a=rows[i],b=rows[i+1];
+  if(who(a)!==who(b))continue;
+  const ta=Date.parse(a.dataset.created),tb=Date.parse(b.dataset.created);
+  if(isFinite(ta)&&isFinite(tb)&&tb-ta<120000){a.classList.add("g-next");b.classList.add("g-prev")}
  }
 }
 new MutationObserver(()=>{cancelAnimationFrame(af);af=requestAnimationFrame(markAlbum)}).observe(box,{childList:true});
@@ -3744,7 +3752,7 @@ const same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()
 function dayLabel(d){
  const t=new Date(),y=new Date(t.getFullYear(),t.getMonth(),t.getDate()-1);
  const base=d.toLocaleDateString("ru-RU",d.getFullYear()!==t.getFullYear()?{day:"numeric",month:"long",year:"numeric"}:{day:"numeric",month:"long"});
- return same(d,t)?"Сегодня, "+base:same(d,y)?"Вчера, "+base:base;
+ return same(d,t)?"Сегодня":same(d,y)?"Вчера":base;
 }
 function markDays(){
  let last="";
@@ -4895,6 +4903,56 @@ body.light{
 .message-row.mine .time{color:inherit;opacity:.8}
 .message-row.mine .tick{color:inherit;opacity:.85}
 .message-row.mine .tick.r{opacity:1}
+
+/* ===== Полировка: группировка, скролл, кнопка «Вниз», отклик кнопок ===== */
+@media(prefers-reduced-motion:no-preference){.messages:not(.opening){scroll-behavior:smooth}}
+.message-row .bubble{box-shadow:0 1px 2px rgb(0 0 0/.22)}
+body.light .message-row .bubble{box-shadow:0 0 0 1px var(--line)}
+.message-row.g-prev{margin-top:-8px}
+.message-row.mine.g-next .bubble{border-bottom-right-radius:12px}
+.message-row:not(.mine).g-next .bubble{border-bottom-left-radius:12px}
+#emoPanel:not(.hidden){animation:emoUp .18s cubic-bezier(.22,1,.36,1)}
+@keyframes emoUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+button{transition:transform .15s cubic-bezier(.2,.8,.2,1)}
+button:active{transform:scale(.95)}
+#scrollJump{position:absolute;right:14px;bottom:72px;width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--fg);display:none;place-items:center;z-index:5;box-shadow:0 4px 14px rgb(0 0 0/.28)}
+#scrollJump.on{display:grid}
+#scrollJump svg{width:20px;height:20px}
+.sj-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--pri);color:var(--on);font-size:11px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 6px rgb(0 0 0/.3)}
+@media(max-width:700px){#scrollJump{bottom:62px}}
+.floating-compact #scrollJump{bottom:54px;width:34px;height:34px;right:10px}
+.floating-compact #scrollJump svg{width:16px;height:16px}
+.floating-compact .message-row.g-prev{margin-top:-6px}
 </style>
+<script>
+/* ---------- Кнопка «Вниз» с бейджем непрочитанных ---------- */
+(()=>{
+const box=$("messages"),chat=document.querySelector(".chat");
+if(!box||!chat)return;
+const jump=document.createElement("button");jump.type="button";jump.id="scrollJump";
+jump.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg><span class="sj-badge hidden"></span>';
+jump.setAttribute("aria-label","Прокрутить вниз");
+chat.append(jump);
+let raf=0;
+function upd(){
+ cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
+  const dist=box.scrollHeight-box.scrollTop-box.clientHeight;
+  const on=dist>340;jump.classList.toggle("on",on);
+  const b=jump.querySelector(".sj-badge");
+  if(!on){b.classList.add("hidden");return}
+  const br=box.getBoundingClientRect();let n=0;
+  const rows=box.querySelectorAll(".message-row");
+  for(let i=rows.length-1;i>=0;i--){
+   if(rows[i].getBoundingClientRect().top>br.bottom-6)n++;else break;
+  }
+  if(n>0){b.textContent=n>99?"99+":n;b.classList.remove("hidden")}else b.classList.add("hidden");
+ });
+}
+box.addEventListener("scroll",upd,{passive:true});
+new MutationObserver(upd).observe(box,{childList:true});
+jump.onclick=()=>{box.scrollTo({top:box.scrollHeight,behavior:"smooth"});jump.querySelector(".sj-badge").classList.add("hidden")};
+upd();
+})();
+</script>
 </body>
 </html>
