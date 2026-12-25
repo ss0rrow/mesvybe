@@ -4416,7 +4416,7 @@ Object.assign(PAGES,{
      if(running){
       await fc.stop();paint(false);
      }else{
-      if(winI&&typeof fc.configure==="function")await fc.configure({windowPct:parseInt(winI.value,10),uiScale:parseInt(uiI.value,10)}).catch(()=>{});
+      if(winI)await pushCfg();
       const res=await fc.start();
       paint(!!(res&&res.started));
       if(res&&res.needsPermission)hint.textContent="Откроются настройки Android — разреши «Поверх других окон», затем включи переключатель ещё раз.";
