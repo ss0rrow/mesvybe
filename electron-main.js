@@ -1,4 +1,4 @@
-const { app, BrowserWindow, globalShortcut, ipcMain, session, screen } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, session, screen, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -241,6 +241,13 @@ app.whenReady().then(() => {
   createWindow();
 
   globalShortcut.register('Alt+V', toggleOverlay);
+
+  // После сна/пробуждения Windows даём updater'у повторный шанс
+  // подтянуть свежий new-app.html (до этого проверка уже отработала).
+  powerMonitor.on('resume', () => {
+    remoteCheckDone = false;
+    setTimeout(() => { try { checkRemoteAppUpdate(); } catch (e) {} }, 2000);
+  });
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

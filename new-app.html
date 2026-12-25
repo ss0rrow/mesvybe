@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612252240">
+<meta name="vybe-build" content="202612252330">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2697,8 +2697,8 @@ new MutationObserver(()=>{
  document.querySelectorAll("#conversations .chatitem").forEach(r=>{
   const k=r.dataset.type+r.dataset.chatId,b=r.querySelector(".unread"),n=b?parseInt(b.textContent)||0:0;tot+=n;
   if(prev[k]!==undefined&&n>prev[k]&&!has("m",k)&&window.vybeBeep)window.vybeBeep();
-  if(prev[k]!==undefined&&n>prev[k]&&!has("m",k)&&document.hidden&&localStorage.getItem("vybe_s_notif")!=="0"&&!(window.vybeDND&&window.vybeDND())&&"Notification" in window&&Notification.permission==="granted"){
-   try{new Notification(r.querySelector(".chatname").textContent,{body:"Новое сообщение"+(n>1?" ("+n+")":""),tag:k})}catch(e){}}
+  // Системные уведомления с именем/текстом показывает vybeMaybeNotify
+  // (глобальный realtime-канал); здесь только звук и счётчик.
   prev[k]=n;
  });
  const t=(tot?"("+tot+") ":"")+"vybe";if(document.title!==t)document.title=t;
@@ -4126,9 +4126,11 @@ const PAGES={
   body.innerHTML='<div class="sx-hero"><div class="avatar click-avatar" id="sxAva">'+avatarHTML(p.avatar_url,p.username)+'</div><button type="button" class="sx-link" id="sxPick">Изменить фото</button><input type="file" id="sxFile" accept="image/*" class="hidden"></div>'+
    '<div class="sx-group"><label class="sx-field"><span>Никнейм</span><input id="sxNick" maxlength="20" autocomplete="off"></label></div>'+
    '<div class="sx-hint">3–20 английских букв, цифр или _</div>'+
+   '<div class="sx-hint" id="sxDnd" style="display:none;margin-top:10px">☾ Включён режим «Не беспокоить»: уведомления и звук сообщений отключены.</div>'+
    '<button type="button" class="sx-primary" id="sxSave">Сохранить</button><p id="settingsStatus" class="msg"></p>';
   body.querySelector("#sxNick").value=p.username;
   return {title:"Профиль",back:"Настройки",body,after(){
+   const dndEl=$("sxDnd");if(dndEl&&window.vybeDND)dndEl.style.display=window.vybeDND()?"":"none";
    const file=$("sxFile");
    $("sxPick").onclick=()=>file.click();
    $("sxAva").onclick=()=>{const f=file.files[0];if(f){const r=new FileReader();r.onload=()=>openLightbox(r.result);r.readAsDataURL(f)}else openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username))};
@@ -4229,17 +4231,33 @@ window.vybeApplyPrivacy=()=>{
 };
 if(getS("motion",false))document.documentElement.classList.add("reduce-motion");
 let actx=null;
-window.vybeBeep=()=>{
- if(!getS("sound",false)||(window.vybeDND&&window.vybeDND()))return;
+// Громкость звука уведомлений 0–100 (ползунок в настройках), по умолчанию 70.
+const vybeSoundVol=()=>{const v=parseInt(localStorage.getItem(SK("vol")),10);return(isFinite(v)?Math.min(100,Math.max(0,v)):70)/100};
+// Discord-style сигнал: два быстрых мелодичных тона B5 -> E6 (~0.18с)
+// с плавной атакой и затуханием, полностью синтезированный через Web Audio.
+window.vybePlayMsgSound=()=>{
+ if(!getS("sound",true)||(window.vybeDND&&window.vybeDND()))return;
+ const vol=vybeSoundVol();if(vol<=0)return;
+ const now=Date.now();if(now-(window._vybeSndAt||0)<400)return;window._vybeSndAt=now;
  try{
-  actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  actx=actx||new AC();
   if(actx.state==="suspended")actx.resume();
-  const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
-  o.type="sine";o.frequency.setValueAtTime(880,t);o.frequency.exponentialRampToValueAtTime(587,t+.14);
-  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.08,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.18);
-  o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+.2);
+  if(!actx||actx.state==="closed")return;
+  const t=actx.currentTime;
+  const tone=(f,t0,dur,peak)=>{
+   const o=actx.createOscillator(),g=actx.createGain();
+   o.type="sine";o.frequency.setValueAtTime(f,t0);o.connect(g);g.connect(actx.destination);
+   g.gain.setValueAtTime(0.0001,t0);
+   g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak*vol),t0+0.012);
+   g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+   o.start(t0);o.stop(t0+dur+0.05);
+  };
+  tone(987.7666,t,0.16,0.5);      // B5
+  tone(1318.5108,t+0.085,0.26,0.4);// E6
  }catch(e){}
 };
+window.vybeBeep=()=>{try{window.vybePlayMsgSound()}catch(e){}};
 function toggleRow(label,key,def,onChange,icon,tone){
  const r=document.createElement("div");r.className="sx-row sx-toggle";
  r.innerHTML=(icon?'<span class="sx-ico" style="background:var(--avatar-'+tone+')">'+icon+'</span>':"")+'<span class="sx-label"></span><button type="button" class="sx-switch" role="switch"></button>';
@@ -4258,8 +4276,21 @@ Object.assign(PAGES,{
    info.textContent=st==="granted"?"Уведомления приходят, когда вкладка свёрнута или закрыта. Беззвучные чаты не уведомляют.":st==="denied"?"Браузер запретил уведомления. Разреши их в настройках сайта в браузере.":st==="unsupported"?"Этот браузер не умеет показывать уведомления.":"Разреши уведомления, чтобы видеть новые сообщения, когда вкладка не открыта."};
   body.append(group(
    toggleRow("Уведомления","notif",true,async v=>{if(v&&"Notification" in window&&Notification.permission==="default")await Notification.requestPermission();upd()},I.bell,"clay"),
-   toggleRow("Звук сообщений","sound",false,v=>{if(v)window.vybeBeep()},I.sound,"sage")
+   toggleRow("Звук сообщений","sound",true,v=>{if(v)window.vybePlayMsgSound()},I.sound,"sage"),
+   toggleRow("Скрывать текст сообщений","hide_msg",false,()=>savePrivacyRemote(),I.lock,"slate"),
+   toggleRow("Не беспокоить","dnd_on",false,null,I.moon,"slate")
   ));
+  // Громкость звука уведомлений: ползунок 0–100% + кнопка проверки.
+  const volRow=document.createElement("div");volRow.className="sx-slider";
+  volRow.innerHTML='<span class="sx-slabel">Громкость звука уведомлений</span><input type="range" min="0" max="100" step="5" aria-label="Громкость звука уведомлений"><span class="sx-sval"></span>';
+  const volInp=volRow.querySelector("input"),volVal=volRow.querySelector(".sx-sval");
+  volInp.value=getV("vol","70");volVal.textContent=volInp.value+"%";
+  volInp.addEventListener("input",()=>{setV("vol",volInp.value);volVal.textContent=volInp.value+"%"});
+  const testBtn=document.createElement("button");testBtn.type="button";testBtn.className="sx-row";
+  testBtn.innerHTML='<span class="sx-ico" style="background:var(--avatar-sage)">'+I.sound+'</span><span class="sx-label">Проверить звук</span>';
+  testBtn.onclick=()=>{if(window.vybePlayMsgSound)window.vybePlayMsgSound()};
+  body.append(volRow);body.append(group(testBtn));
+  body.append(hintEl("Если включено «Скрывать текст», в уведомлении вместо сообщения будет «Новое сообщение». «Не беспокоить» отключает звук и уведомления о сообщениях."));
   upd();body.append(info);body.append(dndBlock());
   return {title:"Уведомления",back:"Настройки",body};
  },
@@ -4398,7 +4429,8 @@ Object.assign(I,{
  tick:ic('<path d="m5 12 5 5L20 7"/>')
 });
 const dndUntil=()=>+localStorage.getItem(SK("dnd"))||0;
-window.vybeDND=()=>dndUntil()>Date.now();
+// «Не беспокоить»: либо таймер (1ч/8ч/до утра), либо постоянный переключатель.
+window.vybeDND=()=>dndUntil()>Date.now()||localStorage.getItem(SK("dnd_on"))==="1";
 const hhmm=t=>new Date(t).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
 const secEl=t=>{const h=document.createElement("div");h.className="sx-sec";h.textContent=t;return h};
 function choiceGroup(opts,current,onPick){
@@ -5000,20 +5032,7 @@ function vybeInitCalls(){
 
 /* ---------- Уведомления о сообщениях ---------- */
 function vybeNotifySound(){
- try{
-  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  const ctx=vybeNotifySound.ctx||(vybeNotifySound.ctx=new AC());
-  if(ctx.state==="suspended")ctx.resume();
-  const t=ctx.currentTime;
-  [880,1174.66].forEach((f,i)=>{
-   const o=ctx.createOscillator(),g=ctx.createGain();
-   o.type="sine";o.frequency.value=f;o.connect(g);g.connect(ctx.destination);
-   const s=t+i*0.13;
-   g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(0.07,s+0.02);
-   g.gain.exponentialRampToValueAtTime(0.0001,s+0.35);
-   o.start(s);o.stop(s+0.4);
-  });
- }catch(e){}
+ try{if(window.vybePlayMsgSound)window.vybePlayMsgSound()}catch(e){}
 }
 async function vybeNotifySetup(){
  if(notifyAsked)return;notifyAsked=true;
@@ -5044,11 +5063,35 @@ async function vybeSystemNotify(title,body,extra){
    vybeDesktop.notify(title,body,extra);
   }else if(window.VybeNotify&&VybeNotify.notify){
    VybeNotify.notify(title,body);
+  }else if("Notification" in window&&Notification.permission==="granted"){
+   // Браузер / веб-версия: системное уведомление с именем и текстом.
+   try{new Notification(String(title||"Vybe"),{body:String(body||""),tag:((extra&&extra.chatType)||"")+""+((extra&&extra.chatId)||"")})}catch(e){}
   }
  }catch(e){}
 }
+// Заглушенные чаты: ключи "dm<id>"/"group<id>" (и "saved<id>" для «Избранного»).
+function vybeIsMuted(type,chatId){
+ try{
+  const raw=localStorage.getItem("vybe_m_"+(user&&user.id));
+  const list=raw?JSON.parse(raw):[];
+  const keys=[String(type)+chatId,"saved"+chatId];
+  return Array.isArray(list)&&keys.some(k=>list.includes(k));
+ }catch(e){return false}
+}
+function vybeMsgPreview(m){
+ const c=String(m.content||"").trim();
+ if(c)return c;
+ const mt=m.media_type;
+ if(mt==="video"||mt==="vid")return"🎬 Видео";
+ if(mt==="file")return"📎 Файл";
+ if(mt==="voice"||mt==="audio")return"🎤 Голосовое сообщение";
+ if(m.image_url)return"📷 Фото";
+ return"📎 Вложение";
+}
 function vybeMaybeNotify(m,type,chatId){
- if(!m||!user||m.sender_id===user.id)return;
+ if(!m||!user||m.sender_id===user.id||!chatId)return;
+ if(window.vybeDND&&window.vybeDND())return;
+ if(vybeIsMuted(type,chatId))return;
  const id=String(m.id);if(notifiedIds.has(id))return;
  notifiedIds.add(id);if(notifiedIds.size>300)notifiedIds.clear();
  const isOpen=(typeof vybeChatMatch==="function")&&vybeChatMatch(chatId,type);
@@ -5058,11 +5101,24 @@ function vybeMaybeNotify(m,type,chatId){
  if(!document.hidden&&document.hasFocus()&&isOpen&&!collapsed)return;
  vybeNotifySound();
  const hide=localStorage.getItem("vybe_s_hide_msg")==="1";
- const text=hide?"Новое сообщение":(String(m.content||"").trim()||((m.media_type==="video")?"🎬 Видео":(m.image_url?"📷 Фото":"📎 Вложение")));
- const nbody=text.slice(0,140);
- getProfile(m.sender_id).then(p=>{
-  vybeSystemNotify((p&&p.username)||"VYBE",nbody,{chatId:String(chatId),chatType:type==="group"?"group":"dm"});
- }).catch(()=>vybeSystemNotify("VYBE",nbody,{chatId:String(chatId),chatType:type==="group"?"group":"dm"}));
+ const nbody=(hide?"Новое сообщение":vybeMsgPreview(m)).slice(0,140);
+ const extra={chatId:String(chatId),chatType:type==="group"?"group":"dm"};
+ const pop=localStorage.getItem("vybe_s_notif")!=="0";
+ const sendNotify=(t,b)=>{if(pop)vybeSystemNotify(t,b,extra)};
+ const senderName=p=>(p&&p.username)||"VYBE";
+ if(type==="group"){
+  // В группах заголовок: «Название группы · Имя отправителя»
+  Promise.all([
+   getProfile(m.sender_id).catch(()=>null),
+   supabaseClient.from("chat_groups").select("name").eq("id",chatId).maybeSingle().then(r=>r.data&&r.data.name).catch(()=>null)
+  ]).then(([p,gname])=>{
+   sendNotify((gname?gname+" · ":"")+senderName(p),nbody);
+  }).catch(()=>sendNotify("VYBE",nbody));
+ }else{
+  getProfile(m.sender_id).then(p=>{
+   sendNotify(senderName(p),nbody);
+  }).catch(()=>sendNotify("VYBE",nbody));
+ }
 }
 async function vybeOpenChatByRef(type,id){
  try{
