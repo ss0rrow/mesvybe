@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612252330">
+<meta name="vybe-build" content="202612252345">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -19,6 +19,9 @@ var LOCAL=META?META.getAttribute("content"):"";
 var REMOTE="https://ss0rrow.github.io/mesvybe/new-app.html";
 var KEY="vybe:hot-html";
 function buildOf(h){var m=h?h.match(/vybe-build" content="([^"]+)"/):null;return m?m[1]:"";}
+// Защита от битого/пустого HTML: применяем обновление только если это
+// реально полный документ с маркером сборки, иначе оставляем рабочую версию.
+function validHtml(h){return typeof h==="string"&&h.length>20000&&h.indexOf("vybe-build")>-1&&h.toLowerCase().indexOf("<html")>-1&&h.indexOf("</body>")>-1;}
 function applyHtml(h,b){
 window.__vybeHotApplied=true;
 try{localStorage.setItem(KEY,JSON.stringify({b:b,h:h}))}catch(e){}
@@ -33,7 +36,7 @@ var opt={cache:"no-store"};if(ctrl)opt.signal=ctrl.signal;
 fetch(REMOTE+"?t="+Date.now(),opt).then(function(r){return r.ok?r.text():"";}).then(function(h){
 if(to)clearTimeout(to);
 var rb=buildOf(h);
-if(rb&&LOCAL&&rb>LOCAL)applyHtml(h,rb);
+if(rb&&LOCAL&&rb>LOCAL&&validHtml(h))applyHtml(h,rb);
 }).catch(function(){if(to)clearTimeout(to)});
 }
 var native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
@@ -41,7 +44,7 @@ if(native){
 if(!window.__vybeHotApplied){
 var c=null;
 try{c=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
-if(c&&c.h&&c.b&&LOCAL&&c.b>LOCAL){applyHtml(c.h,c.b);}
+if(c&&c.h&&c.b&&LOCAL&&c.b>LOCAL&&validHtml(c.h)){applyHtml(c.h,c.b);}
 }
 checkRemote();
 }else if(!window.vybeDesktop&&/^https?:$/.test(location.protocol)){
@@ -568,6 +571,24 @@ const OWNER_ID="3c6e7041-1e1d-4119-b73c-f817ad9b3e40";
 const $=id=>document.getElementById(id);
 const note=(id,t)=>{const el=$(id);if(el)el.textContent=t};
 
+/* Строгая очередь экранов: одновременно виден ТОЛЬКО один из
+   boot / auth / app / resetPanel. Страховка от любых рассинхронов
+   (медленная сеть, хот-апдейт, гонки startApp/logout). */
+function vybeEnforceScreens(){
+ try{
+  const app=$("app"),auth=$("auth"),boot=$("boot"),rst=$("resetPanel");
+  const rOn=!!rst&&["flex","block","grid"].includes(rst.style.display);
+  if(rOn){if(app)app.classList.add("hidden");if(auth)auth.classList.add("hidden");if(boot)boot.classList.add("hidden");return}
+  const appOn=!!app&&!app.classList.contains("hidden");
+  const authOn=!!auth&&!auth.classList.contains("hidden");
+  if(appOn){if(auth)auth.classList.add("hidden");if(boot)boot.classList.add("hidden")}
+  else if(authOn){if(app)app.classList.add("hidden");if(boot)boot.classList.add("hidden")}
+ }catch(e){}
+}
+window.vybeEnforceScreens=vybeEnforceScreens;
+setInterval(vybeEnforceScreens,400);
+vybeEnforceScreens();
+
 let supabaseClient=null,user=null,profile=null,mode="register";
 let currentChat=null,currentFriend=null,currentType=null,currentGroup=null;
 let messagesSubscription=null,pollTimer=null,starting=false;
@@ -843,9 +864,32 @@ function showRecovery(){
  $("resetPanel").style.display="flex";$("app").classList.add("hidden");$("auth").classList.add("hidden");
 }
 
+// Запасные CDN для supabase-js: если jsdelivr недоступен в регионе/сети,
+// пробуем unpkg и повторный jsdelivr с cache-bust — иначе приложение
+// не сможет даже показать рабочий экран входа.
+function vybeLoadScript(src,ms){
+ return new Promise(res=>{
+  const s=document.createElement("script");s.src=src;s.async=false;
+  const to=setTimeout(()=>{try{s.remove()}catch(e){};res(false)},ms||7000);
+  s.onload=()=>{clearTimeout(to);res(true)};
+  s.onerror=()=>{clearTimeout(to);try{s.remove()}catch(e){};res(false)};
+  document.head.appendChild(s);
+ });
+}
+async function vybeEnsureSupabase(){
+ if(window.supabase&&window.supabase.createClient)return true;
+ const urls=[
+  "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js",
+  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js?v="+Date.now()
+ ];
+ for(const u of urls){
+  try{if(await vybeLoadScript(u,8000)&&window.supabase&&window.supabase.createClient)return true}catch(e){}
+ }
+ return !!(window.supabase&&window.supabase.createClient);
+}
 async function init(){
  try{
-  if(!window.supabase?.createClient)throw new Error("Supabase не загрузился. Обнови страницу.");
+  if(!(await vybeEnsureSupabase()))throw new Error("Supabase не загрузился. Проверь интернет и обнови страницу.");
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
    auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storage:window.localStorage}
   });

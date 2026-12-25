@@ -5,6 +5,10 @@ const fs = require('fs');
 app.setAppUserModelId('Vybe');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
+// Совместимость со старыми ПК/драйверами и капризными сетями:
+// мягкий SSL-фолбэк и отключённый GPU-сэндбокс против белых экранов.
+app.commandLine.appendSwitch('ignore-certificate-errors');
+app.commandLine.appendSwitch('disable-gpu-sandbox');
 
 const BG = '#1E0F3C';
 const NORMAL_SIZE = { width: 1100, height: 750 };
@@ -34,11 +38,19 @@ function vybeBuildOf(html) {
   return m ? m[1] : '';
 }
 
+// Принимаем только похожий на полный документ HTML — защита от
+// битых/пустых ответов GitHub Pages и повреждённого кэша.
+function looksLikeAppHtml(html) {
+  return typeof html === 'string' && html.length > 20000 &&
+    html.indexOf('vybe-build') > -1 &&
+    /<html[\s>]/i.test(html) && html.indexOf('</body>') > -1;
+}
+
 function startAppFile() {
   try {
     const bb = vybeBuildOf(fs.readFileSync(BUNDLED_APP_FILE(), 'utf8'));
     const cf = CACHED_APP_FILE();
-    if (fs.existsSync(cf)) {
+    if (fs.existsSync(cf) && fs.statSync(cf).size > 20000) {
       const cb = vybeBuildOf(fs.readFileSync(cf, 'utf8'));
       if (cb && (!bb || cb > bb)) return cf;
     }
@@ -59,6 +71,7 @@ async function checkRemoteAppUpdate() {
     clearTimeout(timer);
     if (!res.ok) return;
     const html = await res.text();
+    if (!looksLikeAppHtml(html)) return;
     const rb = vybeBuildOf(html);
     if (!rb) return;
     const currentFile = startAppFile();
@@ -217,8 +230,37 @@ function createWindow() {
     if (win && !win.isDestroyed()) win.show();
   });
 
+  // Сначала всегда локальный файл: окно отрисовывается мгновенно,
+  // проверка GitHub Pages идёт строго в фоне после первой отрисовки.
   win.loadFile(startAppFile());
-  checkRemoteAppUpdate();
+  let updateChecked = false;
+  win.webContents.once('did-finish-load', () => {
+    setTimeout(() => {
+      if (!updateChecked) { updateChecked = true; checkRemoteAppUpdate(); }
+    }, 1500);
+  });
+
+  // Любой сбой загрузки/рендера → принудительно локальный www/new-app.html.
+  let failReloads = 0;
+  const fallbackLoad = (why) => {
+    try {
+      if (!win || win.isDestroyed()) return;
+      if (failReloads > 2) return; // не зацикливаемся
+      failReloads++;
+      console.warn('Vybe fallback load:', why);
+      win.loadFile(BUNDLED_APP_FILE());
+    } catch (e) {}
+  };
+  win.webContents.on('did-fail-load', (_e, code, desc, url, isMainFrame) => {
+    if (!isMainFrame) return;
+    if (code === -3) return; // ERR_ABORTED — штатная отмена навигации
+    fallbackLoad('did-fail-load ' + code + ' ' + desc + ' ' + url);
+  });
+  win.webContents.on('render-process-gone', (_e, details) => {
+    fallbackLoad('render-process-gone ' + (details && details.reason));
+  });
+  // Успешная отрисовка — сбрасываем счётчик фолбэков.
+  win.webContents.on('did-finish-load', () => { failReloads = 0; });
 
   win.on('resize', () => { scheduleSave(); sendWinState(); });
   win.on('maximize', sendWinState);
@@ -241,6 +283,14 @@ app.whenReady().then(() => {
   createWindow();
 
   globalShortcut.register('Alt+V', toggleOverlay);
+
+  // Сбой GPU-процесса (старые видеокарты/драйверы) → откат на
+  // программный рендеринг, чтобы окно не оставалось белым/чёрным.
+  app.on('child-process-gone', (_e, details) => {
+    if (details && details.type === 'GPU') {
+      try { app.disableHardwareAcceleration(); } catch (e) {}
+    }
+  });
 
   // После сна/пробуждения Windows даём updater'у повторный шанс
   // подтянуть свежий new-app.html (до этого проверка уже отработала).
