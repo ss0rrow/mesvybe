@@ -445,6 +445,11 @@ if(/[?&]floating=/.test(location.search)){
      <div class="chatheadstatus" id="chatStatus">Выбери чат</div>
     </div>
     <div class="headactions">
+     <div class="window-controls" id="windowControls" aria-label="Управление окном">
+      <button class="winbtn" type="button" data-win="minimize" aria-label="Свернуть" title="Свернуть">–</button>
+      <button class="winbtn" type="button" data-win="maximize" aria-label="Развернуть" title="Развернуть">□</button>
+      <button class="winbtn win-close" type="button" data-win="close" aria-label="Закрыть" title="Закрыть">×</button>
+     </div>
      <button id="callAudioBtn" class="callbtn hidden" type="button" aria-label="Аудиозвонок" title="Аудиозвонок"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
      <button id="callVideoBtn" class="callbtn hidden" type="button" aria-label="Видеозвонок" title="Видеозвонок"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 8-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></button>
      <button id="chatInfoButton" type="button" aria-label="Информация о чате" title="Информация о чате"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
@@ -1253,7 +1258,7 @@ function vybeChatMatch(id,type){
  return type===eff;
 }
 
-function subscribeToMessages(id,type){
+function subscribeToMessages(id,type){try{
  stopMessageUpdates();const table=type==="group"?"group_messages":"messages";
  const column=type==="group"?"group_id":"conversation_id";
  messagesSubscription=supabaseClient.channel("vybe-"+type+"-"+id+"-"+user.id)
@@ -1289,6 +1294,7 @@ function subscribeToMessages(id,type){
    vybeCatchUp();
   }catch(e){console.warn("rt broadcast:",e)}}).on("broadcast",{event:"typing"},p=>{try{vybeTyping(p.payload)}catch(e){}}).subscribe();
  pollTimer=setInterval(()=>{try{if(vybeChatMatch(id,type)&&!document.hidden)Promise.resolve(loadMessages()).catch(e=>console.warn("loadMessages:",e))}catch(e){}},3000);
+}catch(e){console.warn("subscribeToMessages:",e)}
 }
 
 // Догрузка только если realtime-канал просел — иначе INSERT уже пришёл в DOM.
@@ -2310,10 +2316,10 @@ let pt;new MutationObserver(()=>{clearTimeout(pt);pt=setTimeout(paint,600)}).obs
 setInterval(paint,8000);
 // печатает / в сети
 $("messageInput").addEventListener("input",()=>{if(Date.now()-lastSent<2000||!window.room||localStorage.getItem("vybe_s_typing")==="0")return;lastSent=Date.now();window.room.send({type:"broadcast",event:"typing",payload:{id:user.id,name:$("myName").textContent}})});
-window.vybeTyping=p=>{if(!p||p.id===user.id)return;who=currentType==="group"?p.name:"";typingUntil=Date.now()+3000;status()};
-function status(){const s=$("chatStatus");if(!currentChat)return;
+window.vybeTyping=p=>{try{if(!p||p.id===user.id)return;who=currentType==="group"?p.name:"";typingUntil=Date.now()+3000;status()}catch(e){}};
+function status(){try{const s=$("chatStatus");if(!currentChat||!s)return;
  const base=currentType==="group"?"Группа":(online.has(currentFriend)?"в сети":"Личный чат");
- const t=Date.now()<typingUntil?(who?who+" печатает…":"печатает…"):base;if(s.textContent!==t)s.textContent=t}
+ const t=Date.now()<typingUntil?(who?who+" печатает…":"печатает…"):base;if(s.textContent!==t)s.textContent=t}catch(e){}}
 setInterval(status,800);
 function join(){if(!user||!supabaseClient)return;
  try{
@@ -5064,6 +5070,27 @@ button:active{transform:scale(.95)}
 .fprev-bubble{position:absolute;right:12px;bottom:14px;width:26px;height:26px;border-radius:9px;background:var(--pri);border:2px solid var(--bg);box-shadow:0 3px 10px rgb(0 0 0/.4);display:grid;place-items:center}
 .fprev-bubble::after{content:"";width:10px;height:10px;border-radius:3px;background:var(--on);opacity:.9}
 .fprev-scale{transition:transform .18s cubic-bezier(.2,.8,.2,1);transform-origin:top left}
+
+/* ===== Desktop: drag-шапка и компактные контролы окна ===== */
+.window-controls{display:none;align-items:center;gap:2px;flex-shrink:0}
+.window-controls .winbtn{width:30px;height:30px;min-width:30px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--mut);display:grid;place-items:center;font:600 15px/1 var(--disp,inherit);transition:background-color .15s,color .15s}
+.window-controls .winbtn:hover{background:var(--secondary);color:var(--fg)}
+.window-controls .winbtn.win-close:hover{background:#e81123;color:#fff}
+.floating-compact .window-controls .winbtn{width:26px;height:26px;min-width:26px;font-size:13px}
+html.vybe-desktop .chathead{-webkit-app-region:drag;user-select:none;-webkit-user-select:none}
+html.vybe-desktop .chathead :is(button,a,input,textarea,select,label,.avatar,[data-no-drag]){-webkit-app-region:no-drag;user-select:auto;-webkit-user-select:auto}
+html.vybe-desktop:not(.vybe-desktop-overlay) .chathead{padding-top:calc(34px + env(safe-area-inset-top,0px))}
+html.vybe-desktop-overlay .chathead{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+html.vybe-desktop-overlay .window-controls{display:flex}
+html.vybe-window-maximized .window-controls .winbtn[data-win="maximize"]{font-size:0}
+html.vybe-window-maximized .window-controls .winbtn[data-win="maximize"]::after{content:"❐";font-size:13px}
+html.vybe-collapsed .layout{display:block}
+html.vybe-collapsed .panel,html.vybe-collapsed #pinBar,html.vybe-collapsed .messages,html.vybe-collapsed .send,html.vybe-collapsed .photo-preview,html.vybe-collapsed #scrollJump{display:none!important}
+html.vybe-collapsed .chat{display:block;height:100%;min-height:0}
+html.vybe-collapsed .chathead{position:static;min-height:0;height:100%;padding:0;border:0;justify-content:center;gap:0}
+html.vybe-collapsed .chathead .avatar{width:42px;height:42px}
+html.vybe-collapsed .chatheadinfo,html.vybe-collapsed .headactions,html.vybe-collapsed .backbtn{display:none!important}
+html.vybe-collapsed .chathead{-webkit-app-region:drag}
 </style>
 <script>
 /* ---------- Кнопка «Вниз» с бейджем непрочитанных ---------- */
