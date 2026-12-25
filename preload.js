@@ -27,43 +27,50 @@ let lastMode = null;
 
 contextBridge.exposeInMainWorld('vybeDesktop', {
   isDesktop: true,
+  platform: process.platform,
   setOverlay: (on) => ipcRenderer.invoke('vybe:set-overlay', !!on),
   getState: () => ipcRenderer.invoke('vybe:get-state'),
   getMode: () => lastMode,
   collapse: () => ipcRenderer.send('vybe:collapse'),
   expand: () => ipcRenderer.send('vybe:expand'),
+  winControl: (action) => ipcRenderer.send('vybe:win-control', action),
   notify: (title, body, extra) => notifyDesktop(title, body, extra),
   onModeChange: (cb) => ipcRenderer.on('vybe:overlay-mode', (_e, m) => cb(m)),
-  onOpenChat: (cb) => ipcRenderer.on('vybe:open-chat', (_e, x) => cb(x))
+  onOpenChat: (cb) => ipcRenderer.on('vybe:open-chat', (_e, x) => cb(x)),
+  onWinState: (cb) => ipcRenderer.on('vybe:win-state', (_e, s) => cb(s))
 });
 
 function injectOverlayUI() {
-  if (document.getElementById('vybeDesktopBar')) return;
+  document.documentElement.classList.add('vybe-desktop');
+  document.documentElement.classList.add('vybe-platform-' + process.platform);
 
-  const style = document.createElement('style');
-  style.textContent = `
-    #vybeDesktopBar{position:fixed;top:0;left:0;right:0;height:30px;z-index:2147483000;
-      display:none;align-items:center;justify-content:space-between;padding:0 6px 0 12px;
-      background:rgba(30,15,60,.92);color:#cfc4ee;font:600 12px/1 system-ui,sans-serif;
-      -webkit-app-region:drag;user-select:none;border-bottom:1px solid rgba(255,255,255,.08)}
-    #vybeDesktopBar button{width:24px;height:22px;border:0;border-radius:6px;background:transparent;
-      color:#cfc4ee;font-size:16px;line-height:1;cursor:pointer;-webkit-app-region:no-drag;padding:0}
-    #vybeDesktopBar button:hover{background:rgba(255,255,255,.12)}
-    body.vybe-collapsed{cursor:grab}
-  `;
-  document.head.appendChild(style);
+  const collapse = document.getElementById('vybeOverlayCollapse');
+  const exit = document.getElementById('vybeOverlayExit');
+  if (collapse) {
+    collapse.addEventListener('click', (e) => {
+      e.stopPropagation();
+      ipcRenderer.send('vybe:collapse');
+    });
+  }
+  if (exit) {
+    exit.addEventListener('click', (e) => {
+      e.stopPropagation();
+      ipcRenderer.invoke('vybe:set-overlay', false).catch(() => {});
+    });
+  }
 
-  const bar = document.createElement('div');
-  bar.id = 'vybeDesktopBar';
-  bar.innerHTML = '<span>Vybe</span><button type="button" id="vybeDesktopMinus" aria-label="Свернуть">−</button>';
-  document.body.appendChild(bar);
+  const controls = document.getElementById('windowControls');
+  if (controls) {
+    controls.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-win]');
+      if (!btn) return;
+      e.stopPropagation();
+      ipcRenderer.send('vybe:win-control', btn.dataset.win);
+    });
+  }
 
-  bar.querySelector('#vybeDesktopMinus').addEventListener('click', (e) => {
-    e.stopPropagation();
-    ipcRenderer.send('vybe:collapse');
-  });
-
-  document.addEventListener('dblclick', () => {
+  document.addEventListener('dblclick', (e) => {
+    if (e.target.closest('button,a,input,textarea,select,[data-no-drag]')) return;
     if (document.body.classList.contains('vybe-collapsed')) {
       ipcRenderer.send('vybe:expand');
     }
@@ -75,10 +82,11 @@ function applyMode(m) {
   const collapsedMode = !!(m && m.overlay && m.collapsed);
   const overlayMode = !!(m && m.overlay);
   document.documentElement.classList.toggle('floating-compact', overlayMode);
+  document.documentElement.classList.toggle('vybe-desktop-overlay', overlayMode);
+  document.documentElement.classList.toggle('vybe-collapsed', collapsedMode);
   document.body.classList.toggle('vybe-collapsed', collapsedMode);
+  document.body.classList.toggle('vybe-desktop-overlay', overlayMode);
   document.body.style.setProperty('-webkit-app-region', collapsedMode ? 'drag' : 'no-drag');
-  const bar = document.getElementById('vybeDesktopBar');
-  if (bar) bar.style.display = overlayMode && !collapsedMode ? 'flex' : 'none';
 }
 
 if (document.readyState === 'loading') {
@@ -90,6 +98,10 @@ if (document.readyState === 'loading') {
 ipcRenderer.on('vybe:overlay-mode', (_e, m) => {
   if (document.body) applyMode(m);
   else lastMode = m || null;
+});
+
+ipcRenderer.on('vybe:win-state', (_e, s) => {
+  document.documentElement.classList.toggle('vybe-window-maximized', !!(s && s.maximized));
 });
 
 ipcRenderer.invoke('vybe:get-state').then((m) => {

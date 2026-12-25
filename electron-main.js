@@ -66,8 +66,22 @@ function sendMode() {
   }
 }
 
+function updateTitleBarChrome(on) {
+  if (!win || win.isDestroyed()) return;
+  if (process.platform === 'darwin') {
+    try { win.setWindowButtonVisibility(!on); } catch (e) {}
+    return;
+  }
+  try {
+    win.setTitleBarOverlay(on
+      ? { color: 'rgba(14,15,18,0)', symbolColor: 'rgba(0,0,0,0)', height: 0 }
+      : { color: '#0E0F12', symbolColor: '#cfc4ee', height: 34 });
+  } catch (e) {}
+}
+
 async function setOverlay(on) {
   overlayOn = !!on;
+  updateTitleBarChrome(overlayOn);
   if (!win || win.isDestroyed()) return;
   if (!overlayOn) {
     collapsed = false;
@@ -124,6 +138,10 @@ function createWindow() {
     backgroundColor: BG,
     show: false,
     autoHideMenuBar: true,
+    titleBarStyle: 'hidden',
+    ...(process.platform === 'darwin'
+      ? { trafficLightPosition: { x: 12, y: 16 } }
+      : { titleBarOverlay: { color: '#0E0F12', symbolColor: '#cfc4ee', height: 34 } }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -143,7 +161,9 @@ function createWindow() {
 
   win.loadFile(path.join(__dirname, 'www', 'new-app.html'));
 
-  win.on('resize', scheduleSave);
+  win.on('resize', () => { scheduleSave(); sendWinState(); });
+  win.on('maximize', sendWinState);
+  win.on('unmaximize', sendWinState);
   win.on('move', scheduleSave);
   win.on('closed', () => { win = null; });
 }
@@ -174,6 +194,22 @@ app.on('window-all-closed', () => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+});
+
+function sendWinState() {
+  if (win && !win.isDestroyed()) {
+    win.webContents.send('vybe:win-state', { maximized: win.isMaximized() });
+  }
+}
+
+ipcMain.on('vybe:win-control', (_e, action) => {
+  if (!win || win.isDestroyed()) return;
+  try {
+    if (action === 'minimize') win.minimize();
+    else if (action === 'maximize') win.isMaximized() ? win.unmaximize() : win.maximize();
+    else if (action === 'close') win.close();
+    sendWinState();
+  } catch (e) {}
 });
 
 ipcMain.handle('vybe:set-overlay', async (_e, on) => {

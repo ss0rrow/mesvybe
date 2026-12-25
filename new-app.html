@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"></noscript>
 <style>
@@ -607,9 +610,17 @@ function vybeSaveProfile(p){
  try{localStorage.setItem(vybeProfileCacheKey(p.id),JSON.stringify({id:p.id,username:p.username,avatar_url:p.avatar_url||null,theme:p.theme||"system"}))}catch(e){}
 }
 
+// Таймаут для запросов к базе: зависший fetch не должен вешать UI навсегда.
+function vybeDbTimeout(promise,ms,label){
+ return Promise.race([
+  promise,
+  new Promise((_,rej)=>setTimeout(()=>rej(new Error((label||"Запрос к базе")+" — таймаут "+(ms||10000)+" мс")),ms||10000))
+ ]);
+}
+
 async function getProfile(id,force=false){
  if(!force&&profileCache[id])return profileCache[id];
- const {data,error}=await supabaseClient.from("profiles").select("id,username,avatar_url,theme").eq("id",id).maybeSingle();
+ const {data,error}=await vybeDbTimeout(supabaseClient.from("profiles").select("id,username,avatar_url,theme").eq("id",id).maybeSingle(),10000,"profile");
  if(error)throw error;
  if(!data)throw new Error("Профиль не найден.");
  profileCache[id]=data;vybeSaveProfile(data);return data;
@@ -838,14 +849,23 @@ function showLobby(){
 $("backToChats").onclick=showLobby;
 
 let refreshQueue=Promise.resolve();
+// Каждый список грузится с таймаутом и сам глотает ошибку —
+// один зависший/упавший запрос не клинит очередь обновлений.
+function vybeGuardedList(promise,ms,label){
+ return vybeDbTimeout(promise,ms,label).catch(e=>{console.warn(label+":",e)});
+}
 function refreshAll(){
- const run=refreshQueue.then(()=>Promise.all([loadRequests(),loadFriends(),loadConversations()]));
+ const run=refreshQueue.then(()=>Promise.all([
+  vybeGuardedList(loadRequests(),15000,"requests"),
+  vybeGuardedList(loadFriends(),15000,"friends"),
+  vybeGuardedList(loadConversations(),25000,"conversations")
+ ]));
  refreshQueue=run.catch(()=>{});return run;
 }
 
 async function loadRequests(){
- const {data,error}=await supabaseClient.from("friend_requests").select("id,sender_id,created_at")
-  .eq("receiver_id",user.id).eq("status","pending").order("created_at",{ascending:false});
+ const {data,error}=await vybeDbTimeout(supabaseClient.from("friend_requests").select("id,sender_id,created_at")
+  .eq("receiver_id",user.id).eq("status","pending").order("created_at",{ascending:false}),12000,"requests");
  if(error)throw error;
  const el=$("requests");el.innerHTML="";
  if(!data.length){el.innerHTML='<div class="muted">Нет новых заявок</div>';return}
@@ -865,8 +885,8 @@ async function loadRequests(){
 }
 
 async function loadFriends(){
- const {data,error}=await supabaseClient.from("friend_requests").select("sender_id,receiver_id")
-  .eq("status","accepted").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`);
+ const {data,error}=await vybeDbTimeout(supabaseClient.from("friend_requests").select("sender_id,receiver_id")
+  .eq("status","accepted").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`),12000,"friends");
  if(error)throw error;
  friendsCache=[];const el=$("friends");el.innerHTML="";
  if(!data.length){el.innerHTML='<div class="muted">Пока нет друзей</div>';return}
@@ -923,7 +943,7 @@ let friendsState="",syncing=false;
 setInterval(async()=>{
  if(!user||document.hidden||syncing)return;syncing=true;
  try{
-  const {data,error}=await supabaseClient.from("friend_requests").select("id,status").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order("id");
+  const {data,error}=await vybeDbTimeout(supabaseClient.from("friend_requests").select("id,status").or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`).order("id"),12000,"poll");
   if(error)throw error;
   const state=user.id+JSON.stringify(data);
   if(state!==friendsState){profileCache={};await refreshAll();friendsState=state}
@@ -946,18 +966,20 @@ async function sendRequest(target){
 
 async function getLastPreview(table,column,id){
  try{
-  const {data,error}=await supabaseClient.from(table).select("content,image_url,created_at").eq(column,id)
-   .order("created_at",{ascending:false}).limit(1).maybeSingle();
+  const {data,error}=await vybeDbTimeout(supabaseClient.from(table).select("content,image_url,created_at").eq(column,id)
+   .order("created_at",{ascending:false}).limit(1).maybeSingle(),8000,"preview");
   if(error)throw error;if(!data)return "Нет сообщений";
   if(data.content)return data.content;if(data.image_url)return "📷 Фото";return "Сообщение";
  }catch(e){console.warn("Превью чата:",e);return "Открыть чат"}
 }
 
 async function loadConversations(){
- const el=$("conversations");el.innerHTML="";chatProfiles={};
+ const el=$("conversations");chatProfiles={};
  const filter=$("chatSearch").value.trim().toLowerCase();let items=[];
  const panelEl = document.querySelector(".panel");
  const showArchived = panelEl && panelEl.dataset && panelEl.dataset.f === "archive";
+
+ try{
 
  // Избранное — всегда первый
  if(!filter || "избранное".includes(filter) || "saved".includes(filter) || "favorite".includes(filter)){
@@ -975,8 +997,8 @@ async function loadConversations(){
   }
  }
 
- const {data:dm,error}=await supabaseClient.from("conversations").select("id,user1_id,user2_id")
-  .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`);
+ const {data:dm,error}=await vybeDbTimeout(supabaseClient.from("conversations").select("id,user1_id,user2_id")
+  .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`),12000,"conversations");
  if(error)throw error;
  for(const c of dm||[]){
   const other=c.user1_id===user.id?c.user2_id:c.user1_id;
@@ -991,7 +1013,7 @@ async function loadConversations(){
   const preview=await getLastPreview("messages","conversation_id",c.id);
   items.push({id:c.id,name:p.username,avatar:p.avatar_url,type:"dm",friendId:other,preview});
  }
- const {data:members,error:me}=await supabaseClient.from("group_members").select("group_id,chat_groups(id,name,avatar_url)").eq("user_id",user.id);
+ const {data:members,error:me}=await vybeDbTimeout(supabaseClient.from("group_members").select("group_id,chat_groups(id,name,avatar_url)").eq("user_id",user.id),12000,"groups");
  if(me){console.warn("Группы:",me);if(!window.groupWarned){window.groupWarned=true;alert("Не загружаются группы: "+me.message)}}
  for(const m of members||[]){
   const g=m.chat_groups;if(!g)continue;
@@ -1009,6 +1031,10 @@ async function loadConversations(){
  if(!items.length) el.innerHTML = showArchived
    ? '<div class="emptylist">Архив пуст</div>'
    : '<div class="emptylist">Пока нет чатов.<br>Добавь друга или создай группу 💜</div>';
+ }catch(e){
+  // При сбое оставляем прежний список чатов вместо «зависшего» пустого экрана.
+  console.warn("loadConversations:",e);
+ }
 }
 
 function addChatItem(el,item){
@@ -1231,19 +1257,19 @@ function subscribeToMessages(id,type){
  stopMessageUpdates();const table=type==="group"?"group_messages":"messages";
  const column=type==="group"?"group_id":"conversation_id";
  messagesSubscription=supabaseClient.channel("vybe-"+type+"-"+id+"-"+user.id)
-  .on("postgres_changes",{event:"*",schema:"public",table,filter:column+"=eq."+id},(payload)=>{
+  .on("postgres_changes",{event:"*",schema:"public",table,filter:column+"=eq."+id},(payload)=>{try{
    if(!vybeChatMatch(id,type))return;
    lastRtEvent=Date.now();rtSubscribed=true;
    // INSERT — рисуем сразу из payload.new, без перезапроса к базе
    if(payload&&payload.eventType==="INSERT"&&payload.new){
     const m=payload.new,sel='.message-row[data-message-id="'+CSS.escape(String(m.id))+'"]';
-    if(!$("messages").querySelector(sel))window.vybeShow(m,currentType,id);
+    if(!$("messages").querySelector(sel))Promise.resolve(window.vybeShow(m,currentType,id)).catch(e=>console.warn("show msg:",e));
     if(window.vybeMaybeNotify)window.vybeMaybeNotify(m,type,id);
    }else{
     // UPDATE/DELETE — правки, удаления, прочтения: точечная перерисовка
-    loadMessages();
+    Promise.resolve(loadMessages()).catch(e=>console.warn("loadMessages:",e));
    }
-  }).subscribe(status=>{
+  }catch(e){console.warn("realtime payload:",e)}}).subscribe(status=>{try{
    if(!vybeChatMatch(id,type))return;
    if(status==="SUBSCRIBED"){
     rtSubscribed=true;lastRtEvent=Date.now();
@@ -1251,23 +1277,23 @@ function subscribeToMessages(id,type){
    }else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
     rtSubscribed=false;
     clearTimeout(rtRetryTimer);
-    rtRetryTimer=setTimeout(()=>{if(vybeChatMatch(id,type))subscribeToMessages(id,type)},2500);
+    rtRetryTimer=setTimeout(()=>{try{if(vybeChatMatch(id,type))subscribeToMessages(id,type)}catch(e){}},2500);
    }
-  });
+  }catch(e){console.warn("realtime status:",e)}});
  if(window.room)supabaseClient.removeChannel(window.room);
  window.room=supabaseClient.channel("vybe-room-"+type+"-"+id)
-  .on("broadcast",{event:"new"},()=>{
+  .on("broadcast",{event:"new"},()=>{try{
    if(!vybeChatMatch(id,type))return;
    $("messages").dataset.stick=Date.now()+1500;
    // postgres_changes обычно уже доставил INSERT; догружаем только если канал мёртв
    vybeCatchUp();
-  }).on("broadcast",{event:"typing"},p=>vybeTyping(p.payload)).subscribe();
- pollTimer=setInterval(()=>{if(vybeChatMatch(id,type)&&!document.hidden)loadMessages()},3000);
+  }catch(e){console.warn("rt broadcast:",e)}}).on("broadcast",{event:"typing"},p=>{try{vybeTyping(p.payload)}catch(e){}}).subscribe();
+ pollTimer=setInterval(()=>{try{if(vybeChatMatch(id,type)&&!document.hidden)Promise.resolve(loadMessages()).catch(e=>console.warn("loadMessages:",e))}catch(e){}},3000);
 }
 
 // Догрузка только если realtime-канал просел — иначе INSERT уже пришёл в DOM.
 function vybeCatchUp(){
- if(!rtSubscribed||Date.now()-lastRtEvent>8000)loadMessages();
+ if(!rtSubscribed||Date.now()-lastRtEvent>8000)Promise.resolve(loadMessages()).catch(e=>console.warn("loadMessages:",e));
 }
 
 // Мгновенное восстановление при возврате фокуса / развороте окна.
@@ -1286,8 +1312,10 @@ window.addEventListener("pageshow",vybeWakeRealtime);
 
 async function signedPhoto(path){
  if(!path)return null;if(/^https?:\/\//i.test(path))return path;
- const {data,error}=await supabaseClient.storage.from("chat-media").createSignedUrl(path,3600);
- if(error){console.warn(error);return null}return data.signedUrl;
+ try{
+  const {data,error}=await vybeDbTimeout(supabaseClient.storage.from("chat-media").createSignedUrl(path,3600),10000,"signed url");
+  if(error){console.warn(error);return null}return data.signedUrl;
+ }catch(e){console.warn("signedPhoto:",e);return null}
 }
 
 async function createMessageRow(m,type,token,fingerprint){
@@ -1372,7 +1400,7 @@ async function loadMessages(){
      continue;
    }
 
-   const {data,error}=await vybeSel(table,column,id,effectiveType);
+   const {data,error}=await vybeDbTimeout(vybeSel(table,column,id,effectiveType),15000,"messages");
    data?.reverse();
 
    if(error){if(currentChat===id&&token===messageLoadToken)showError("appMsg",error);continue}
@@ -1384,8 +1412,8 @@ async function loadMessages(){
    if(ids.length){
     let he=null;
     for(let i=0;i<ids.length;i+=100){
-     const {data:h,error:e2}=await supabaseClient.from("message_hidden_for").select("message_id")
-      .eq("user_id",user.id).in("message_id",ids.slice(i,i+100));
+     const {data:h,error:e2}=await vybeDbTimeout(supabaseClient.from("message_hidden_for").select("message_id")
+      .eq("user_id",user.id).in("message_id",ids.slice(i,i+100)),10000,"hidden");
      if(e2){he=e2;break}
      (h||[]).forEach(x=>hidden.add(x.message_id));
     }
@@ -1434,9 +1462,11 @@ async function loadMessages(){
 
    if(near||Date.now()<+el.dataset.stick)el.scrollTop=el.scrollHeight;
   }while(messageLoadAgain);
+ }catch(e){
+  console.warn("loadMessages:",e);
  }finally{
   messageLoadBusy=false;
-  if(messageLoadAgain&&currentChat)loadMessages();
+  if(messageLoadAgain&&currentChat)loadMessages().catch(e=>console.warn("loadMessages:",e));
  }
 }
 
@@ -2285,11 +2315,33 @@ function status(){const s=$("chatStatus");if(!currentChat)return;
  const base=currentType==="group"?"Группа":(online.has(currentFriend)?"в сети":"Личный чат");
  const t=Date.now()<typingUntil?(who?who+" печатает…":"печатает…"):base;if(s.textContent!==t)s.textContent=t}
 setInterval(status,800);
-function join(){if(!user)return;if(window.vybeP&&window.vybeP.uid!==user.id){supabaseClient.removeChannel(window.vybeP.ch);window.vybeP=null;online.clear()}
- if(window.vybeP)return;const ch=supabaseClient.channel("vybe-online",{config:{presence:{key:user.id}}});window.vybePres=ch;
- ch.on("presence",{event:"sync"},()=>{online.clear();Object.keys(ch.presenceState()).forEach(k=>online.add(k));status();document.querySelectorAll("#conversations .chatitem").forEach(r=>{const a=r.querySelector(".avatar");if(a&&r.dataset.friendId)a.classList.toggle("on",online.has(r.dataset.friendId))})}).subscribe(st=>{if(st==="SUBSCRIBED"&&localStorage.getItem("vybe_s_online")!=="0"&&(localStorage.getItem("vybe_s_vis_online")||"all")!=="none")ch.track({at:Date.now()})});
- window.vybeP={ch,uid:user.id}}
-setInterval(join,2000);
+function join(){if(!user||!supabaseClient)return;
+ try{
+  if(window.vybeP&&window.vybeP.uid!==user.id){try{supabaseClient.removeChannel(window.vybeP.ch)}catch(e){}window.vybeP=null;online.clear()}
+  if(window.vybeP)return;
+  // После ошибки канала ждём 5с перед пересозданием — без шторма переподписок.
+  if(window.vybePBackoff&&Date.now()<window.vybePBackoff)return;
+  const ch=supabaseClient.channel("vybe-online",{config:{presence:{key:user.id}}});window.vybePres=ch;
+  ch.on("presence",{event:"sync"},()=>{try{
+   online.clear();
+   const st=ch.presenceState()||{};
+   Object.keys(st).forEach(k=>online.add(k));
+   status();
+   document.querySelectorAll("#conversations .chatitem").forEach(r=>{const a=r.querySelector(".avatar");if(a&&r.dataset.friendId)a.classList.toggle("on",online.has(r.dataset.friendId))});
+  }catch(e){console.warn("presence sync:",e)}});
+  ch.subscribe(st=>{try{
+   if(st==="SUBSCRIBED"){
+    window.vybePBackoff=0;
+    if(localStorage.getItem("vybe_s_online")!=="0"&&(localStorage.getItem("vybe_s_vis_online")||"all")!=="none")Promise.resolve(ch.track({at:Date.now()})).catch(()=>{});
+   }else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED"){
+    window.vybePBackoff=Date.now()+5000;
+    if(window.vybeP&&window.vybeP.ch===ch){window.vybeP=null;try{supabaseClient.removeChannel(ch)}catch(e){}}
+   }
+  }catch(e){console.warn("presence subscribe:",e)}});
+  window.vybeP={ch,uid:user.id};
+ }catch(e){console.warn("presence join:",e)}
+}
+setInterval(()=>{try{join()}catch(e){}},2000);
 new MutationObserver(()=>vybeClearReply()).observe($("chatTitle"),{childList:true,subtree:true,characterData:true});
 // кнопка «вниз»
 const m=$("messages"),tb=document.createElement("button");tb.id="toBottom";tb.className="hidden";tb.textContent="↓";
@@ -2421,14 +2473,14 @@ window.vybeSel=async(table,column,id,type)=>{
  const fin=x=>{if(!x.error&&x.data)window.vybeHasMore=x.data.length>=lim;return x};
  const q=c=>supabaseClient.from(table).select(c).eq(column,id).order("created_at",{ascending:false}).limit(lim);
  const base="id,sender_id,content,created_at,image_url,edited_at",rep=base+",reply_to,reply_preview";
- let r=await q(rep+",media_type,media_dur"+(type==="group"?"":",read_at"));
+ let r=await vybeDbTimeout(q(rep+",media_type,media_dur"+(type==="group"?"":",read_at")),12000,"sel");
  if(!r.error)return fin(r);
  console.warn("Нет новых колонок:",r.error.message);
  if(!window._vybeMigWarned){
    window._vybeMigWarned = true;
    note("appMsg","Выполни vybe-migration-2.sql в Supabase — часть функций пока выключена");
  }
- for(const c of [rep,base]){const r2=await q(c);if(!r2.error)return fin(r2)}
+ for(const c of [rep,base]){const r2=await vybeDbTimeout(q(c),12000,"sel");if(!r2.error)return fin(r2)}
  return r;
 };
 </script>
@@ -4814,10 +4866,11 @@ function vybeInitCalls(){
  if(callChannel&&callChannel._vybeUid===user.id)return;
  if(callChannel){try{supabaseClient.removeChannel(callChannel)}catch(e){}callChannel=null}
  const ch=supabaseClient.channel(vybeCallChannelName(user.id));
- ch.on("broadcast",{event:"call_invite"},p=>vybeOnInvite(p.payload))
-  .on("broadcast",{event:"call_joined"},p=>vybeOnCallEvent(p.payload,"joined"))
-  .on("broadcast",{event:"call_end"},p=>vybeOnCallEvent(p.payload,"end"))
-  .on("broadcast",{event:"call_decline"},p=>vybeOnCallEvent(p.payload,"decline"))
+ const wrap=fn=>p=>{try{fn(p.payload)}catch(e){console.warn("call event:",e)}};
+ ch.on("broadcast",{event:"call_invite"},wrap(vybeOnInvite))
+  .on("broadcast",{event:"call_joined"},wrap(p=>vybeOnCallEvent(p,"joined")))
+  .on("broadcast",{event:"call_end"},wrap(p=>vybeOnCallEvent(p,"end")))
+  .on("broadcast",{event:"call_decline"},wrap(p=>vybeOnCallEvent(p,"decline")))
   .subscribe();
  ch._vybeUid=user.id;callChannel=ch;
 }
@@ -4914,8 +4967,8 @@ function vybeInitMsgNotify(){
  if(msgChannel&&msgChannel._vybeUid===user.id)return;
  if(msgChannel){try{supabaseClient.removeChannel(msgChannel)}catch(e){}msgChannel=null}
  const ch=supabaseClient.channel("vybe-global-"+user.id);
- ch.on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},p=>vybeMaybeNotify(p.new,"dm",p.new&&p.new.conversation_id))
-  .on("postgres_changes",{event:"INSERT",schema:"public",table:"group_messages"},p=>vybeMaybeNotify(p.new,"group",p.new&&p.new.group_id))
+ ch.on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},p=>{try{vybeMaybeNotify(p.new,"dm",p.new&&p.new.conversation_id)}catch(e){console.warn("notify:",e)}})
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"group_messages"},p=>{try{vybeMaybeNotify(p.new,"group",p.new&&p.new.group_id)}catch(e){console.warn("notify:",e)}})
   .subscribe();
  ch._vybeUid=user.id;msgChannel=ch;
 }
