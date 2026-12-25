@@ -282,6 +282,24 @@ app.whenReady().then(() => {
 
   createWindow();
 
+  // Автообновление exe через GitHub Releases (electron-updater):
+  // скачивает в фоне и ставит при следующем запуске. Работает только
+  // в установленной сборке (app.isPackaged), в dev — тихо пропускаем.
+  if (app.isPackaged) {
+    try {
+      const { autoUpdater } = require('electron-updater');
+      autoUpdater.autoDownload = true;
+      autoUpdater.autoInstallOnAppQuit = true;
+      autoUpdater.on('error', () => {});
+      setTimeout(() => {
+        try { autoUpdater.checkForUpdates(); } catch (e) {}
+      }, 8000);
+      setInterval(() => {
+        try { autoUpdater.checkForUpdates(); } catch (e) {}
+      }, 4 * 60 * 60 * 1000);
+    } catch (e) {}
+  }
+
   globalShortcut.register('Alt+V', toggleOverlay);
 
   // Сбой GPU-процесса (старые видеокарты/драйверы) → откат на

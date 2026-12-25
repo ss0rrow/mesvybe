@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612252345">
+<meta name="vybe-build" content="202612260020">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -4581,7 +4581,18 @@ Object.assign(PAGES,{
   const up=document.createElement("button");up.type="button";up.className="sx-row";
   up.innerHTML='<span class="sx-ico" style="background:var(--avatar-blue)">'+I.refresh+'</span><span class="sx-label">Обновить приложение</span>';
   up.onclick=()=>{location.href=location.pathname+"?v="+Date.now()+location.hash};
-  body.append(group(idr,up));
+  // Проверка обновления APK (Android): versionCode vs version.json на Pages.
+  const updBtn=document.createElement("button");updBtn.type="button";updBtn.className="sx-row";
+  updBtn.innerHTML='<span class="sx-ico" style="background:var(--avatar-sage)">'+I.zap+'</span><span class="sx-label">Проверить обновление</span><span class="sx-val"></span>';
+  updBtn.onclick=async()=>{
+   const v=updBtn.querySelector(".sx-val");v.textContent="Проверяем…";updBtn.disabled=true;
+   try{
+    const r=await window.vybeCheckAppUpdate(true);
+    v.textContent=r?(r.update?"Доступно "+r.latest:"Актуально"):"Недоступно";
+   }catch(e){v.textContent="Ошибка"}
+   updBtn.disabled=false;setTimeout(()=>{v.textContent=""},2500);
+  };
+  body.append(group(idr,up,updBtn));
   body.append(hintEl("Если что-то работает по-старому, нажми «Обновить приложение»: страница загрузится заново, без старого кэша."));
   return {title:"О приложении",back:"Настройки",body};
  },
@@ -5185,6 +5196,40 @@ if(window.vybeDesktop&&vybeDesktop.onOpenChat){
   if(extra&&extra.chatId&&user)vybeOpenChatByRef(extra.chatType||"dm",extra.chatId);
  });
 }
+/* ---------- Самообновление APK (Android) ---------- */
+// Сравнивает versionCode установленного приложения с version.json
+// на GitHub Pages; при новой версии предлагает скачать APK из релиза.
+async function vybeAppUpdateInfo(){
+ const plugins=window.Capacitor&&Capacitor.Plugins;
+ const fc=plugins&&plugins.FloatingChat,appP=plugins&&plugins.App;
+ if(!fc||typeof fc.installApk!=="function"||!appP||typeof appP.getInfo!=="function")return null;
+ try{
+  const ctrl=new AbortController();const to=setTimeout(()=>{try{ctrl.abort()}catch(e){}},4000);
+  const r=await fetch("https://ss0rrow.github.io/mesvybe/version.json?t="+Date.now(),{cache:"no-store",signal:ctrl.signal});
+  clearTimeout(to);if(!r.ok)return null;
+  const v=await r.json();
+  const info=await appP.getInfo();
+  return{remote:v,current:parseInt(info.versionCode||"0",10)||0,currentName:info.versionName||"",installApk:fc.installApk.bind(fc)};
+ }catch(e){return null}
+}
+function vybeOfferAppUpdate(v,install){
+ openModal('<h2>Доступно обновление</h2><p>Vybe '+(v.versionName||v.versionCode)+'</p>'+(v.notes?'<p class="muted">'+String(v.notes).slice(0,300)+'</p>':'')+'<p class="muted">Скачается новый APK и откроется системный установщик.</p>',async()=>{
+  try{
+   const res=await install({url:v.apkUrl});
+   if(res&&res.needsPermission)note("appMsg","Разреши «Установку из неизвестных источников» для Vybe в настройках Android, затем повтори.");
+   else note("appMsg","Загрузка обновления… Завершится уведомлением в шторке.");
+  }catch(e){showError("appMsg",e)}
+ });
+ $("modalSave").textContent="Скачать и установить";
+}
+window.vybeCheckAppUpdate=async(manual)=>{
+ const info=await vybeAppUpdateInfo();
+ if(!info)return null;
+ const rem=parseInt(info.remote.versionCode||"0",10)||0;
+ if(rem>info.current&&info.remote.apkUrl){vybeOfferAppUpdate(info.remote,info.installApk);return{update:true,current:info.current,latest:rem}}
+ if(manual)note("appMsg","Установлена последняя версия ("+(info.currentName||info.current)+").");
+ return{update:false,current:info.current,latest:rem};
+};
 function vybeInitMsgNotify(){
  if(!user||!supabaseClient)return;
  if(msgChannel&&msgChannel._vybeUid===user.id)return;
@@ -5213,8 +5258,9 @@ setInterval(()=>{
 /* ---------- Ленивая инициализация после логина ---------- */
 setInterval(()=>{
  try{
-  if(user&&supabaseClient){vybeInitCalls();vybeInitMsgNotify();vybeNotifySetup()}
-  else if(!user){
+  if(user&&supabaseClient){vybeInitCalls();vybeInitMsgNotify();vybeNotifySetup();
+   if(!window._vybeUpdChecked){window._vybeUpdChecked=true;Promise.resolve(window.vybeCheckAppUpdate&&window.vybeCheckAppUpdate(false)).catch(()=>{})}
+  }else if(!user){
    if(callChannel&&supabaseClient){try{supabaseClient.removeChannel(callChannel)}catch(e){}callChannel=null}
    if(msgChannel&&supabaseClient){try{supabaseClient.removeChannel(msgChannel)}catch(e){}msgChannel=null}
   }

@@ -15,10 +15,12 @@
   "type": "commonjs",
   "dependencies": {
     "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.3",
     "@capacitor/cli": "^9.2.0",
     "@capacitor/core": "^9.2.0",
     "@capacitor/local-notifications": "^9.0.1",
-    "@capacitor/push-notifications": "^9.0.2"
+    "@capacitor/push-notifications": "^9.0.2",
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "electron": "^45.8.2",
@@ -46,6 +48,13 @@
         "nsis"
       ],
       "icon": "build/icon.ico"
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ss0rrow",
+        "repo": "mesvybe"
+      }
+    ]
   }
 }
