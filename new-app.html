@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612251853">
+<meta name="vybe-build" content="202612252240">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -668,12 +668,66 @@ function vybeDbTimeout(promise,ms,label){
  ]);
 }
 
+// Профиль-заглушка: интерфейс никогда не ждёт сеть и не падает,
+// если записи в базе нет или запрос завис/упал по таймауту.
+function vybeStubProfile(id){
+ const cached=vybeReadProfile(id);
+ if(cached)return cached;
+ if(user&&id===user.id){
+  const base=String(user.email||"").split("@")[0].replace(/[^A-Za-z0-9_]/g,"").slice(0,20);
+  return{id,username:base.length>=3?base:(base+"vybe").slice(0,20),avatar_url:null,theme:"system"};
+ }
+ return{id,username:"Пользователь",avatar_url:null,theme:"system"};
+}
+
+// Если записи профиля нет (или сеть лежала при входе) — создаём её в фоне.
+const _ensureAt={};
+async function vybeEnsureOwnProfile(u){
+ const now=Date.now();
+ if(_ensureAt[u.id]&&now-_ensureAt[u.id]<60000)return;
+ _ensureAt[u.id]=now;
+ try{
+  const {data:existing,error:exErr}=await vybeDbTimeout(
+   supabaseClient.from("profiles").select("id").eq("id",u.id).maybeSingle(),8000,"profile check");
+  if(exErr)throw exErr;
+  if(existing)return;
+  const base=String(u.email||"").split("@")[0].replace(/[^A-Za-z0-9_]/g,"").slice(0,20);
+  let username=base.length>=3?base:(base+"vybe").slice(0,20);
+  for(let i=0;i<3;i++){
+   const {error}=await supabaseClient.from("profiles").insert({id:u.id,username});
+   if(!error)break;
+   if(error.code==="23505"){username=(username.slice(0,15)+"_"+String(u.id).replace(/-/g,"").slice(0,4)).slice(0,20);continue}
+   console.warn("Создание профиля:",error);return;
+  }
+  console.log("Профиль создан автоматически:",username);
+ }catch(e){console.warn("Создание профиля:",e)}
+ // Тихая повторная синхронизация — подтянет свежие данные, когда сеть оживёт.
+ setTimeout(()=>{vybeRefreshOwnProfile(u.id)},15000);
+}
+function vybeRefreshOwnProfile(id){
+ getProfile(id,true).then(p=>{
+  if(!user||user.id!==id)return;
+  profile=p;
+  const n=$("myName");if(n)n.textContent=p.username;
+  applyTheme(p.theme||"system");
+ }).catch(()=>{});
+}
+
 async function getProfile(id,force=false){
  if(!force&&profileCache[id])return profileCache[id];
- const {data,error}=await vybeDbTimeout(supabaseClient.from("profiles").select("id,username,avatar_url,theme").eq("id",id).maybeSingle(),10000,"profile");
- if(error)throw error;
- if(!data)throw new Error("Профиль не найден.");
- profileCache[id]=data;vybeSaveProfile(data);return data;
+ try{
+  const {data,error}=await vybeDbTimeout(supabaseClient.from("profiles").select("id,username,avatar_url,theme").eq("id",id).maybeSingle(),10000,"profile");
+  if(error)throw error;
+  if(data){profileCache[id]=data;vybeSaveProfile(data);return data}
+  // PGRST116/пустой ответ — записи профиля нет.
+  if(user&&id===user.id)vybeEnsureOwnProfile(user);
+ }catch(e){
+  console.warn("getProfile:",e);
+  if(user&&id===user.id)vybeEnsureOwnProfile(user);
+ }
+ const cached=profileCache[id]||vybeReadProfile(id);
+ if(cached){profileCache[id]=cached;return cached}
+ return vybeStubProfile(id);
 }
 
 /* ===== Цветовые пресеты тем (локальные, поверх dark/light/system) ===== */
@@ -745,34 +799,34 @@ async function startApp(u){
   // Мгновенный интерфейс из кэша: имя, тема и оболочка приложения
   // рисуются сразу, свежие данные подтягиваются фоном параллельно.
   const cached=vybeReadProfile(u.id);
-  profile=cached;
-  if(profile){
-   $("myName").textContent=profile.username;
-   applyTheme(profile.theme||"system");
-  }
+  profile=cached||vybeStubProfile(u.id);
+  $("myName").textContent=profile.username;
+  applyTheme(profile.theme||"system");
   $("adminButton").classList.toggle("hidden",u.id!==OWNER_ID);
   $("auth").classList.add("hidden");$("app").classList.remove("hidden");
   $("boot").classList.add("hidden");
   note("appMsg","");
 
-  const banP=checkPermanentBan();
+  // Вход не ждёт Supabase: профиль, списки чатов и восстановление
+  // последнего чата догружаются в фоне. Сбой/таймаут сети не должен
+  // блокировать интерфейс — getProfile отдаёт кэш или заглушку.
   const profP=getProfile(u.id,true).then(p=>{
    profile=p;
    $("myName").textContent=p.username;
    applyTheme(p.theme||"system");
   }).catch(e=>console.warn("Профиль из сети:",e));
   const listsP=refreshAll().catch(e=>console.warn("Списки чатов:",e));
-  const banned=await banP;
-  if(banned){
-   await Promise.allSettled([profP,listsP]);
-   await supabaseClient.auth.signOut();
-   user=null;profile=null;
-   $("app").classList.add("hidden");$("auth").classList.remove("hidden");
-   note("authMsg","Этот аккаунт заблокирован навсегда.");
-   return;
-  }
-  await Promise.all([profP,listsP]);
-  if(!/[?&]floating=/.test(location.search))await restoreLastChat();
+  vybeDbTimeout(checkPermanentBan(),12000,"ban")
+   .then(async banned=>{
+    if(!banned||user!==u)return;
+    await Promise.allSettled([profP,listsP]);
+    await supabaseClient.auth.signOut();
+    user=null;profile=null;
+    $("app").classList.add("hidden");$("auth").classList.remove("hidden");
+    note("authMsg","Этот аккаунт заблокирован навсегда.");
+   })
+   .catch(e=>console.warn("Проверка бана:",e));
+  if(!/[?&]floating=/.test(location.search))restoreLastChat();
   touchLastSeen();
   // периодически обновляем last_seen
   if(!window._lastSeenTimer) window._lastSeenTimer = setInterval(touchLastSeen, 60000);
@@ -919,8 +973,12 @@ async function loadRequests(){
  if(error)throw error;
  const el=$("requests");el.innerHTML="";
  if(!data.length){el.innerHTML='<div class="muted">Нет новых заявок</div>';return}
+ // Профили заявителей грузим параллельно — один таймаут не стопорит весь список.
+ const profs={};
+ await Promise.all(data.map(async r=>{try{profs[r.sender_id]=await getProfile(r.sender_id)}catch(e){}}));
  for(const r of data){
-  const p=await getProfile(r.sender_id);const div=document.createElement("div");div.className="item";
+  const p=profs[r.sender_id];if(!p)continue;
+  const div=document.createElement("div");div.className="item";
   const av=avatarElement(p.avatar_url,p.username);av.style.width="30px";av.style.height="30px";av.classList.add("click-avatar");av.onclick=()=>showUserProfile(p.id);
   const name=document.createElement("span");name.className="name profile-link";name.textContent=p.username;name.onclick=()=>showUserProfile(p.id);
   const btn=document.createElement("button");btn.textContent="Принять";
@@ -940,8 +998,12 @@ async function loadFriends(){
  if(error)throw error;
  friendsCache=[];const el=$("friends");el.innerHTML="";
  if(!data.length){el.innerHTML='<div class="muted">Пока нет друзей</div>';return}
+ // Профили друзей грузим параллельно — один таймаут не стопорит весь список.
+ const fids=data.map(r=>r.sender_id===user.id?r.receiver_id:r.sender_id);
+ const fprofs={};
+ await Promise.all(fids.map(async id=>{try{fprofs[id]=await getProfile(id)}catch(e){}}));
  for(const r of data){
-  const id=r.sender_id===user.id?r.receiver_id:r.sender_id;const p=await getProfile(id);friendsCache.push(p);
+  const id=r.sender_id===user.id?r.receiver_id:r.sender_id;const p=fprofs[id];if(!p)continue;friendsCache.push(p);
   const div=document.createElement("div");div.className="item";
   const av=avatarElement(p.avatar_url,p.username);av.style.width="30px";av.style.height="30px";av.classList.add("click-avatar");av.onclick=()=>showUserProfile(p.id);
   const name=document.createElement("span");name.className="name profile-link";name.textContent=p.username;name.onclick=()=>showUserProfile(p.id);
@@ -1050,32 +1112,35 @@ async function loadConversations(){
  const {data:dm,error}=await vybeDbTimeout(supabaseClient.from("conversations").select("id,user1_id,user2_id")
   .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`),12000,"conversations");
  if(error)throw error;
- for(const c of dm||[]){
+ // Личные чаты грузим параллельно: профили и превью не ждут друг друга.
+ const dmItems=await Promise.all((dm||[]).map(async c=>{
   const other=c.user1_id===user.id?c.user2_id:c.user1_id;
   // пропускаем self-chat если он есть (Избранное обрабатываем отдельно)
-  if(other === user.id) continue;
+  if(other === user.id) return null;
   let p;
-  try{p=await getProfile(other)}catch(e){continue}
+  try{p=await getProfile(other)}catch(e){return null}
   chatProfiles[c.id]={friendId:other,name:p.username};
-  if(filter&&!p.username.toLowerCase().includes(filter))continue;
+  if(filter&&!p.username.toLowerCase().includes(filter))return null;
   const archived = isArchived("dm", c.id);
-  if(showArchived ? !archived : archived) continue;
+  if(showArchived ? !archived : archived) return null;
   const preview=await getLastPreview("messages","conversation_id",c.id);
-  items.push({id:c.id,name:p.username,avatar:p.avatar_url,type:"dm",friendId:other,preview});
- }
+  return {id:c.id,name:p.username,avatar:p.avatar_url,type:"dm",friendId:other,preview};
+ }));
+ for(const it of dmItems)if(it)items.push(it);
  const {data:members,error:me}=await vybeDbTimeout(supabaseClient.from("group_members").select("group_id,chat_groups(id,name,avatar_url)").eq("user_id",user.id),12000,"groups");
  if(me){console.warn("Группы:",me);if(!window.groupWarned){window.groupWarned=true;alert("Не загружаются группы: "+me.message)}}
- for(const m of members||[]){
-  const g=m.chat_groups;if(!g)continue;
+ const groupItems=await Promise.all((members||[]).map(async m=>{
+  const g=m.chat_groups;if(!g)return null;
   // не показываем служебную группу Избранное в обычном списке
   const gname = (g.name || "");
-  if(gname === "Избранное" || gname === "⭐ Избранное" || gname === "★ Избранное") continue;
-  if(filter&&!g.name.toLowerCase().includes(filter))continue;
+  if(gname === "Избранное" || gname === "⭐ Избранное" || gname === "★ Избранное") return null;
+  if(filter&&!g.name.toLowerCase().includes(filter))return null;
   const archived = isArchived("group", g.id);
-  if(showArchived ? !archived : archived) continue;
+  if(showArchived ? !archived : archived) return null;
   const preview=await getLastPreview("group_messages","group_id",g.id);
-  items.push({id:g.id,name:g.name,avatar:g.avatar_url,type:"group",preview});
- }
+  return {id:g.id,name:g.name,avatar:g.avatar_url,type:"group",preview};
+ }));
+ for(const it of groupItems)if(it)items.push(it);
  el.innerHTML="";
  for(const item of items) addChatItem(el,item);
  if(!items.length) el.innerHTML = showArchived
@@ -1250,7 +1315,14 @@ async function restoreLastChat(){
   const {data,error}=await supabaseClient.from("conversations").select("id,user1_id,user2_id").eq("id",s.chatId).maybeSingle();
   if(error)throw error;if(!data)return;
   const other=data.user1_id===user.id?data.user2_id:data.user1_id;
-  const p=await getProfile(other,true);
+  // Кэш из localStorage открывает чат мгновенно, свежие данные — фоном.
+  const cached=profileCache[other]||vybeReadProfile(other);
+  const p=cached||await getProfile(other,true);
+  if(cached)getProfile(other,true).then(np=>{
+   if(currentChat!==data.id||currentType!=="dm"||currentFriend!==other)return;
+   if(chatProfiles[data.id])chatProfiles[data.id].name=np.username;
+   $("chatTitle").textContent=np.username;
+  }).catch(()=>{});
   await showConversation(data.id,other,p.username,p.avatar_url);
  }catch(e){console.warn("Восстановление чата:",e)}
 }
