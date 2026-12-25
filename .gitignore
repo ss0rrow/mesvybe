@@ -9,3 +9,6 @@ www/
 *.blockmap
 *.log
 .DS_Store
+
+# Релизные APK раздаём через GitHub Pages (exe >100MB идёт через GitHub Releases)
+!releases/Vybe-latest.apk

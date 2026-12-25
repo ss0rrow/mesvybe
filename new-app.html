@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612260020">
+<meta name="vybe-build" content="202612260100">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -4581,18 +4581,26 @@ Object.assign(PAGES,{
   const up=document.createElement("button");up.type="button";up.className="sx-row";
   up.innerHTML='<span class="sx-ico" style="background:var(--avatar-blue)">'+I.refresh+'</span><span class="sx-label">Обновить приложение</span>';
   up.onclick=()=>{location.href=location.pathname+"?v="+Date.now()+location.hash};
-  // Проверка обновления APK (Android): versionCode vs version.json на Pages.
-  const updBtn=document.createElement("button");updBtn.type="button";updBtn.className="sx-row";
-  updBtn.innerHTML='<span class="sx-ico" style="background:var(--avatar-sage)">'+I.zap+'</span><span class="sx-label">Проверить обновление</span><span class="sx-val"></span>';
-  updBtn.onclick=async()=>{
-   const v=updBtn.querySelector(".sx-val");v.textContent="Проверяем…";updBtn.disabled=true;
-   try{
-    const r=await window.vybeCheckAppUpdate(true);
-    v.textContent=r?(r.update?"Доступно "+r.latest:"Актуально"):"Недоступно";
-   }catch(e){v.textContent="Ошибка"}
-   updBtn.disabled=false;setTimeout(()=>{v.textContent=""},2500);
-  };
-  body.append(group(idr,up,updBtn));
+  // Обновление APK — только на Android (на ПК обновляет electron-updater).
+  const isAndroid=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+  if(isAndroid){
+   const verRow=infoRow("Версия","…");
+   const updBtn=document.createElement("button");updBtn.type="button";updBtn.className="sx-row";
+   updBtn.innerHTML='<span class="sx-ico" style="background:var(--avatar-sage)">'+I.zap+'</span><span class="sx-label">Обновить приложение</span><span class="sx-val"></span>';
+   updBtn.onclick=async()=>{
+    const v=updBtn.querySelector(".sx-val");v.textContent="Проверяем…";updBtn.disabled=true;
+    try{
+     const r=await window.vybeCheckAppUpdate(true);
+     if(!r||!r.update)v.textContent=r?"Актуально":"Недоступно";
+    }catch(e){v.textContent="Ошибка"}
+    updBtn.disabled=false;
+   };
+   body.append(group(verRow,updBtn));
+   if(window.vybeApkUpdatePending&&window.vybeApkUpdatePending())updBtn.querySelector(".sx-val").textContent="Доступно обновление!";
+   if(window.vybeApkVersion)window.vybeApkVersion().then(x=>{if(x)verRow.querySelector(".sx-val").textContent="Vybe "+x.version}).catch(()=>{});
+   body.append(hintEl("Новые версии приложения скачиваются и ставятся в один тап: APK загрузится сам, останется подтвердить установку."));
+  }
+  body.append(group(idr,up));
   body.append(hintEl("Если что-то работает по-старому, нажми «Обновить приложение»: страница загрузится заново, без старого кэша."));
   return {title:"О приложении",back:"Настройки",body};
  },
@@ -5209,27 +5217,45 @@ async function vybeAppUpdateInfo(){
   clearTimeout(to);if(!r.ok)return null;
   const v=await r.json();
   const info=await appP.getInfo();
-  return{remote:v,current:parseInt(info.versionCode||"0",10)||0,currentName:info.versionName||"",installApk:fc.installApk.bind(fc)};
+  return{remote:v,current:parseInt(info.versionCode||"0",10)||0,currentName:info.versionName||"",installApk:fc.installApk.bind(fc),addListener:fc.addListener?fc.addListener.bind(fc):null};
  }catch(e){return null}
 }
-function vybeOfferAppUpdate(v,install){
- openModal('<h2>Доступно обновление</h2><p>Vybe '+(v.versionName||v.versionCode)+'</p>'+(v.notes?'<p class="muted">'+String(v.notes).slice(0,300)+'</p>':'')+'<p class="muted">Скачается новый APK и откроется системный установщик.</p>',async()=>{
+const APK_UPD_FLAG="vybe_apk_update";
+function vybeOfferAppUpdate(v,install,addListener){
+ const prog=document.createElement("p");prog.className="muted";prog.id="updProg";prog.textContent="";
+ openModal('<h2>Доступно обновление</h2><p>Vybe '+(v.versionName||v.versionCode)+'</p>'+(v.notes?'<p class="muted">'+String(v.notes).slice(0,300)+'</p>':'')+'<p class="muted">Скачается новый APK и откроется системный установщик.</p>','');
+ $("modalContent").appendChild(prog);
+ $("modalSave").classList.remove("hidden");$("modalSave").textContent="Скачать и установить";
+ let listener=null;
+ $("modalSave").onclick=async()=>{
+  $("modalSave").disabled=true;
   try{
+   if(addListener){try{listener=await addListener("apkProgress",ev=>{
+    if(!ev)return;
+    prog.textContent=ev.state==="done"?"Загрузка завершена — открылся установщик.":ev.state==="failed"?"Ошибка загрузки.":(ev.percent>=0?"Загрузка… "+ev.percent+"%":"Загрузка…");
+   })}catch(e){}}
    const res=await install({url:v.apkUrl});
-   if(res&&res.needsPermission)note("appMsg","Разреши «Установку из неизвестных источников» для Vybe в настройках Android, затем повтори.");
-   else note("appMsg","Загрузка обновления… Завершится уведомлением в шторке.");
-  }catch(e){showError("appMsg",e)}
- });
- $("modalSave").textContent="Скачать и установить";
+   if(res&&res.needsPermission){prog.textContent="Разреши «Установку из неизвестных источников» для Vybe в настройках Android, затем повтори.";$("modalSave").disabled=false}
+   else prog.textContent="Загрузка обновления… Завершится уведомлением в шторке.";
+  }catch(e){prog.textContent="Не удалось начать загрузку: "+(e.message||e);$("modalSave").disabled=false}
+ };
 }
 window.vybeCheckAppUpdate=async(manual)=>{
  const info=await vybeAppUpdateInfo();
  if(!info)return null;
- const rem=parseInt(info.remote.versionCode||"0",10)||0;
- if(rem>info.current&&info.remote.apkUrl){vybeOfferAppUpdate(info.remote,info.installApk);return{update:true,current:info.current,latest:rem}}
+ const rem=info.remote.versionCode||info.remote.build||0;
+ const rc=parseInt(rem,10)||0;
+ if(rc>info.current&&info.remote.apkUrl){
+  try{localStorage.setItem(APK_UPD_FLAG,"1")}catch(e){}
+  if(manual||!window._vybeUpdPrompted){window._vybeUpdPrompted=true;vybeOfferAppUpdate(info.remote,info.installApk,info.addListener)}
+  return{update:true,current:info.current,latest:rc}
+ }
+ try{localStorage.removeItem(APK_UPD_FLAG)}catch(e){}
  if(manual)note("appMsg","Установлена последняя версия ("+(info.currentName||info.current)+").");
- return{update:false,current:info.current,latest:rem};
+ return{update:false,current:info.current,latest:rc};
 };
+window.vybeApkUpdatePending=()=>{try{return localStorage.getItem(APK_UPD_FLAG)==="1"}catch(e){return false}};
+window.vybeApkVersion=async()=>{const i=await vybeAppUpdateInfo();return i?{version:i.currentName||String(i.current),code:i.current}:null};
 function vybeInitMsgNotify(){
  if(!user||!supabaseClient)return;
  if(msgChannel&&msgChannel._vybeUid===user.id)return;
@@ -5342,6 +5368,12 @@ button:active{transform:scale(.95)}
 .floating-compact .window-controls .winbtn{width:26px;height:26px;min-width:26px;font-size:13px}
 html.vybe-desktop .chathead{-webkit-app-region:drag;user-select:none;-webkit-user-select:none}
 html.vybe-desktop .chathead :is(button,a,input,textarea,select,label,.avatar,[data-no-drag]){-webkit-app-region:no-drag;user-select:auto;-webkit-user-select:auto}
+/* В компактном оверлее и на узких окнах шапка чата маленькая —
+   делаем перетаскиваемой и шапку списка чатов (кроме интерактива). */
+html.vybe-desktop .panelhead{-webkit-app-region:drag;user-select:none;-webkit-user-select:none}
+html.vybe-desktop .panelhead :is(button,a,input,textarea,select,label,[data-no-drag]){-webkit-app-region:no-drag;user-select:auto;-webkit-user-select:auto}
+/* Свёрнутый шарик: аватар не должен быть «дырой» в drag-области. */
+html.vybe-collapsed .chathead .avatar{-webkit-app-region:drag;cursor:default}
 html.vybe-desktop:not(.vybe-desktop-overlay) .chathead{padding-top:calc(34px + env(safe-area-inset-top,0px))}
 html.vybe-desktop-overlay .chathead{padding-top:calc(8px + env(safe-area-inset-top,0px))}
 html.vybe-desktop-overlay .window-controls{display:flex}

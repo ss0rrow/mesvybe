@@ -1,6 +1,8 @@
 {
-  "versionCode": 20261225,
-  "versionName": "1.0.20261225",
-  "apkUrl": "https://github.com/ss0rrow/mesvybe/releases/latest/download/vybe.apk",
-  "notes": "Автообновление: новые версии APK ставятся в один тап."
+  "version": "1.0.1",
+  "build": 2026122623,
+  "versionCode": 2026122623,
+  "apkUrl": "https://ss0rrow.github.io/mesvybe/releases/Vybe-latest.apk",
+  "exeUrl": "https://github.com/ss0rrow/mesvybe/releases/latest/download/Vybe-Setup-1.0.1.exe",
+  "notes": "Автообновление: APK ставится в один тап, Windows-версия обновляется сама при перезапуске."
 }

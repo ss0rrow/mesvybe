@@ -86,7 +86,8 @@ function applyMode(m) {
   document.documentElement.classList.toggle('vybe-collapsed', collapsedMode);
   document.body.classList.toggle('vybe-collapsed', collapsedMode);
   document.body.classList.toggle('vybe-desktop-overlay', overlayMode);
-  document.body.style.setProperty('-webkit-app-region', collapsedMode ? 'drag' : 'no-drag');
+  // -webkit-app-region управляется только CSS (.chathead/.panelhead drag,
+  // кнопки no-drag) — inline-стиль на body мог глушить drag-зоны.
 }
 
 if (document.readyState === 'loading') {
