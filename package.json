@@ -6,7 +6,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win",
-    "release": "node tools/release.js",
+    "release": "node release.js",
     "icon": "node tools/generate-icon.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
