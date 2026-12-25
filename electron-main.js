@@ -93,6 +93,83 @@ function overlayStateFile() {
   return path.join(app.getPath('userData'), 'vybe-overlay.json');
 }
 
+// Тихое обновление нативной оболочки: version.json на GitHub Pages —
+// единый источник правды (тот же, что у Android). Если version/build
+// новее текущего — exe из exeUrl качается в фоне в userData и
+// запускается с флагом /S (тихая установка NSIS) при выходе из приложения.
+const VERSION_JSON_URL = 'https://ss0rrow.github.io/mesvybe/version.json';
+const SHELL_STATE_FILE = () => path.join(app.getPath('userData'), 'vybe-shell-update.json');
+let shellUpdatePending = null;
+let shellUpdateChecking = false;
+
+function semverGt(a, b) {
+  const pa = String(a).split('.').map(n => parseInt(n, 10) || 0);
+  const pb = String(b).split('.').map(n => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0);
+  }
+  return false;
+}
+
+async function checkShellUpdate() {
+  if (!app.isPackaged || process.platform !== 'win32') return;
+  if (shellUpdatePending || shellUpdateChecking) return;
+  shellUpdateChecking = true;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 6000);
+    const res = await fetch(VERSION_JSON_URL + '?t=' + Date.now(), {
+      cache: 'no-store', signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    if (!res.ok) return;
+    const meta = await res.json();
+    const remoteVer = String(meta.version || '');
+    const remoteBuild = Number(meta.build || 0);
+    const exeUrl = String(meta.exeUrl || '');
+    if (!remoteVer || !exeUrl) return;
+    let state = null;
+    try { state = JSON.parse(fs.readFileSync(SHELL_STATE_FILE(), 'utf8')); } catch (e) {}
+    const storedBuild = state && Number(state.build) || 0;
+    if (semverGt(remoteVer, app.getVersion())) {
+      // новая версия оболочки — качаем
+    } else if (remoteVer === app.getVersion() && remoteBuild > storedBuild) {
+      if (!state) {
+        // первый запуск этой сборки: просто запоминаем build,
+        // чтобы не качать тот же exe повторно
+        try { fs.writeFileSync(SHELL_STATE_FILE(), JSON.stringify({ version: remoteVer, build: remoteBuild })); } catch (e) {}
+        return;
+      }
+      // та же версия, но более свежий билд — качаем
+    } else {
+      return;
+    }
+    const dir = path.join(app.getPath('userData'), 'vybe-update');
+    fs.mkdirSync(dir, { recursive: true });
+    const dest = path.join(dir, 'Vybe-Setup-latest.exe');
+    const r2 = await fetch(exeUrl, { cache: 'no-store' });
+    if (!r2.ok || !r2.body) return;
+    const buf = Buffer.from(await r2.arrayBuffer());
+    // Защита от битого/пустого ответа — не затираем рабочий установщик.
+    if (buf.length < 5 * 1024 * 1024) return;
+    fs.writeFileSync(dest, buf);
+    shellUpdatePending = dest;
+    try {
+      fs.writeFileSync(SHELL_STATE_FILE(), JSON.stringify({ version: remoteVer, build: remoteBuild, pending: dest }));
+    } catch (e) {}
+  } catch (e) {}
+  finally { shellUpdateChecking = false; }
+}
+
+function resumePendingShellUpdate() {
+  try {
+    const state = JSON.parse(fs.readFileSync(SHELL_STATE_FILE(), 'utf8'));
+    if (state && state.pending && fs.existsSync(state.pending)) {
+      shellUpdatePending = state.pending;
+    }
+  } catch (e) {}
+}
+
 function loadOverlay() {
   try { savedOverlay = JSON.parse(fs.readFileSync(overlayStateFile(), 'utf8')); }
   catch (e) { savedOverlay = null; }
@@ -282,22 +359,15 @@ app.whenReady().then(() => {
 
   createWindow();
 
-  // Автообновление exe через GitHub Releases (electron-updater):
-  // скачивает в фоне и ставит при следующем запуске. Работает только
-  // в установленной сборке (app.isPackaged), в dev — тихо пропускаем.
+  // Автообновление нативной оболочки через version.json (GitHub Pages):
+  // exe скачивается в фоне и ставится молча (/S) при выходе. Работает
+  // только в установленной сборке, в dev — тихо пропускаем.
   if (app.isPackaged) {
-    try {
-      const { autoUpdater } = require('electron-updater');
-      autoUpdater.autoDownload = true;
-      autoUpdater.autoInstallOnAppQuit = true;
-      autoUpdater.on('error', () => {});
-      setTimeout(() => {
-        try { autoUpdater.checkForUpdates(); } catch (e) {}
-      }, 8000);
-      setInterval(() => {
-        try { autoUpdater.checkForUpdates(); } catch (e) {}
-      }, 4 * 60 * 60 * 1000);
-    } catch (e) {}
+    resumePendingShellUpdate();
+    setTimeout(() => { try { checkShellUpdate(); } catch (e) {} }, 10000);
+    setInterval(() => {
+      try { checkShellUpdate(); } catch (e) {}
+    }, 4 * 60 * 60 * 1000);
   }
 
   globalShortcut.register('Alt+V', toggleOverlay);
@@ -328,6 +398,13 @@ app.on('window-all-closed', () => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  // Тихая установка скачанного обновления оболочки (NSIS /S).
+  if (shellUpdatePending && process.platform === 'win32') {
+    try {
+      const { spawn } = require('child_process');
+      spawn(shellUpdatePending, ['/S'], { detached: true, stdio: 'ignore' }).unref();
+    } catch (e) {}
+  }
 });
 
 function sendWinState() {

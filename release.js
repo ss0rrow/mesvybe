@@ -10,12 +10,13 @@
  *  3. Builds app-debug.apk -> releases/Vybe-latest.apk (served by GitHub Pages).
  *  4. Builds the Windows installer via electron-builder.
  *  5. Publishes a GitHub Release (tag v<version>) with latest.yml + exe +
- *     blockmap so electron-updater can silently update installed apps.
+ *     blockmap; version.json.exeUrl points at the installer, which
+ *     installed apps download and run silently (/S) on quit.
  *     Token is taken from `git credential fill` (same as git push).
  *  6. Rewrites version.json and commits+pushes everything (unless --skip-git).
  *
  * NOTE: the exe (~129MB) exceeds GitHub's 100MB repo file limit, so it is
- * distributed via GitHub Releases + electron-updater instead of releases/.
+ * distributed via GitHub Releases instead of releases/.
  */
 const { execSync, execFileSync } = require('child_process');
 const fs = require('fs');
@@ -181,7 +182,7 @@ async function main() {
   };
   writeJson(path.join(ROOT, 'version.json'), vjson);
 
-  // 6. GitHub release for electron-updater
+  // 6. GitHub release for the exe (version.json.exeUrl)
   if (!SKIP_EXE_RELEASE && !has('skip-exe')) {
     await publishExeRelease(version);
   }
