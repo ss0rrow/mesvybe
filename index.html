@@ -9,6 +9,27 @@
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="VYBE — мессенджер для общения без границ.">
+<meta name="vybe-build" content="202612251853">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+/* Лёгкая проверка свежести: если на GitHub Pages появилась новая
+   сборка (vybe-build вырос), перезагружаем страницу один раз. */
+(function(){
+var M=document.querySelector('meta[name="vybe-build"]');
+var L=M?M.getAttribute("content"):"";
+var BASE=location.pathname.replace(/[^\/]*$/,"");
+function chk(){
+fetch(BASE+"index.html?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.ok?r.text():"";}).then(function(h){
+var m=h.match(/vybe-build" content="([^"]+)"/);
+if(m&&L&&m[1]>L)location.reload();
+}).catch(function(){});
+}
+setTimeout(chk,1500);
+setInterval(chk,600000);
+})();
+</script>
 
 <style>
 * {

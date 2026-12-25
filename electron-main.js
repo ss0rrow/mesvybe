@@ -17,6 +17,64 @@ let overlayOn = false;
 let collapsed = false;
 let savedOverlay = null;
 let saveTimer = null;
+let remoteCheckDone = false;
+
+// Живое обновление интерфейса: свежий new-app.html качается с GitHub Pages
+// (таймаут 3с, параметр ?t= против кэша) и кладётся в userData. При старте
+// грузится более новая из двух версий (встроенная www/ или кэш), а при
+// офлайне/таймауте — последняя доступная.
+const REMOTE_APP_URL = 'https://ss0rrow.github.io/mesvybe/new-app.html';
+const WEB_DIR = () => path.join(__dirname, 'www');
+const WEB_CACHE_DIR = () => path.join(app.getPath('userData'), 'vybe-web');
+const BUNDLED_APP_FILE = () => path.join(WEB_DIR(), 'new-app.html');
+const CACHED_APP_FILE = () => path.join(WEB_CACHE_DIR(), 'new-app.html');
+
+function vybeBuildOf(html) {
+  const m = /vybe-build"\s+content="([^"]+)"/.exec(html || '');
+  return m ? m[1] : '';
+}
+
+function startAppFile() {
+  try {
+    const bb = vybeBuildOf(fs.readFileSync(BUNDLED_APP_FILE(), 'utf8'));
+    const cf = CACHED_APP_FILE();
+    if (fs.existsSync(cf)) {
+      const cb = vybeBuildOf(fs.readFileSync(cf, 'utf8'));
+      if (cb && (!bb || cb > bb)) return cf;
+    }
+  } catch (e) {}
+  return BUNDLED_APP_FILE();
+}
+
+async function checkRemoteAppUpdate() {
+  if (remoteCheckDone) return;
+  remoteCheckDone = true;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 3000);
+    const res = await fetch(REMOTE_APP_URL + '?t=' + Date.now(), {
+      cache: 'no-store',
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    if (!res.ok) return;
+    const html = await res.text();
+    const rb = vybeBuildOf(html);
+    if (!rb) return;
+    const currentFile = startAppFile();
+    const cb = vybeBuildOf(fs.readFileSync(currentFile, 'utf8'));
+    if (!cb || rb <= cb) return;
+    fs.mkdirSync(WEB_CACHE_DIR(), { recursive: true });
+    fs.writeFileSync(CACHED_APP_FILE(), html);
+    try {
+      for (const f of fs.readdirSync(WEB_DIR())) {
+        if (f === 'new-app.html') continue;
+        fs.copyFileSync(path.join(WEB_DIR(), f), path.join(WEB_CACHE_DIR(), f));
+      }
+    } catch (e) {}
+    if (win && !win.isDestroyed()) win.loadFile(CACHED_APP_FILE());
+  } catch (e) {}
+}
 
 function overlayStateFile() {
   return path.join(app.getPath('userData'), 'vybe-overlay.json');
@@ -159,7 +217,8 @@ function createWindow() {
     if (win && !win.isDestroyed()) win.show();
   });
 
-  win.loadFile(path.join(__dirname, 'www', 'new-app.html'));
+  win.loadFile(startAppFile());
+  checkRemoteAppUpdate();
 
   win.on('resize', () => { scheduleSave(); sendWinState(); });
   win.on('maximize', sendWinState);

@@ -5,6 +5,51 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
+<meta name="vybe-build" content="202612251853">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+/* Vybe live-update: Android (Capacitor) hot-swaps a newer remote build,
+   plain browsers poll for a newer build and reload once. Electron is
+   handled by electron-main.js and skips this entirely. */
+(function(){
+var META=document.querySelector('meta[name="vybe-build"]');
+var LOCAL=META?META.getAttribute("content"):"";
+var REMOTE="https://ss0rrow.github.io/mesvybe/new-app.html";
+var KEY="vybe:hot-html";
+function buildOf(h){var m=h?h.match(/vybe-build" content="([^"]+)"/):null;return m?m[1]:"";}
+function applyHtml(h,b){
+window.__vybeHotApplied=true;
+try{localStorage.setItem(KEY,JSON.stringify({b:b,h:h}))}catch(e){}
+var go=function(){try{document.open();document.write(h);document.close();}catch(e){}};
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go,{once:true});}
+else go();
+}
+function checkRemote(){
+var ctrl=null,to=0;
+try{ctrl=new AbortController();to=setTimeout(function(){try{ctrl.abort()}catch(e){}},3000);}catch(e){}
+var opt={cache:"no-store"};if(ctrl)opt.signal=ctrl.signal;
+fetch(REMOTE+"?t="+Date.now(),opt).then(function(r){return r.ok?r.text():"";}).then(function(h){
+if(to)clearTimeout(to);
+var rb=buildOf(h);
+if(rb&&LOCAL&&rb>LOCAL)applyHtml(h,rb);
+}).catch(function(){if(to)clearTimeout(to)});
+}
+var native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+if(native){
+if(!window.__vybeHotApplied){
+var c=null;
+try{c=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
+if(c&&c.h&&c.b&&LOCAL&&c.b>LOCAL){applyHtml(c.h,c.b);}
+}
+checkRemote();
+}else if(!window.vybeDesktop&&/^https?:$/.test(location.protocol)){
+setTimeout(checkRemote,1500);
+setInterval(checkRemote,600000);
+}
+})();
+</script>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
