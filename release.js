@@ -136,8 +136,18 @@ async function main() {
   const pkg = readJson(pkgPath);
   const version = VERSION || pkg.version;
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error('Bad version: ' + version);
-  const build = parseInt(new Date().toISOString().replace(/\D/g, '').slice(0, 10) +
-    String(new Date().getHours()).padStart(2, '0'), 10);
+  // versionCode — 32-битный int у Android: номер сборки обязан расти
+  // (иначе обновление отклоняется как даунгрейд), но не переполнять
+  // Integer.MAX_VALUE, поэтому формат строго YYYYMMDDHH и не ниже
+  // предыдущей сборки из version.json.
+  const _d = new Date();
+  const _ymd = String(_d.getFullYear()) + String(_d.getMonth() + 1).padStart(2, '0') +
+    String(_d.getDate()).padStart(2, '0');
+  let build = parseInt(_ymd + String(_d.getHours()).padStart(2, '0'), 10);
+  try {
+    const prev = Number(JSON.parse(fs.readFileSync(path.join(ROOT, 'version.json'), 'utf8')).versionCode) || 0;
+    if (build <= prev) build = prev + 1;
+  } catch (e) {}
 
   // 1. versions
   if (pkg.version !== version) { pkg.version = version; writeJson(pkgPath, pkg); }

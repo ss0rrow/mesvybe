@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612260100">
+<meta name="vybe-build" content="202612260306">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -86,6 +86,11 @@ svg.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;str
 .auth .primary{width:100%;margin-top:18px}
 .auth .smallbtn{width:100%;background:none;color:var(--mut)}
 .msg{color:var(--pri);text-align:center;font-size:13px;margin-top:12px;overflow-wrap:anywhere}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:46px}
+.pw-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;padding:0;background:none;border:0;border-radius:10px;color:var(--mut);display:grid;place-items:center}
+.pw-eye:hover{color:var(--fg);background:var(--card)}
+.pw-eye svg{width:19px;height:19px}
 #appMsg{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:13000;background:var(--card);padding:10px 14px;border-radius:12px;pointer-events:none}
 #appMsg:empty{display:none}
 .muted{color:var(--mut);font-size:12px}
@@ -348,6 +353,15 @@ input:focus,input:focus-visible,textarea:focus-visible,select:focus-visible{outl
 .walls button.on{border-color:var(--pri)}
 .look input[type=color]{height:42px;padding:4px}
 .look input[type=range]{padding:0;accent-color:var(--pri)}
+
+/* ===== Скроллбары: тонкие тематические у списков, скрытые у лент ===== */
+.chatlist,.messages,.extras,#searchResults,.auth,.sx-body{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.chatlist::-webkit-scrollbar,.messages::-webkit-scrollbar,.extras::-webkit-scrollbar,#searchResults::-webkit-scrollbar,.auth::-webkit-scrollbar,.sx-body::-webkit-scrollbar{width:4px;height:4px}
+.chatlist::-webkit-scrollbar-thumb,.messages::-webkit-scrollbar-thumb,.extras::-webkit-scrollbar-thumb,#searchResults::-webkit-scrollbar-thumb,.auth::-webkit-scrollbar-thumb,.sx-body::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+.chatlist::-webkit-scrollbar-track,.messages::-webkit-scrollbar-track,.extras::-webkit-scrollbar-track,#searchResults::-webkit-scrollbar-track,.auth::-webkit-scrollbar-track,.sx-body::-webkit-scrollbar-track,
+.chatlist::-webkit-scrollbar-corner,.messages::-webkit-scrollbar-corner,.extras::-webkit-scrollbar-corner,#searchResults::-webkit-scrollbar-corner,.auth::-webkit-scrollbar-corner,.sx-body::-webkit-scrollbar-corner{background:transparent}
+.stories,.chips,.quick{scrollbar-width:none;-ms-overflow-style:none}
+.stories::-webkit-scrollbar,.chips::-webkit-scrollbar,.quick::-webkit-scrollbar{display:none}
 </style>
 <style>
 @keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -377,8 +391,9 @@ button:not(:disabled):active{transform:scale(.93)}
 .floating-compact .headactions{gap:2px}
 .floating-compact .headactions button,.floating-compact .callbtn{width:30px;height:30px;min-width:30px}
 .floating-compact .headactions button svg.icon,.floating-compact .callbtn svg{width:16px;height:16px}
-.floating-compact .messages{padding:8px 6px;gap:4px}
-.floating-compact .bubble{max-width:88%;padding:5px 9px;border-radius:12px 12px 12px 4px}
+.floating-compact .messages{padding:8px!important;gap:4px;width:100%;max-width:100%;overflow-x:hidden;box-sizing:border-box}
+.floating-compact .message-row{max-width:100%;overflow:hidden}
+.floating-compact .bubble{max-width:82%;padding:5px 9px;border-radius:12px 12px 12px 4px;word-break:break-word;overflow-wrap:anywhere}
 .floating-compact .message-row.mine .bubble{border-radius:12px 12px 4px 12px}
 .floating-compact .message-row .bubble .bubble-text{font-size:12px}
 .floating-compact .bubble img.message-photo{max-height:160px}
@@ -447,10 +462,13 @@ if(/[?&]floating=/.test(location.search)){
    <label>Никнейм</label>
    <input id="nick" placeholder="Например, Alex123" maxlength="20" autocomplete="username">
   </div>
-  <label>Email</label>
-  <input id="email" type="email" placeholder="you@example.com" required autocomplete="email">
+  <label>Email или никнейм</label>
+  <input id="email" type="text" inputmode="email" placeholder="you@example.com или ник" required autocomplete="username">
   <label>Пароль</label>
-  <input id="password" type="password" minlength="8" placeholder="Минимум 8 символов" required autocomplete="current-password">
+  <div class="pw-wrap">
+   <input id="password" type="password" minlength="8" placeholder="Минимум 8 символов" required autocomplete="current-password">
+   <button type="button" class="pw-eye" id="pwEye" aria-label="Показать пароль" title="Показать пароль"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+  </div>
   <button class="primary" id="authButton" type="submit">Создать аккаунт</button>
   <button type="button" class="smallbtn" id="forgotPassword" style="margin-top:12px">Забыли пароль?</button>
  </form>
@@ -800,9 +818,14 @@ function makeAvatarPlaceholder(name){
 
 function setMode(m){
  mode=m;$("nickBlock").classList.toggle("hidden",m!=="register");$("nick").required=m==="register";
+ // Минимум 8 символов проверяем только при регистрации —
+ // иначе браузер блокировал вход для старых коротких паролей.
+ if(m==="register")$("password").setAttribute("minlength","8");else $("password").removeAttribute("minlength");
+ $("password").placeholder=m==="register"?"Минимум 8 символов":"Пароль";
  $("regTab").classList.toggle("active",m==="register");$("loginTab").classList.toggle("active",m==="login");
  $("authButton").textContent=m==="register"?"Создать аккаунт":"Войти";note("authMsg","");
 }
+$("pwEye").onclick=()=>{const p=$("password"),show=p.type==="password";p.type=show?"text":"password";const lb=show?"Скрыть пароль":"Показать пароль";$("pwEye").setAttribute("aria-label",lb);$("pwEye").title=lb};
 $("regTab").onclick=()=>setMode("register");
 $("loginTab").onclick=()=>setMode("login");
 
@@ -906,11 +929,22 @@ async function init(){
  }
 }
 
+// Понятные русские причины ошибок Supabase вместо сырых английских текстов.
+function vybeAuthErr(e){
+ const m=String(e&&e.message||e||"");
+ if(/email not confirmed/i.test(m))return new Error("Email не подтверждён — открой письмо и перейди по ссылке, затем войди снова.");
+ if(/too many requests|rate limit/i.test(m))return new Error("Слишком много попыток. Подождите минуту и попробуй снова.");
+ if(/invalid login credentials/i.test(m))return new Error("Неверный email или пароль. Проверь введённые данные.");
+ return e;
+}
 $("authForm").onsubmit=async e=>{
  e.preventDefault();const b=$("authButton");if(b.disabled)return;b.disabled=true;
  note("authMsg","Подключаемся...");
  try{
-  const email=$("email").value.trim(),password=$("password").value;
+  // trim() обязателен: мобильные клавиатуры часто добавляют пробел
+  // в конце после автозаполнения email — из-за него пароль «не подходил».
+  const rawId=$("email").value.trim(),password=$("password").value;
+  let email=rawId.toLowerCase();
   if(mode==="register"){
    const username=$("nick").value.trim();
    if(!/^[A-Za-z0-9_]{3,20}$/.test(username))throw new Error("Ник: 3–20 английских букв, цифр или _.");
@@ -919,10 +953,19 @@ $("authForm").onsubmit=async e=>{
    if(data.session)await startApp(data.user);
    else note("authMsg","Регистрация создана! Подтверди Email, затем войди.");
   }else{
+   // Вход не только по Email, но и по никнейму: если в поле нет «@»,
+   // ищем email владельца ника в таблице профилей.
+   if(rawId&&!rawId.includes("@")){
+    const {data:pr,error:pe}=await supabaseClient.from("profiles").select("*").ilike("username",rawId).limit(1);
+    if(pe)throw pe;
+    const row=pr&&pr[0];
+    if(!row||!row.email)throw new Error("Пользователь с таким ником не найден. Введи Email.");
+    email=String(row.email).trim().toLowerCase();
+   }
    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
    if(error)throw error;await startApp(data.user);
   }
- }catch(e){showError("authMsg",e)}
+ }catch(e){showError("authMsg",vybeAuthErr(e))}
  finally{b.disabled=false}
 };
 
@@ -4528,7 +4571,7 @@ Object.assign(PAGES,{
   const body=document.createElement("div");
   body.append(group(
    toggleRow("Счётчик в заголовке","count",true,v=>document.documentElement.classList.toggle("no-count",!v),I.hash,"clay"),
-   toggleRow("Быстрые ответы","quickon",true,()=>window.vybeQuickBuild&&window.vybeQuickBuild(),I.zap,"sage")
+   toggleRow("Показывать панель быстрых сообщений","quickon",true,()=>window.vybeQuickBuild&&window.vybeQuickBuild(),I.zap,"sage")
   ));
   body.append(hintEl("Счётчик рядом с заголовком «Сообщения» показывает все непрочитанные сообщения."));
   body.append(secEl("Фразы быстрых ответов"));

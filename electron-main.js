@@ -93,6 +93,12 @@ function overlayStateFile() {
   return path.join(app.getPath('userData'), 'vybe-overlay.json');
 }
 
+// Геометрия плавающего окна (width/height/x/y) — отдельный файл,
+// чтобы переживать перезапуск и переключения Alt+V внутри сессии.
+function floatingBoundsFile() {
+  return path.join(app.getPath('userData'), 'floating-bounds.json');
+}
+
 // Тихое обновление нативной оболочки: version.json на GitHub Pages —
 // единый источник правды (тот же, что у Android). Если version/build
 // новее текущего — exe из exeUrl качается в фоне в userData и
@@ -171,14 +177,23 @@ function resumePendingShellUpdate() {
 }
 
 function loadOverlay() {
-  try { savedOverlay = JSON.parse(fs.readFileSync(overlayStateFile(), 'utf8')); }
-  catch (e) { savedOverlay = null; }
+  try { savedOverlay = JSON.parse(fs.readFileSync(floatingBoundsFile(), 'utf8')); }
+  catch (e) {
+    // миграция со старого файла, если floating-bounds.json ещё нет
+    try { savedOverlay = JSON.parse(fs.readFileSync(overlayStateFile(), 'utf8')); }
+    catch (e2) { savedOverlay = null; }
+  }
 }
 
 function saveOverlay() {
   if (!win || win.isDestroyed() || !overlayOn || collapsed) return;
-  try { fs.writeFileSync(overlayStateFile(), JSON.stringify(win.getBounds())); }
-  catch (e) {}
+  try {
+    const b = win.getBounds();
+    // Обновляем и память, и диск: иначе overlayBounds() при повторном
+    // включении брал устаревшие bounds, прочитанные при старте приложения.
+    savedOverlay = b;
+    fs.writeFileSync(floatingBoundsFile(), JSON.stringify(b));
+  } catch (e) {}
 }
 
 function scheduleSave() {
@@ -221,8 +236,11 @@ function updateTitleBarChrome(on) {
     return;
   }
   try {
+    // В плавающем режиме прячем системные кнопки Windows полностью:
+    // нулевой overlay и прозрачные символы убирают регион WCO,
+    // остаются только наши кнопки в шапке чата.
     win.setTitleBarOverlay(on
-      ? { color: 'rgba(14,15,18,0)', symbolColor: 'rgba(0,0,0,0)', height: 0 }
+      ? { color: '#00000000', symbolColor: '#00000000', height: 0 }
       : { color: '#0E0F12', symbolColor: '#cfc4ee', height: 34 });
   } catch (e) {}
 }
