@@ -12,3 +12,4 @@ www/
 
 # Релизные APK раздаём через GitHub Pages (exe >100MB идёт через GitHub Releases)
 !releases/Vybe-latest.apk
+dist2/

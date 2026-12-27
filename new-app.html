@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612272000">
+<meta name="vybe-build" content="202612272100">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -5639,6 +5639,23 @@ upd();
   });
  }
 })();
+</script>
+<style>
+/* Отладочная метка сборки: видна только в десктоп-приложении
+   (Electron / плавающее окно), чтобы глазами проверить, какой
+   именно new-app.html реально открылся. */
+#vybeBuildBadge{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:14000;background:rgb(0 0 0/.6);color:#fff;font:700 11px/1.2 ui-monospace,Consolas,monospace;padding:6px 10px;border-radius:8px;pointer-events:none;opacity:.9;letter-spacing:.5px;border:1px solid rgb(255 255 255/.25)}
+</style>
+<script>
+(function(){try{
+ var meta=document.querySelector('meta[name="vybe-build"]');
+ var b=meta?meta.getAttribute("content"):"";
+ var isDesk=!!window.vybeDesktop||/[?&]floating=/.test(location.search);
+ if(!isDesk||!b)return;
+ var d=document.createElement("div");d.id="vybeBuildBadge";
+ d.textContent="BUILD "+b;
+ document.body.appendChild(d);
+}catch(e){}})();
 </script>
 </body>
 </html>
