@@ -2,10 +2,10 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612271300">
+<meta name="vybe-build" content="202612271400">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -317,7 +317,7 @@ svg.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;str
 .profile-actions{display:grid;gap:8px}
 .profile-action-secondary,.profile-action-danger{width:100%}
 
-@media(max-width:700px){
+@media(max-width:900px){
 .layout{grid-template-columns:minmax(0,1fr)}
 .panel{border:0}
 .chat{display:none}
@@ -419,7 +419,7 @@ button:not(:disabled):active{transform:scale(.93)}
 .floating-compact .backbtn{padding:4px}
 
 /* Открытый чат в плавающем режиме не должен пропадать: мобильный
-   брейкпоинт (max-width:700px) и компактный режим всегда оставляют
+   брейкпоинт (max-width:900px) и компактный режим всегда оставляют
    на экране именно переписку, если чат выбран. Кнопка «Назад»
    (.backbtn в шапке) возвращает к списку чатов для смены диалога. */
 .floating-compact .layout{grid-template-columns:minmax(0,1fr)}
@@ -878,6 +878,15 @@ async function startApp(u){
    applyTheme(p.theme||"system");
   }).catch(e=>console.warn("Профиль из сети:",e));
   const listsP=refreshAll().catch(e=>console.warn("Списки чатов:",e));
+  // Страховка от пустого списка: если через 6с в ленте всё ещё
+  // «Загрузка чатов...», пробуем загрузить ещё раз (слабые сети/Samsung).
+  listsP.then(()=>setTimeout(()=>{
+   try{
+    const c=$("conversations");
+    if(c&&!c.querySelector(".chatitem")&&c.textContent.indexOf("Загрузка чатов")>-1)
+     refreshAll().catch(e=>console.warn("Повторная загрузка чатов:",e));
+   }catch(e){}
+  },6000));
   vybeDbTimeout(checkPermanentBan(),12000,"ban")
    .then(async banned=>{
     if(!banned||user!==u)return;
@@ -2463,7 +2472,7 @@ async function tick(){
   for(const row of [...document.querySelectorAll("#conversations .chatitem")]){
    const {type,chatId}=row.dataset,k=type+chatId;
    const table=type==="dm"?"messages":"group_messages",column=type==="dm"?"conversation_id":"group_id";
-   const open=currentType===type&&String(currentChat)===chatId&&(innerWidth>700||document.querySelector(".layout").classList.contains("chat-open"));
+   const open=currentType===type&&String(currentChat)===chatId&&(innerWidth>900||document.querySelector(".layout").classList.contains("chat-open"));
    if(first||open){
     const {data,error}=await supabaseClient.from(table).select("created_at").eq(column,chatId).order("created_at",{ascending:false}).limit(1);
     if(error)continue;if(data[0])read[k]=data[0].created_at;
@@ -2484,7 +2493,7 @@ setInterval(tick,5000);
 (()=>{
 const layout=document.querySelector(".layout"),modal=document.getElementById("modal"),box=document.getElementById("photoLightbox");
 let depth=0,skipping=false;
-const chatOpen=()=>innerWidth<=700&&layout.classList.contains("chat-open");
+const chatOpen=()=>innerWidth<=900&&layout.classList.contains("chat-open");
 function sync(){
  if(skipping)return;
  const want=chatOpen()+(modal.style.display==="flex")+(box.style.display==="flex")+(modal.style.display==="flex"&&window.vybeSettingsLevel?window.vybeSettingsLevel():0);
@@ -2617,7 +2626,7 @@ m.addEventListener("scroll",()=>tb.classList.toggle("hidden",m.scrollHeight-m.sc
 .modalbox{animation:pop .26s cubic-bezier(.2,.9,.3,1.1)}
 #photoLightbox img{animation:pop .3s cubic-bezier(.2,.9,.3,1)}
 .layout.chat-open .chat{animation:side .34s cubic-bezier(.25,1.2,.35,1)}
-@media(max-width:700px){.layout:not(.chat-open) .panel{animation:back .3s cubic-bezier(.25,1.2,.35,1)}}
+@media(max-width:900px){.layout:not(.chat-open) .panel{animation:back .3s cubic-bezier(.25,1.2,.35,1)}}
 button{transition:transform .12s,background .15s,opacity .15s}button:active:not(:disabled){transform:scale(.92)}
 .chatitem{transition:background .18s,transform .12s}.chatitem:active{transform:scale(.985)}
 .reacts span{animation:pop .22s}.unread{animation:badge .3s}#replyBar{animation:up .2s}
@@ -3978,7 +3987,7 @@ input,select,textarea{background:var(--bg)}
 #attachButton{order:-1}
 .chat:has(#emoPanel:not(.hidden)) .send{margin-bottom:8px}
 .photo-preview{margin:0 12px 8px}
-@media(min-width:701px){.send{margin:0 30px 18px}.photo-preview{margin:0 30px 8px}}
+@media(min-width:901px){.send{margin:0 30px 18px}.photo-preview{margin:0 30px 8px}}
 
 /* Окна */
 .modalbox{border-radius:14px}
@@ -3987,12 +3996,12 @@ input,select,textarea{background:var(--bg)}
 .theme-dark{background:oklch(.185 .009 255)}
 body.light .bubble{box-shadow:0 0 0 1px var(--line)}
 body.light .message-row.bigemo .bubble{box-shadow:none}
-@media(max-width:700px){
+@media(max-width:900px){
  .headactions{gap:2px}
 }
 
 /* Телефон */
-@media(max-width:700px){
+@media(max-width:900px){
  .layout{grid-template-columns:57px minmax(0,1fr)}
  .layout.chat-open{grid-template-columns:minmax(0,1fr)}
  .layout.chat-open .rail{display:none}
@@ -4080,11 +4089,11 @@ markDays();
 <style id="phone-settings">
 /* ===== Настройки как в телефоне ===== */
 .modal:has(.sx){padding:0}
-@media(min-width:701px){.modal:has(.sx){padding:16px}}
+@media(min-width:901px){.modal:has(.sx){padding:16px}}
 .modalbox:has(.sx){max-width:440px;height:min(760px,92dvh);display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
 .modalbox:has(.sx) .modalactions{display:none}
 .modalbox:has(.sx) > #modalContent{padding:0;flex:1;min-height:0;display:flex;flex-direction:column}
-@media(max-width:700px){.modalbox:has(.sx){max-width:none;height:100dvh;max-height:100dvh;border-radius:0;border:0}}
+@media(max-width:900px){.modalbox:has(.sx){max-width:none;height:100dvh;max-height:100dvh;border-radius:0;border:0}}
 .sx{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 .sx-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:12px 10px 8px;flex-shrink:0}
 .sx-title{font-weight:650;font-size:17px;text-align:center;letter-spacing:-.2px}
@@ -5401,7 +5410,7 @@ button:active{transform:scale(.95)}
 #scrollJump.on{display:grid}
 #scrollJump svg{width:20px;height:20px}
 .sj-badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--pri);color:var(--on);font-size:11px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 6px rgb(0 0 0/.3)}
-@media(max-width:700px){#scrollJump{bottom:62px}}
+@media(max-width:900px){#scrollJump{bottom:62px}}
 .floating-compact #scrollJump{bottom:54px;width:34px;height:34px;right:10px}
 .floating-compact #scrollJump svg{width:16px;height:16px}
 .floating-compact .message-row.g-prev{margin-top:-6px}
@@ -5504,7 +5513,9 @@ upd();
  const heal=()=>{
   box.querySelectorAll(".swiping").forEach(r=>r.classList.remove("swiping"));
   box.querySelectorAll("*").forEach(el=>{if(el.style.willChange)el.style.willChange="auto"});
-  void box.offsetHeight;
+  // Жёсткий рефлоу: Chromium гарантированно пересоздаёт текстуру
+  // ленты и не оставляет растянутых полос после ресайза окна.
+  box.style.display="none";void box.offsetHeight;box.style.display="";
  };
  new MutationObserver(()=>{
   const now=de.classList.contains("floating-compact");
