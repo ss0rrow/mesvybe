@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612271900">
+<meta name="vybe-build" content="202612272000">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -4849,6 +4849,9 @@ function go(name,dir){
  sx.innerHTML='<div class="sx-top">'+(pg.back?'<button type="button" class="sx-back" data-act="back">'+ic('<path d="m15 18-6-6 6-6"/>')+'<span></span></button>':'<span></span>')+'<div class="sx-title"></div>'+(pg.right==="done"?'<button type="button" class="sx-done" data-act="done">Готово</button>':'<span></span>')+'</div><div class="sx-body"></div>';
  sx.querySelector(".sx-title").textContent=pg.title;
  const b=sx.querySelector(".sx-back span");if(b)b.textContent=pg.back;
+ // Прямой обработчик «Готово» — не полагаемся только на делегирование,
+ // чтобы закрытие настроек не могло сломаться невидимым слоем.
+ const dn=sx.querySelector(".sx-done");if(dn)dn.onclick=()=>{try{closeModal()}catch(e){$("modal").style.display="none"}};
  const holder=sx.querySelector(".sx-body");holder.append(pg.body);
  if(pg.after)pg.after();
  if(window.vybeHistSync)window.vybeHistSync();
@@ -4863,6 +4866,14 @@ async function openSettingsHub(){
 window.openSettings=openSettingsHub;
 $("settingsButton").onclick=()=>openSettingsHub().catch(e=>showError("appMsg",e));
 {const fsb=$("floatSettingsBtn");if(fsb)fsb.onclick=()=>openSettingsHub().catch(e=>showError("appMsg",e));}
+// Страховка: любой клик по «Готово» (.sx-done) гарантированно закрывает
+// настройки — даже если делегированный обработчик не сработал.
+document.addEventListener("click",e=>{
+ const t=e.target&&e.target.closest?e.target.closest(".sx-done"):null;
+ if(!t)return;
+ e.preventDefault();e.stopPropagation();
+ try{closeModal()}catch(_){const m=$("modal");if(m)m.style.display="none"}
+},true);
 $("modalContent").addEventListener("click",e=>{
  const sx=$("sx");if(!sx||!sx.contains(e.target))return;
  const b=e.target.closest("[data-go],[data-act]");if(!b)return;
