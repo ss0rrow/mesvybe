@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612260306">
+<meta name="vybe-build" content="202612271200">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -14,6 +14,9 @@
    plain browsers poll for a newer build and reload once. Electron is
    handled by electron-main.js and skips this entirely. */
 (function(){
+// Нативная заставка: прячем сразу, не дожидаясь Supabase/сети.
+// На всякий случай повторяем ниже по коду и в init().
+try{var _sp=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.SplashScreen;if(_sp&&_sp.hide)_sp.hide()}catch(e){}
 var META=document.querySelector('meta[name="vybe-build"]');
 var LOCAL=META?META.getAttribute("content"):"";
 var REMOTE="https://ss0rrow.github.io/mesvybe/new-app.html";
@@ -414,6 +417,17 @@ button:not(:disabled):active{transform:scale(.93)}
 .floating-compact .story .avatar{width:38px;height:38px}
 .floating-compact .modalbox{max-width:320px}
 .floating-compact .backbtn{padding:4px}
+
+/* Открытый чат в плавающем режиме не должен пропадать: мобильный
+   брейкпоинт (max-width:700px) и компактный режим всегда оставляют
+   на экране именно переписку, если чат выбран. Кнопка «Назад»
+   (.backbtn в шапке) возвращает к списку чатов для смены диалога. */
+.floating-compact .layout{grid-template-columns:minmax(0,1fr)}
+.floating-compact .rail{display:none}
+.floating-compact .chat{display:none}
+.floating-compact .layout.chat-open .panel{display:none}
+.floating-compact .layout.chat-open .chat{display:flex}
+.floating-compact .backbtn{display:grid}
 
 /* ===== Telegram-style polish ===== */
 .panelhead,.chathead{background:var(--bg)}
@@ -848,7 +862,7 @@ async function startApp(u){
   applyTheme(profile.theme||"system");
   $("adminButton").classList.toggle("hidden",u.id!==OWNER_ID);
   $("auth").classList.add("hidden");$("app").classList.remove("hidden");
-  $("boot").classList.add("hidden");
+  $("boot").classList.add("hidden");vybeHideSplash();
   note("appMsg","");
 
   // Вход не ждёт Supabase: профиль, списки чатов и восстановление
@@ -870,7 +884,9 @@ async function startApp(u){
     note("authMsg","Этот аккаунт заблокирован навсегда.");
    })
    .catch(e=>console.warn("Проверка бана:",e));
-  if(!/[?&]floating=/.test(location.search))restoreLastChat();
+  // Плавающий оверлей тоже восстанавливает последний открытый чат —
+  // иначе окно всплывает на списке контактов и переписка «пропадает».
+  restoreLastChat();
   touchLastSeen();
   // периодически обновляем last_seen
   if(!window._lastSeenTimer) window._lastSeenTimer = setInterval(touchLastSeen, 60000);
@@ -899,18 +915,27 @@ function vybeLoadScript(src,ms){
   document.head.appendChild(s);
  });
 }
+// Мгновенно прячем нативную заставку: не ждём Supabase и сеть.
+function vybeHideSplash(){try{var sp=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.SplashScreen;if(sp&&sp.hide)sp.hide()}catch(e){}}
+vybeHideSplash();
 async function vybeEnsureSupabase(){
+ if(window.supabase&&window.supabase.createClient)return true;
+ // Даём основному CDN (defer-скрипт в <head>) до ~2.5с догрузиться,
+ // прежде чем тратить время на запасные источники.
+ const t0=Date.now();
+ while(!window.supabase&&Date.now()-t0<2500)await new Promise(r=>setTimeout(r,120));
  if(window.supabase&&window.supabase.createClient)return true;
  const urls=[
   "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js?v="+Date.now()
  ];
  for(const u of urls){
-  try{if(await vybeLoadScript(u,8000)&&window.supabase&&window.supabase.createClient)return true}catch(e){}
+  try{if(await vybeLoadScript(u,3000)&&window.supabase&&window.supabase.createClient)return true}catch(e){}
  }
  return !!(window.supabase&&window.supabase.createClient);
 }
 async function init(){
+ vybeHideSplash();
  try{
   if(!(await vybeEnsureSupabase()))throw new Error("Supabase не загрузился. Проверь интернет и обнови страницу.");
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
@@ -1418,6 +1443,9 @@ function setChatUI(id,name,avatar,type){
  // сохранить черновик предыдущего чата
  saveDraft();
  messageLoadToken++;
+ // Чистим ленту при смене чата: узлы прошлого диалога не должны
+ // висеть в DOM, пока грузится новый (экономия памяти на слабых устройствах).
+ {const _mbox=$("messages");if(_mbox)_mbox.innerHTML='<div class="empty">Загрузка сообщений…</div>'}
  currentChat=id;currentType=type;currentGroup=type==="group"?id:null;
  $("chatTitle").textContent=name;
  if(type !== "saved"){
@@ -2678,8 +2706,8 @@ window.vybeSel=async(table,column,id,type)=>{
  if(!id || id === "saved" || String(id).length < 30){
    return {data: [], error: null};
  }
- const lk=table+":"+id;if(window._vybeLk!==lk){window._vybeLk=lk;window.vybeLimit=100;window.vybeHasMore=false}
- const lim=window.vybeLimit||100;
+ const lk=table+":"+id;if(window._vybeLk!==lk){window._vybeLk=lk;window.vybeLimit=50;window.vybeHasMore=false}
+ const lim=window.vybeLimit||50;
  const fin=x=>{if(!x.error&&x.data)window.vybeHasMore=x.data.length>=lim;return x};
  const q=c=>supabaseClient.from(table).select(c).eq(column,id).order("created_at",{ascending:false}).limit(lim);
  const base="id,sender_id,content,created_at,image_url,edited_at",rep=base+",reply_to,reply_preview";

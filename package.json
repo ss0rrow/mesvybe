@@ -21,6 +21,7 @@
     "@capacitor/core": "^9.2.0",
     "@capacitor/local-notifications": "^9.0.1",
     "@capacitor/push-notifications": "^9.0.2",
+    "@capacitor/splash-screen": "9.0.3",
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {
