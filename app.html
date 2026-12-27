@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612272100">
+<meta name="vybe-build" content="202612272200">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -920,6 +920,12 @@ async function startApp(u){
   // Плавающий оверлей тоже восстанавливает последний открытый чат —
   // иначе окно всплывает на списке контактов и переписка «пропадает».
   restoreLastChat();
+  // Страховка для ?floating=1: если чат открылся, но лента застряла
+  // на «Загрузка сообщений…» (медленная сеть/инициализация), дёргаем
+  // loadMessages ещё раз — скелетон не должен висеть вечно.
+  if(/[?&]floating=/.test(location.search))setTimeout(()=>{
+   try{if(currentChat&&typeof loadMessages==="function")Promise.resolve(loadMessages()).catch(()=>{})}catch(e){}
+  },2000);
   touchLastSeen();
   // периодически обновляем last_seen
   if(!window._lastSeenTimer) window._lastSeenTimer = setInterval(touchLastSeen, 60000);
@@ -1472,6 +1478,28 @@ async function restoreLastChat(){
  }catch(e){console.warn("Восстановление чата:",e)}
 }
 
+// Страж от вечного скелетона: если через 3с в ленте всё ещё нет
+// ни одного .message-row — делаем до 2 повторных loadMessages, а
+// затем показываем «Сообщений пока нет» вместо полос-заглушек.
+let _msgWatchdog=null;
+function vybeWatchMessages(){
+ clearTimeout(_msgWatchdog);window._msgRetries=0;
+ _msgWatchdog=setTimeout(vybeMsgWatchdogTick,3000);
+}
+function vybeMsgWatchdogTick(){
+ try{
+  const el=$("messages");if(!el||!currentChat)return;
+  if(el.querySelector(".message-row"))return;
+  if(!/Загрузка/.test(el.textContent||""))return; // уже не скелетон
+  if((window._msgRetries||0)<2){
+   window._msgRetries=(window._msgRetries||0)+1;
+   Promise.resolve(loadMessages()).catch(()=>{}).finally(vybeWatchMessages);
+   return;
+  }
+  el.innerHTML='<div class="empty">Сообщений пока нет</div>';
+ }catch(e){}
+}
+
 function setChatUI(id,name,avatar,type){
  // сохранить черновик предыдущего чата
  saveDraft();
@@ -1479,6 +1507,7 @@ function setChatUI(id,name,avatar,type){
  // Чистим ленту при смене чата: узлы прошлого диалога не должны
  // висеть в DOM, пока грузится новый (экономия памяти на слабых устройствах).
  {const _mbox=$("messages");if(_mbox)_mbox.innerHTML='<div class="empty">Загрузка сообщений…</div>'}
+ vybeWatchMessages();
  currentChat=id;currentType=type;currentGroup=type==="group"?id:null;
  $("chatTitle").textContent=name;
  if(type !== "saved"){
@@ -5639,23 +5668,6 @@ upd();
   });
  }
 })();
-</script>
-<style>
-/* Отладочная метка сборки: видна только в десктоп-приложении
-   (Electron / плавающее окно), чтобы глазами проверить, какой
-   именно new-app.html реально открылся. */
-#vybeBuildBadge{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:14000;background:rgb(0 0 0/.6);color:#fff;font:700 11px/1.2 ui-monospace,Consolas,monospace;padding:6px 10px;border-radius:8px;pointer-events:none;opacity:.9;letter-spacing:.5px;border:1px solid rgb(255 255 255/.25)}
-</style>
-<script>
-(function(){try{
- var meta=document.querySelector('meta[name="vybe-build"]');
- var b=meta?meta.getAttribute("content"):"";
- var isDesk=!!window.vybeDesktop||/[?&]floating=/.test(location.search);
- if(!isDesk||!b)return;
- var d=document.createElement("div");d.id="vybeBuildBadge";
- d.textContent="BUILD "+b;
- document.body.appendChild(d);
-}catch(e){}})();
 </script>
 </body>
 </html>
