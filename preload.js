@@ -39,7 +39,8 @@ contextBridge.exposeInMainWorld('vybeDesktop', {
   notify: (title, body, extra) => notifyDesktop(title, body, extra),
   onModeChange: (cb) => ipcRenderer.on('vybe:overlay-mode', (_e, m) => cb(m)),
   onOpenChat: (cb) => ipcRenderer.on('vybe:open-chat', (_e, x) => cb(x)),
-  onWinState: (cb) => ipcRenderer.on('vybe:win-state', (_e, s) => cb(s))
+  onWinState: (cb) => ipcRenderer.on('vybe:win-state', (_e, s) => cb(s)),
+  onWinModeChanged: (cb) => ipcRenderer.on('vybe:window-mode-changed', () => cb())
 });
 
 function injectOverlayUI() {

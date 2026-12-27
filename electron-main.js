@@ -252,6 +252,16 @@ function sendMode() {
   }
 }
 
+// Сразу после setBounds просим рендерер пересобрать текстуру чата:
+// invalidate() заставляет Chromium перерисовать кадр, а событие
+// 'vybe:window-mode-changed' даёт странице шанс почистить GPU-хинты
+// (will-change/translateZ/contain) и перерендерить ленту сообщений.
+function repaintWebContents() {
+  if (!win || win.isDestroyed()) return;
+  try { win.webContents.invalidate(); } catch (e) {}
+  try { win.webContents.send('vybe:window-mode-changed'); } catch (e) {}
+}
+
 function updateTitleBarChrome(on) {
   if (!win || win.isDestroyed()) return;
   if (process.platform === 'darwin') {
@@ -285,6 +295,7 @@ async function setOverlay(on) {
     win.setVisibleOnAllWorkspaces(false, { visibleOnFullScreen: false });
     const b = chatBounds(NORMAL_SIZE);
     await win.setBounds({ x: b.x, y: b.y, width: b.width, height: b.height });
+    repaintWebContents();
     sendMode();
     return;
   }
@@ -296,6 +307,7 @@ async function setOverlay(on) {
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   await win.setBounds(overlayBounds());
+  repaintWebContents();
   win.show();
   win.focus();
   sendMode();
@@ -305,6 +317,7 @@ async function collapse() {
   if (!win || win.isDestroyed() || !overlayOn || collapsed) return;
   collapsed = true;
   await win.setBounds(chatBounds(BALL_SIZE));
+  repaintWebContents();
   win.blur();
   sendMode();
 }
@@ -313,6 +326,7 @@ async function expand() {
   if (!win || win.isDestroyed() || !overlayOn || !collapsed) return;
   collapsed = false;
   await win.setBounds(overlayBounds());
+  repaintWebContents();
   win.focus();
   sendMode();
 }
@@ -330,6 +344,9 @@ function createWindow() {
     minHeight: 620,
     title: 'Vybe',
     backgroundColor: BG,
+    // transparent:false обязателен: setOpacity() на Windows работает
+    // только у непрозрачных окон.
+    transparent: false,
     show: false,
     autoHideMenuBar: true,
     titleBarStyle: 'hidden',
@@ -498,6 +515,7 @@ ipcMain.handle('vybe:reset-overlay-bounds', async () => {
   try { fs.unlinkSync(floatingBoundsFile()); } catch (e) {}
   if (win && !win.isDestroyed() && overlayOn && !collapsed) {
     await win.setBounds(overlayBounds());
+    repaintWebContents();
   }
   return { ok: true };
 });
