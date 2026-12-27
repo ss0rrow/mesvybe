@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612271500">
+<meta name="vybe-build" content="202612271600">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -4746,6 +4746,33 @@ Object.assign(PAGES,{
    };
    upd();
    body.append(hintEl("Предпросмотр показывает, как окно чата будет выглядеть поверх игры. Значения применяются сразу, без перезапуска."));
+  }
+  if(canDesk){
+   body.append(secEl("Окно чата на ПК"));
+   const opRow=document.createElement("div");opRow.className="sx-slider";
+   opRow.innerHTML='<span class="sx-slabel">Прозрачность плавающего окна</span><input type="range" min="40" max="100" step="1"><span class="sx-sval"></span>';
+   const opInp=opRow.querySelector("input"),opVal=opRow.querySelector(".sx-sval");
+   let ov=parseInt(localStorage.getItem("vybe_float_opacity")||"95",10);
+   if(!isFinite(ov))ov=95;
+   opInp.value=ov;opVal.textContent=ov+"%";
+   opInp.addEventListener("input",()=>{
+    opVal.textContent=opInp.value+"%";
+    localStorage.setItem("vybe_float_opacity",opInp.value);
+    if(desk.setOverlayOpacity)desk.setOverlayOpacity(parseInt(opInp.value,10)/100);
+   });
+   body.append(opRow);
+   body.append(hintEl("Прозрачность применяется, пока включён плавающий режим; в обычном окне она всегда 100%."));
+   const rst=document.createElement("button");
+   rst.type="button";rst.className="smallbtn";rst.textContent="Сбросить размер и позицию окна";
+   rst.onclick=async()=>{
+    rst.disabled=true;
+    try{
+     if(desk.resetOverlayBounds)await desk.resetOverlayBounds();
+     note("appMsg","Размер и позиция плавающего окна сброшены.");
+    }catch(e){showError("appMsg",e)}
+    rst.disabled=false;
+   };
+   body.append(rst);
   }
   if(!canCap&&!canDesk){
    sw.disabled=true;sw.style.opacity=".4";

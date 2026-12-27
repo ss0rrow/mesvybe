@@ -19,6 +19,7 @@ const BALL_SIZE = { width: 56, height: 56 };
 let win = null;
 let overlayOn = false;
 let collapsed = false;
+let overlayOpacity = 1;
 let savedOverlay = null;
 let saveTimer = null;
 let remoteCheckDone = false;
@@ -237,6 +238,14 @@ function chatBounds(size) {
   };
 }
 
+// Прозрачность оверлея: значение приходит из настроек (localStorage
+// на стороне страницы), применяется только пока окно в плавающем
+// режиме; при выходе в обычное окно возвращаем 1.0.
+function applyOverlayOpacity() {
+  if (!win || win.isDestroyed()) return;
+  try { win.setOpacity(overlayOn ? overlayOpacity : 1); } catch (e) {}
+}
+
 function sendMode() {
   if (win && !win.isDestroyed()) {
     win.webContents.send('vybe:overlay-mode', { overlay: overlayOn, collapsed });
@@ -265,6 +274,7 @@ async function setOverlay(on) {
   // В свёрнутом шарике bounds = 56x56, их сохранять нельзя.
   if (!on && overlayOn && !collapsed) persistBoundsNow();
   overlayOn = !!on;
+  applyOverlayOpacity();
   updateTitleBarChrome(overlayOn);
   if (!win || win.isDestroyed()) return;
   if (!overlayOn) {
@@ -471,6 +481,26 @@ ipcMain.handle('vybe:set-overlay', async (_e, on) => {
 });
 
 ipcMain.handle('vybe:get-state', () => ({ overlay: overlayOn, collapsed }));
+
+// Ползунок «Прозрачность плавающего окна» из настроек страницы.
+ipcMain.on('vybe:set-opacity', (_e, v) => {
+  const n = Math.min(1, Math.max(0.4, Number(v)));
+  if (!isFinite(n)) return;
+  overlayOpacity = n;
+  applyOverlayOpacity();
+});
+
+// «Сбросить размер и позицию»: стираем floating-bounds.json и, если
+// оверлей сейчас развёрнут, возвращаем окно в дефолт 380x480 справа
+// внизу экрана.
+ipcMain.handle('vybe:reset-overlay-bounds', async () => {
+  savedOverlay = null;
+  try { fs.unlinkSync(floatingBoundsFile()); } catch (e) {}
+  if (win && !win.isDestroyed() && overlayOn && !collapsed) {
+    await win.setBounds(overlayBounds());
+  }
+  return { ok: true };
+});
 ipcMain.on('vybe:collapse', collapse);
 ipcMain.on('vybe:expand', expand);
 ipcMain.on('vybe:notify-click', (_e, extra) => {

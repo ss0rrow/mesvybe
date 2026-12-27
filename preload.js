@@ -29,6 +29,8 @@ contextBridge.exposeInMainWorld('vybeDesktop', {
   isDesktop: true,
   platform: process.platform,
   setOverlay: (on) => ipcRenderer.invoke('vybe:set-overlay', !!on),
+  setOverlayOpacity: (v) => ipcRenderer.send('vybe:set-opacity', v),
+  resetOverlayBounds: () => ipcRenderer.invoke('vybe:reset-overlay-bounds'),
   getState: () => ipcRenderer.invoke('vybe:get-state'),
   getMode: () => lastMode,
   collapse: () => ipcRenderer.send('vybe:collapse'),
@@ -86,6 +88,14 @@ function applyMode(m) {
   document.documentElement.classList.toggle('vybe-collapsed', collapsedMode);
   document.body.classList.toggle('vybe-collapsed', collapsedMode);
   document.body.classList.toggle('vybe-desktop-overlay', overlayMode);
+  // При входе в оверлей сразу применяем сохранённую прозрачность —
+  // ползунок живёт в localStorage страницы настроек.
+  if (overlayMode) {
+    try {
+      const v = parseInt(localStorage.getItem('vybe_float_opacity') || '95', 10);
+      if (isFinite(v)) ipcRenderer.send('vybe:set-opacity', v / 100);
+    } catch (e) {}
+  }
   // -webkit-app-region управляется только CSS (.chathead/.panelhead drag,
   // кнопки no-drag) — inline-стиль на body мог глушить drag-зоны.
 }
