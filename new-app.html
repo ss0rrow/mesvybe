@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612271400">
+<meta name="vybe-build" content="202612271500">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -5521,6 +5521,14 @@ upd();
   const now=de.classList.contains("floating-compact");
   if(now===on)return;
   on=now;heal();
+  // Окно уже изменило размер — через 150мс сбрасываем overflow и
+  // прокрутку, чтобы текст отрисовался чётко без полос.
+  setTimeout(()=>{
+   try{
+    box.style.overflowY="hidden";void box.offsetHeight;
+    box.style.overflowY="";box.scrollTop=box.scrollHeight;
+   }catch(e){}
+  },150);
  }).observe(de,{attributes:true,attributeFilter:["class"]});
 })();
 </script>

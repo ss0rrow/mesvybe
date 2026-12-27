@@ -14,7 +14,6 @@ const BG = '#1E0F3C';
 const NORMAL_SIZE = { width: 1100, height: 750 };
 const CHAT_SIZE = { width: 380, height: 480 };
 const OVERLAY_MIN = { width: 320, height: 360 };
-const OVERLAY_MAX = { width: 460, height: 620 };
 const BALL_SIZE = { width: 56, height: 56 };
 
 let win = null;
@@ -202,14 +201,25 @@ function scheduleSave() {
   saveTimer = setTimeout(saveOverlay, 400);
 }
 
+// Мгновенная запись текущих bounds в floating-bounds.json —
+// вызывается перед выходом из оверлея и при завершении приложения,
+// чтобы не потерять финальную позицию/размер из-за debounce-таймера.
+function persistBoundsNow() {
+  if (!win || win.isDestroyed()) return;
+  try {
+    const b = win.getBounds();
+    savedOverlay = b;
+    fs.writeFileSync(floatingBoundsFile(), JSON.stringify(b));
+  } catch (e) {}
+}
+
 function overlayBounds() {
   const { workArea } = screen.getPrimaryDisplay();
-  let b = (savedOverlay && typeof savedOverlay === 'object') ? savedOverlay : CHAT_SIZE;
-  // Гигантские bounds, сохранённые старыми версиями, сбрасываем
-  // на компактный дефолт — оверлей не должен растягиваться на весь экран.
-  if ((b.width || 0) > 500 || (b.height || 0) > 700) b = CHAT_SIZE;
-  const width = Math.min(Math.max(b.width || CHAT_SIZE.width, OVERLAY_MIN.width), OVERLAY_MAX.width, workArea.width);
-  const height = Math.min(Math.max(b.height || CHAT_SIZE.height, OVERLAY_MIN.height), OVERLAY_MAX.height, workArea.height);
+  const b = (savedOverlay && typeof savedOverlay === 'object') ? savedOverlay : CHAT_SIZE;
+  // Строго по сохранённым координатам и размеру: пользователь мог сам
+  // растянуть окно — не ограничиваем максимум, только минимум и экран.
+  const width = Math.min(Math.max(b.width || CHAT_SIZE.width, OVERLAY_MIN.width), workArea.width);
+  const height = Math.min(Math.max(b.height || CHAT_SIZE.height, OVERLAY_MIN.height), workArea.height);
   const defX = workArea.x + workArea.width - width - 24;
   const defY = workArea.y + workArea.height - height - 24;
   const x = Math.min(Math.max(b.x == null ? defX : b.x, workArea.x), workArea.x + workArea.width - width);
@@ -250,6 +260,10 @@ function updateTitleBarChrome(on) {
 }
 
 async function setOverlay(on) {
+  // Перед выключением оверлея фиксируем финальные координаты/размер —
+  // следующее включение откроет окно строго в этом месте.
+  // В свёрнутом шарике bounds = 56x56, их сохранять нельзя.
+  if (!on && overlayOn && !collapsed) persistBoundsNow();
   overlayOn = !!on;
   updateTitleBarChrome(overlayOn);
   if (!win || win.isDestroyed()) return;
@@ -257,7 +271,6 @@ async function setOverlay(on) {
     collapsed = false;
     win.setResizable(true);
     win.setMinimumSize(900, 620);
-    win.setMaximumSize(10000, 10000);
     win.setAlwaysOnTop(false);
     win.setVisibleOnAllWorkspaces(false, { visibleOnFullScreen: false });
     const b = chatBounds(NORMAL_SIZE);
@@ -270,7 +283,6 @@ async function setOverlay(on) {
   // Оверлей меньше минимального размера обычного окна — ставим
   // собственные ограничения, чтобы окно можно было тянуть мышкой.
   win.setMinimumSize(OVERLAY_MIN.width, OVERLAY_MIN.height);
-  win.setMaximumSize(OVERLAY_MAX.width, OVERLAY_MAX.height);
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   await win.setBounds(overlayBounds());
@@ -425,6 +437,9 @@ app.on('window-all-closed', () => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
+  // Пишем bounds только из развёрнутого оверлея — в свёрнутом
+  // шарике getBounds() вернул бы 56x56 и затёр сохраненное окно.
+  try { if (overlayOn && !collapsed) persistBoundsNow(); } catch (e) {}
   // Тихая установка скачанного обновления оболочки (NSIS /S).
   if (shellUpdatePending && process.platform === 'win32') {
     try {
