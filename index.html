@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612271800">
+<meta name="vybe-build" content="202612271900">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -830,6 +830,20 @@ function openModal(html,saveFn){
 function closeModal(){$("modal").style.display="none";applyTheme(profile?.theme||"system")}
 $("modalCancel").onclick=closeModal;
 $("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal()});
+// Escape закрывает верхний слой: сначала внутренний «Назад» настроек,
+// затем сам модальный экран. Световые окна (фото/вьювер) не трогаем.
+addEventListener("keydown",e=>{
+ if(e.key!=="Escape")return;
+ const lb=$("photoLightbox");
+ if(lb&&lb.style.display==="flex")return;
+ const vv=document.getElementById("vybeViewer");
+ if(vv&&vv.classList.contains("on"))return;
+ const m=$("modal");
+ if(!m||m.style.display!=="flex")return;
+ e.stopPropagation();
+ if(window.vybeSettingsBack&&window.vybeSettingsBack())return;
+ closeModal();
+},true);
 
 function openLightbox(url){if(!url)return;$("lightboxImage").src=url;$("photoLightbox").style.display="flex"}
 function closeLightbox(){$("photoLightbox").style.display="none";$("lightboxImage").src=""}
@@ -5281,6 +5295,14 @@ function vybeMaybeNotify(m,type,chatId){
  const isOpen=(typeof vybeChatMatch==="function")&&vybeChatMatch(chatId,type);
  const mode=(window.vybeDesktop&&vybeDesktop.getMode)?vybeDesktop.getMode():null;
  const collapsed=!!(mode&&mode.overlay&&mode.collapsed);
+ // Два окна (основное + плавающий чат) живут одновременно: когда
+ // плавающий режим включён, основное окно скрыто и уведомлять должно
+ // только плавающее — иначе уведомления приходят дублями.
+ const isFloatPage=/[?&]floating=/.test(location.search);
+ if(!isFloatPage&&mode&&mode.overlay)return;
+ // И наоборот: скрытое плавающее окно не должно дублировать
+ // уведомления/звуки основного, когда оверлей выключен.
+ if(isFloatPage&&mode&&!mode.overlay)return;
  // Не тревожим только если окно в фокусе, чат открыт и ПК-оверлей не свёрнут в шарик
  if(!document.hidden&&document.hasFocus()&&isOpen&&!collapsed)return;
  vybeNotifySound();

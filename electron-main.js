@@ -1,6 +1,7 @@
 const { app, BrowserWindow, globalShortcut, ipcMain, session, screen, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { pathToFileURL } = require('url');
 
 app.setAppUserModelId('Vybe');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
@@ -17,6 +18,10 @@ const OVERLAY_MIN = { width: 320, height: 360 };
 const BALL_SIZE = { width: 56, height: 56 };
 
 let win = null;
+// Плавающий чат — ОТДЕЛЬНОЕ безрамочное окно. Основное окно при этом
+// просто скрывается (hide), поэтому его буфер кадра и 'resize'-события
+// больше не участвуют в геометрии оверлея и не портят текстуру чата.
+let floatingWin = null;
 let overlayOn = false;
 let collapsed = false;
 let overlayOpacity = 1;
@@ -87,6 +92,9 @@ async function checkRemoteAppUpdate() {
       }
     } catch (e) {}
     if (win && !win.isDestroyed()) win.loadFile(CACHED_APP_FILE());
+    if (floatingWin && !floatingWin.isDestroyed()) {
+      try { floatingWin.loadURL(pathToFileURL(CACHED_APP_FILE()).href + '?floating=1'); } catch (e) {}
+    }
   } catch (e) {}
 }
 
@@ -186,15 +194,12 @@ function loadOverlay() {
   }
 }
 
+// Все операции с floating-bounds.json идут ТОЛЬКО через floatingWin —
+// основное окно скрыто и этот файл вообще не трогает.
 function saveOverlay() {
-  if (!win || win.isDestroyed() || !overlayOn || collapsed) return;
+  if (!floatingWin || floatingWin.isDestroyed() || !overlayOn || collapsed) return;
   try {
-    const b = win.getBounds();
-    // Страховка от перезаписи floating-bounds.json развёрнутым
-    // окном: сохраняем ТОЛЬКО настоящие размеры плавающего окна.
-    if (b.width >= 650 || b.height >= 750) return;
-    // Обновляем и память, и диск: иначе overlayBounds() при повторном
-    // включении брал устаревшие bounds, прочитанные при старте приложения.
+    const b = floatingWin.getBounds();
     savedOverlay = b;
     fs.writeFileSync(floatingBoundsFile(), JSON.stringify(b));
   } catch (e) {}
@@ -206,12 +211,13 @@ function scheduleSave() {
 }
 
 // Мгновенная запись текущих bounds в floating-bounds.json —
-// вызывается перед выходом из оверлея и при завершении приложения,
-// чтобы не потерять финальную позицию/размер из-за debounce-таймера.
+// вызывается перед скрытием плавающего окна и при завершении
+// приложения, чтобы не потерять позицию из-за debounce-таймера.
 function persistBoundsNow() {
-  if (!win || win.isDestroyed()) return;
+  if (!floatingWin || floatingWin.isDestroyed()) return;
   try {
-    const b = win.getBounds();
+    const b = floatingWin.getBounds();
+    if (b.width < 8 || b.height < 8) return; // окно уже свёрнуто/убито
     savedOverlay = b;
     fs.writeFileSync(floatingBoundsFile(), JSON.stringify(b));
   } catch (e) {}
@@ -241,113 +247,90 @@ function chatBounds(size) {
   };
 }
 
-// Прозрачность оверлея: значение приходит из настроек (localStorage
-// на стороне страницы), применяется только пока окно в плавающем
-// режиме; при выходе в обычное окно возвращаем 1.0.
+// Прозрачность плавающего окна: значение приходит из настроек
+// (localStorage на стороне страницы) и применяется к floatingWin.
 function applyOverlayOpacity() {
-  if (!win || win.isDestroyed()) return;
-  try { win.setOpacity(overlayOn ? overlayOpacity : 1); } catch (e) {}
+  if (!floatingWin || floatingWin.isDestroyed()) return;
+  try { floatingWin.setOpacity(overlayOn ? overlayOpacity : 1); } catch (e) {}
 }
 
+// Режим оверлея рассылаем ОБОИМ окнам: плавающему — для floating-compact
+// и кнопок управления, основному — чтобы тумблер в настройках знал
+// актуальное состояние (на случай, если настройки открыты в нём).
 function sendMode() {
-  if (win && !win.isDestroyed()) {
-    win.webContents.send('vybe:overlay-mode', { overlay: overlayOn, collapsed });
+  const m = { overlay: overlayOn, collapsed };
+  for (const w of [win, floatingWin]) {
+    if (w && !w.isDestroyed()) {
+      try { w.webContents.send('vybe:overlay-mode', m); } catch (e) {}
+    }
   }
 }
 
 // Сразу после setBounds просим рендерер пересобрать текстуру чата:
 // invalidate() заставляет Chromium перерисовать кадр, а события
 // 'vybe:window-mode-changed' и 'vybe:force-rerender-chat' дают странице
-// шанс почистить GPU-хинты (will-change/translateZ/contain) и
-// полностью перерендерить ленту сообщений.
+// шанс почистить GPU-хинты и полностью перерендерить ленту сообщений.
 function repaintWebContents(force) {
-  if (!win || win.isDestroyed()) return;
-  try { win.webContents.invalidate(); } catch (e) {}
-  try { win.webContents.send('vybe:window-mode-changed'); } catch (e) {}
+  if (!floatingWin || floatingWin.isDestroyed()) return;
+  try { floatingWin.webContents.invalidate(); } catch (e) {}
+  try { floatingWin.webContents.send('vybe:window-mode-changed'); } catch (e) {}
   if (force) {
-    try { win.webContents.send('vybe:force-rerender-chat'); } catch (e) {}
+    try { floatingWin.webContents.send('vybe:force-rerender-chat'); } catch (e) {}
   }
-}
-
-function updateTitleBarChrome(on) {
-  if (!win || win.isDestroyed()) return;
-  if (process.platform === 'darwin') {
-    try { win.setWindowButtonVisibility(!on); } catch (e) {}
-    return;
-  }
-  try {
-    // В плавающем режиме прячем системные кнопки Windows полностью:
-    // нулевой overlay и прозрачные символы убирают регион WCO,
-    // остаются только наши кнопки в шапке чата.
-    win.setTitleBarOverlay(on
-      ? { color: '#00000000', symbolColor: '#00000000', height: 0 }
-      : { color: '#0E0F12', symbolColor: '#cfc4ee', height: 34 });
-  } catch (e) {}
 }
 
 async function setOverlay(on) {
-  // Перед выключением оверлея фиксируем финальные координаты/размер —
-  // следующее включение откроет окно строго в этом месте.
+  // Перед скрытием плавающего окна фиксируем его финальные
+  // координаты/размер — следующее открытие будет строго в этом месте.
   // В свёрнутом шарике bounds = 56x56, их сохранять нельзя.
   if (!on && overlayOn && !collapsed) {
-    // Принудительно фиксируем финальные координаты плавающего окна
-    // ДО того, как начнём разворачивать его обратно в полноразмерный
-    // режим — последующие события 'resize'/'move' уже не должны
-    // перезаписать floating-bounds.json размерами обычного окна.
     persistBoundsNow();
     clearTimeout(saveTimer);
   }
   overlayOn = !!on;
   applyOverlayOpacity();
-  updateTitleBarChrome(overlayOn);
-  if (!win || win.isDestroyed()) return;
-  if (!overlayOn) {
+  if (!on) {
     collapsed = false;
-    win.setResizable(true);
-    win.setMinimumSize(900, 620);
-    win.setAlwaysOnTop(false);
-    win.setVisibleOnAllWorkspaces(false, { visibleOnFullScreen: false });
-    const b = chatBounds(NORMAL_SIZE);
-    await win.setBounds({ x: b.x, y: b.y, width: b.width, height: b.height });
-    repaintWebContents();
+    if (floatingWin && !floatingWin.isDestroyed()) floatingWin.hide();
+    if (!win || win.isDestroyed()) createWindow();
+    if (win && !win.isDestroyed()) { win.show(); win.focus(); }
     sendMode();
     return;
   }
   collapsed = false;
-  win.setResizable(true);
-  // Оверлей меньше минимального размера обычного окна — ставим
-  // собственные ограничения, чтобы окно можно было тянуть мышкой.
-  win.setMinimumSize(OVERLAY_MIN.width, OVERLAY_MIN.height);
-  win.setAlwaysOnTop(true, 'screen-saver');
-  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  await win.setBounds(overlayBounds());
+  if (!floatingWin || floatingWin.isDestroyed()) createFloatingWindow();
+  if (!floatingWin || floatingWin.isDestroyed()) { overlayOn = false; sendMode(); return; }
+  // Строго по сохранённым координатам и размеру из floating-bounds.json.
+  floatingWin.setBounds(overlayBounds());
+  floatingWin.setOpacity(overlayOpacity);
+  floatingWin.show();
+  floatingWin.focus();
+  if (win && !win.isDestroyed()) win.hide();
   repaintWebContents(true);
-  win.show();
-  win.focus();
   sendMode();
 }
 
 async function collapse() {
-  if (!win || win.isDestroyed() || !overlayOn || collapsed) return;
+  if (!floatingWin || floatingWin.isDestroyed() || !overlayOn || collapsed) return;
   collapsed = true;
-  await win.setBounds(chatBounds(BALL_SIZE));
+  await floatingWin.setBounds(chatBounds(BALL_SIZE));
   repaintWebContents();
-  win.blur();
+  floatingWin.blur();
   sendMode();
 }
 
 async function expand() {
-  if (!win || win.isDestroyed() || !overlayOn || !collapsed) return;
+  if (!floatingWin || floatingWin.isDestroyed() || !overlayOn || !collapsed) return;
   collapsed = false;
-  await win.setBounds(overlayBounds());
+  await floatingWin.setBounds(overlayBounds());
   repaintWebContents(true);
-  win.focus();
+  floatingWin.focus();
   sendMode();
 }
 
 function toggleOverlay() {
-  // Первое нажатие — компактный оверлей, повторное — полный выход
-  // из оверлея обратно в обычный полноразмерный режим (без сворачивания в шарик).
+  // Первое нажатие — компактный плавающий чат, повторное — обратно
+  // в обычный полноразмерный режим.
   setOverlay(!overlayOn);
 }
 
@@ -419,11 +402,81 @@ function createWindow() {
   // Успешная отрисовка — сбрасываем счётчик фолбэков.
   win.webContents.on('did-finish-load', () => { failReloads = 0; });
 
-  win.on('resize', () => { scheduleSave(); sendWinState(); });
+  win.on('resize', sendWinState);
   win.on('maximize', sendWinState);
   win.on('unmaximize', sendWinState);
-  win.on('move', scheduleSave);
-  win.on('closed', () => { win = null; });
+  win.on('closed', () => {
+    win = null;
+    // Скрытое плавающее окно не даёт сработать window-all-closed —
+    // закрываем его тоже, иначе приложение останется невидимым в фоне.
+    if (floatingWin && !floatingWin.isDestroyed() && !overlayOn) floatingWin.close();
+  });
+}
+
+function floatingAppUrl() {
+  // Тот же new-app.html, но с ?floating=1 — страница сама вешает
+  // .floating-compact и восстанавливает последний открытый чат.
+  return pathToFileURL(startAppFile()).href + '?floating=1';
+}
+
+function createFloatingWindow() {
+  floatingWin = new BrowserWindow({
+    width: CHAT_SIZE.width,
+    height: CHAT_SIZE.height,
+    minWidth: OVERLAY_MIN.width,
+    minHeight: OVERLAY_MIN.height,
+    title: 'Vybe',
+    frame: false,
+    transparent: false,
+    resizable: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    show: false,
+    backgroundColor: BG,
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      devTools: false,
+      v8CacheOptions: 'code',
+      webSecurity: false,
+      backgroundThrottling: false
+    }
+  });
+
+  floatingWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  floatingWin.loadURL(floatingAppUrl());
+
+  // Геометрия пишется ТОЛЬКО отсюда — основное окно файл не трогает.
+  floatingWin.on('resize', scheduleSave);
+  floatingWin.on('move', scheduleSave);
+
+  // Крестик/Alt+F4 в безрамочном окне = выход из плавающего режима,
+  // а не уничтожение окна (иначе чат бы «исчез» без возврата основного).
+  floatingWin.on('close', (e) => {
+    if (overlayOn) {
+      e.preventDefault();
+      setOverlay(false);
+    }
+  });
+  floatingWin.on('closed', () => {
+    floatingWin = null;
+    if (overlayOn) {
+      overlayOn = false;
+      collapsed = false;
+      sendMode();
+      if (!win || win.isDestroyed()) createWindow();
+      if (win && !win.isDestroyed()) { win.show(); win.focus(); }
+    }
+  });
+
+  // Фолбэк при сбое загрузки — bundled-файл без hot-кэша.
+  floatingWin.webContents.on('did-fail-load', (_e, code, _d, _u, isMainFrame) => {
+    if (!isMainFrame || code === -3 || !floatingWin || floatingWin.isDestroyed()) return;
+    try { floatingWin.loadURL(pathToFileURL(BUNDLED_APP_FILE()).href + '?floating=1'); } catch (e) {}
+  });
 }
 
 app.whenReady().then(() => {
@@ -496,14 +549,24 @@ function sendWinState() {
   }
 }
 
-ipcMain.on('vybe:win-control', (_e, action) => {
-  if (!win || win.isDestroyed()) return;
+ipcMain.on('vybe:win-control', (e, action) => {
+  // Определяем окно-отправитель: в безрамочном плавающем окне кнопки
+  // управления делают своё (свернуть в шарик / развернуть / выйти),
+  // в основном — стандартные win.minimize/maximize/close.
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (!w || w.isDestroyed()) return;
+  if (w === floatingWin) {
+    if (action === 'minimize') collapse();
+    else if (action === 'maximize') { if (collapsed) expand(); }
+    else if (action === 'close') setOverlay(false);
+    return;
+  }
   try {
-    if (action === 'minimize') win.minimize();
-    else if (action === 'maximize') win.isMaximized() ? win.unmaximize() : win.maximize();
-    else if (action === 'close') win.close();
+    if (action === 'minimize') w.minimize();
+    else if (action === 'maximize') w.isMaximized() ? w.unmaximize() : w.maximize();
+    else if (action === 'close') w.close();
     sendWinState();
-  } catch (e) {}
+  } catch (err) {}
 });
 
 ipcMain.handle('vybe:set-overlay', async (_e, on) => {
@@ -527,8 +590,8 @@ ipcMain.on('vybe:set-opacity', (_e, v) => {
 ipcMain.handle('vybe:reset-overlay-bounds', async () => {
   savedOverlay = null;
   try { fs.unlinkSync(floatingBoundsFile()); } catch (e) {}
-  if (win && !win.isDestroyed() && overlayOn && !collapsed) {
-    await win.setBounds(overlayBounds());
+  if (floatingWin && !floatingWin.isDestroyed() && overlayOn && !collapsed) {
+    await floatingWin.setBounds(overlayBounds());
     repaintWebContents();
   }
   return { ok: true };
@@ -536,9 +599,12 @@ ipcMain.handle('vybe:reset-overlay-bounds', async () => {
 ipcMain.on('vybe:collapse', collapse);
 ipcMain.on('vybe:expand', expand);
 ipcMain.on('vybe:notify-click', (_e, extra) => {
-  if (!win || win.isDestroyed()) return;
-  if (win.isMinimized()) win.restore();
-  win.show();
-  win.focus();
-  if (extra) win.webContents.send('vybe:open-chat', extra);
+  // Клик по уведомлению открывает чат там, где он сейчас виден:
+  // в плавающем окне (оно поверх всех) или в основном окне.
+  const target = (overlayOn && floatingWin && !floatingWin.isDestroyed()) ? floatingWin : win;
+  if (!target || target.isDestroyed()) return;
+  if (target.isMinimized()) target.restore();
+  target.show();
+  target.focus();
+  if (extra) target.webContents.send('vybe:open-chat', extra);
 });
