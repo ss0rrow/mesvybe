@@ -111,8 +111,22 @@ async function publishExeRelease(version, latestYmlPath) {
   }
   const upload = async (file, name) => {
     const buf = fs.readFileSync(file);
-    await api('POST', rel.upload_url.split('{')[0] + '?name=' + encodeURIComponent(name),
-      token, buf, true);
+    const url = rel.upload_url.split('{')[0] + '?name=' + encodeURIComponent(name);
+    // exe ~130MB: node fetch периодически обрывается — большие файлы
+    // заливаем через curl.exe (на Windows он есть в System32).
+    if (buf.length > 20 * 1024 * 1024 && process.platform === 'win32') {
+      execFileSync('curl.exe', [
+        '-sS', '--retry', '3', '--retry-delay', '5',
+        '-X', 'POST',
+        '-H', 'Authorization: token ' + token,
+        '-H', 'Accept: application/vnd.github+json',
+        '-H', 'Content-Type: application/octet-stream',
+        '--data-binary', '@' + file,
+        url
+      ], { stdio: 'inherit' });
+    } else {
+      await api('POST', url, token, buf, true);
+    }
     console.log('  asset: ' + name + ' (' + (buf.length / 1048576).toFixed(1) + ' MB)');
   };
   const dist = path.join(ROOT, 'dist');

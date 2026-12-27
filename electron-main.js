@@ -251,7 +251,6 @@ async function setOverlay(on) {
   if (!win || win.isDestroyed()) return;
   if (!overlayOn) {
     collapsed = false;
-    try { win.webContents.setFrameRate(60); } catch (e) {}
     win.setResizable(true);
     win.setMinimumSize(900, 620);
     win.setAlwaysOnTop(false);
@@ -279,16 +278,12 @@ async function collapse() {
   collapsed = true;
   await win.setBounds(chatBounds(BALL_SIZE));
   win.blur();
-  // В свёрнутом шарике рендерер почти ничего не делает — снимаем
-  // лишнюю нагрузку, чтобы не раздувать память на слабых ПК.
-  try { win.webContents.setFrameRate(10); } catch (e) {}
   sendMode();
 }
 
 async function expand() {
   if (!win || win.isDestroyed() || !overlayOn || !collapsed) return;
   collapsed = false;
-  try { win.webContents.setFrameRate(60); } catch (e) {}
   await win.setBounds(overlayBounds());
   win.focus();
   sendMode();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612271200">
+<meta name="vybe-build" content="202612271300">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -428,6 +428,10 @@ button:not(:disabled):active{transform:scale(.93)}
 .floating-compact .layout.chat-open .panel{display:none}
 .floating-compact .layout.chat-open .chat{display:flex}
 .floating-compact .backbtn{display:grid}
+/* Анти-артефакт GPU: в плавающем окне отключаем will-change у пузырей —
+   при смене размера/композитинга окна он растягивал текстуру чата
+   в горизонтальные полосы. */
+.floating-compact .messages .message-row .bubble{will-change:auto}
 
 /* ===== Telegram-style polish ===== */
 .panelhead,.chathead{background:var(--bg)}
@@ -5486,6 +5490,27 @@ box.addEventListener("scroll",upd,{passive:true});
 new MutationObserver(upd).observe(box,{childList:true});
 jump.onclick=()=>{box.scrollTo({top:box.scrollHeight,behavior:"smooth"});jump.querySelector(".sj-badge").classList.add("hidden")};
 upd();
+})();
+</script>
+<script>
+/* Плавающий режим (ПК-оверлей / Android): при переключении
+   .floating-compact принудительно перерисовываем текстуру ленты
+   сообщений — иначе Chromium растягивал её в полосы после смены
+   размера и композитинга окна. */
+(()=>{
+ const de=document.documentElement,box=document.getElementById("messages");
+ if(!box)return;
+ let on=de.classList.contains("floating-compact");
+ const heal=()=>{
+  box.querySelectorAll(".swiping").forEach(r=>r.classList.remove("swiping"));
+  box.querySelectorAll("*").forEach(el=>{if(el.style.willChange)el.style.willChange="auto"});
+  void box.offsetHeight;
+ };
+ new MutationObserver(()=>{
+  const now=de.classList.contains("floating-compact");
+  if(now===on)return;
+  on=now;heal();
+ }).observe(de,{attributes:true,attributeFilter:["class"]});
 })();
 </script>
 </body>
