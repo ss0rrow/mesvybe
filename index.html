@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612271700">
+<meta name="vybe-build" content="202612271800">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -434,6 +434,9 @@ button:not(:disabled):active{transform:scale(.93)}
    при смене размера/композитинга окна он растягивал текстуру чата
    в горизонтальные полосы. */
 .floating-compact .messages .message-row .bubble{will-change:auto}
+/* Полный запрет GPU-хинтов на чате и пузырях в плавающем окне —
+   именно они заставляли Chromium растягивать текстуру в полосы. */
+.floating-compact .messages,.floating-compact .message-row,.floating-compact .bubble{will-change:auto;backdrop-filter:none;border-image:none}
 
 /* ===== Telegram-style polish ===== */
 .panelhead,.chathead{background:var(--bg)}
@@ -4107,7 +4110,7 @@ markDays();
 .sx-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 16px calc(28px + env(safe-area-inset-bottom,0px))}
 /* Единый стандарт плашек: .sx-group — прозрачная колонка, каждый
    .sx-row/.sx-field/.sx-empty/.sx-slider внутри — отдельная карточка. */
-.sx-group{margin:0;display:flex;flex-direction:column;gap:10px}
+.sx-group{margin:0;display:flex;flex-direction:column;gap:14px}
 .sx-cap{margin:0 6px 8px;font-size:12px;color:var(--mut);text-transform:none}
 .sx-hint{margin:2px 6px 14px;font-size:12px;color:var(--mut);line-height:1.45}
 .sx-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:left;font-size:15px}
@@ -5581,6 +5584,26 @@ upd();
  // отдельно, т.к. класс floating-compact мог не меняться.
  if(window.vybeDesktop&&typeof vybeDesktop.onWinModeChanged==="function"){
   vybeDesktop.onWinModeChanged(()=>repaint(120));
+ }
+ // Жёсткий сброс GPU-буфера кадра: полностью очищаем ленту и через
+ // requestAnimationFrame перерендериваем все сообщения текущего чата.
+ if(window.vybeDesktop&&typeof vybeDesktop.onForceRerender==="function"){
+  vybeDesktop.onForceRerender(()=>{
+   setTimeout(()=>{
+    try{
+     box.innerHTML="";
+     requestAnimationFrame(()=>{
+      try{
+       if(currentChat&&typeof loadMessages==="function"){
+        Promise.resolve(loadMessages()).then(()=>{box.scrollTop=box.scrollHeight}).catch(()=>{try{box.scrollTop=box.scrollHeight}catch(e){}});
+       }else{
+        box.innerHTML='<div class="empty">Выбери чат, чтобы начать переписку 💜</div>';
+       }
+      }catch(e){}
+     });
+    }catch(e){}
+   },150);
+  });
  }
 })();
 </script>

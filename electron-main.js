@@ -190,6 +190,9 @@ function saveOverlay() {
   if (!win || win.isDestroyed() || !overlayOn || collapsed) return;
   try {
     const b = win.getBounds();
+    // Страховка от перезаписи floating-bounds.json развёрнутым
+    // окном: сохраняем ТОЛЬКО настоящие размеры плавающего окна.
+    if (b.width >= 650 || b.height >= 750) return;
     // Обновляем и память, и диск: иначе overlayBounds() при повторном
     // включении брал устаревшие bounds, прочитанные при старте приложения.
     savedOverlay = b;
@@ -253,13 +256,17 @@ function sendMode() {
 }
 
 // Сразу после setBounds просим рендерер пересобрать текстуру чата:
-// invalidate() заставляет Chromium перерисовать кадр, а событие
-// 'vybe:window-mode-changed' даёт странице шанс почистить GPU-хинты
-// (will-change/translateZ/contain) и перерендерить ленту сообщений.
-function repaintWebContents() {
+// invalidate() заставляет Chromium перерисовать кадр, а события
+// 'vybe:window-mode-changed' и 'vybe:force-rerender-chat' дают странице
+// шанс почистить GPU-хинты (will-change/translateZ/contain) и
+// полностью перерендерить ленту сообщений.
+function repaintWebContents(force) {
   if (!win || win.isDestroyed()) return;
   try { win.webContents.invalidate(); } catch (e) {}
   try { win.webContents.send('vybe:window-mode-changed'); } catch (e) {}
+  if (force) {
+    try { win.webContents.send('vybe:force-rerender-chat'); } catch (e) {}
+  }
 }
 
 function updateTitleBarChrome(on) {
@@ -282,7 +289,14 @@ async function setOverlay(on) {
   // Перед выключением оверлея фиксируем финальные координаты/размер —
   // следующее включение откроет окно строго в этом месте.
   // В свёрнутом шарике bounds = 56x56, их сохранять нельзя.
-  if (!on && overlayOn && !collapsed) persistBoundsNow();
+  if (!on && overlayOn && !collapsed) {
+    // Принудительно фиксируем финальные координаты плавающего окна
+    // ДО того, как начнём разворачивать его обратно в полноразмерный
+    // режим — последующие события 'resize'/'move' уже не должны
+    // перезаписать floating-bounds.json размерами обычного окна.
+    persistBoundsNow();
+    clearTimeout(saveTimer);
+  }
   overlayOn = !!on;
   applyOverlayOpacity();
   updateTitleBarChrome(overlayOn);
@@ -307,7 +321,7 @@ async function setOverlay(on) {
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   await win.setBounds(overlayBounds());
-  repaintWebContents();
+  repaintWebContents(true);
   win.show();
   win.focus();
   sendMode();
@@ -326,7 +340,7 @@ async function expand() {
   if (!win || win.isDestroyed() || !overlayOn || !collapsed) return;
   collapsed = false;
   await win.setBounds(overlayBounds());
-  repaintWebContents();
+  repaintWebContents(true);
   win.focus();
   sendMode();
 }
