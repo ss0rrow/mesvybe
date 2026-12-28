@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612291700">
+<meta name="vybe-build" content="202612291800">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -4178,15 +4178,18 @@ markDays();
 .sx-back{justify-self:start}
 .sx-done{justify-self:end;font-weight:600}
 .sx-back svg{width:20px;height:20px}
-.sx-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 16px calc(28px + env(safe-area-inset-bottom,0px))}
-/* Единый стандарт плашек: .sx-group — прозрачная колонка, каждый
-   .sx-row/.sx-field/.sx-empty/.sx-slider внутри — отдельная карточка. */
-.sx-group{margin:0;display:flex;flex-direction:column;gap:14px}
+.sx-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px calc(28px + env(safe-area-inset-bottom,0px))}
+/* Единый стандарт плашек в духе Telegram: .sx-group — одна скруглённая
+   карточка, строки внутри разделены тонкими линиями. */
+.sx-group{margin:0 0 14px;display:flex;flex-direction:column;gap:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.sx-group>*+*{border-top:1px solid var(--line)}
+.sx-group>.sx-row,.sx-group>.sx-field,.sx-group>.sx-slider,.sx-group>.sx-empty,.sx-group>.sx-card-btn{border:0;border-radius:0;background:transparent;margin:0}
+.sx-group>.sx-primary{margin:0}
 .sx-cap{margin:0 6px 8px;font-size:12px;color:var(--mut);text-transform:none}
 .sx-hint{margin:2px 6px 14px;font-size:12px;color:var(--mut);line-height:1.45}
-.sx-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:left;font-size:15px}
+.sx-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:left;font-size:15px}
 @media(hover:hover){.sx-row:hover{background:var(--secondary)}}
-.sx-ico{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex-shrink:0;color:var(--fg)}
+.sx-ico{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex-shrink:0;color:var(--fg);background:var(--secondary)}
 .sx-ico svg{width:18px;height:18px}
 .sx-label{flex:1;min-width:0}
 .sx-sub{display:block;color:var(--mut);font-size:12px;margin-top:2px;line-height:1.35}
@@ -4206,10 +4209,10 @@ markDays();
 .sx-field > span{width:92px;flex-shrink:0;color:var(--mut);font-size:14px}
 .modalbox .sx-field input{border:0;border-radius:0;background:transparent;padding:12px 0;text-align:left}
 .modalbox .sx-field input:focus{border:0}
-.sx-hero{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 22px}
-.up-name{font-size:18px;font-weight:700}
+.sx-hero{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0 22px}
+.up-name{font-size:20px;font-weight:750;letter-spacing:-.3px}
 .up-handle{color:var(--mut);font-size:13px;margin-top:-6px}
-.sx-hero .avatar{width:96px;height:96px}
+.sx-hero .avatar{width:104px;height:104px;box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--line)}
 .sx-link{background:none;color:var(--pri);padding:4px 8px;font-weight:600;font-size:14px}
 .sx-primary{display:block;width:100%;margin:0 0 10px;height:48px;border-radius:12px;background:var(--pri);color:var(--on);font-weight:650}
 .sx-body .msg{margin:12px 0 0}
@@ -4288,7 +4291,7 @@ let p=null,cur="main";
 
 function row(icon,tone,label,val,go){
  const b=document.createElement("button");b.type="button";b.className="sx-row";b.dataset.go=go;
- b.innerHTML='<span class="sx-ico" style="background:var(--avatar-'+tone+')">'+icon+'</span><span class="sx-label"></span>'+(val?'<span class="sx-val"></span>':'')+'<span class="sx-chev">'+CHEV+'</span>';
+ b.innerHTML='<span class="sx-ico">'+icon+'</span><span class="sx-label"></span>'+(val?'<span class="sx-val"></span>':'')+'<span class="sx-chev">'+CHEV+'</span>';
  b.querySelector(".sx-label").textContent=label;
  if(val)b.querySelector(".sx-val").textContent=val;
  return b;
