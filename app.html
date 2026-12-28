@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612291500">
+<meta name="vybe-build" content="202612291600">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -141,7 +141,7 @@ svg.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;str
 .message-row.mine{justify-content:flex-end}
 .message-row.pending .bubble{opacity:.85}
 .message-row.pending .time{opacity:.5}
-.bubble{width:fit-content;max-width:min(84%,460px);min-width:0;padding:8px 14px;border-radius:18px 18px 18px 6px;background:var(--card);overflow-wrap:anywhere;user-select:none;-webkit-user-select:none}
+.bubble{width:fit-content;max-width:min(78%,420px);min-width:0;padding:8px 14px;border-radius:18px 18px 18px 6px;background:var(--card);overflow-wrap:anywhere;user-select:none;-webkit-user-select:none}
 .message-row.mine .bubble{background:var(--pri);color:var(--on);border-radius:18px 18px 6px 18px}
 .bubble-text{white-space:pre-wrap;user-select:text}
 .bubble img.message-photo{display:block;max-width:100%;max-height:300px;object-fit:contain;border-radius:14px;cursor:pointer;margin:0 -6px 4px}
@@ -394,11 +394,10 @@ button:not(:disabled):active{transform:scale(.93)}
 .floating-compact .headactions{gap:2px}
 .floating-compact .headactions button,.floating-compact .callbtn{width:30px;height:30px;min-width:30px}
 .floating-compact .headactions button svg.icon,.floating-compact .callbtn svg{width:16px;height:16px}
-#floatSettingsBtn{display:none}
-.floating-compact #floatSettingsBtn{display:grid}
+
 .floating-compact .messages{padding:8px!important;gap:4px;width:100%;max-width:100%;overflow-x:hidden;box-sizing:border-box}
 .floating-compact .message-row{max-width:100%;overflow:hidden}
-.floating-compact .bubble{max-width:82%;padding:5px 9px;border-radius:12px 12px 12px 4px;word-break:break-word;overflow-wrap:anywhere}
+.floating-compact .bubble{max-width:76%;padding:5px 9px;border-radius:12px 12px 12px 4px;word-break:break-word;overflow-wrap:anywhere}
 .floating-compact .message-row.mine .bubble{border-radius:12px 12px 4px 12px}
 .floating-compact .message-row .bubble .bubble-text{font-size:12px}
 .floating-compact .bubble img.message-photo{max-height:160px}
@@ -547,7 +546,6 @@ if(/[?&]floating=/.test(location.search)){
      </div>
      <button id="callAudioBtn" class="callbtn hidden" type="button" aria-label="Аудиозвонок" title="Аудиозвонок"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg></button>
      <button id="callVideoBtn" class="callbtn hidden" type="button" aria-label="Видеозвонок" title="Видеозвонок"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 8-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg></button>
-     <button id="floatSettingsBtn" class="callbtn" type="button" aria-label="Настройки" title="Настройки"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
      <button id="chatInfoButton" type="button" aria-label="Информация о чате" title="Информация о чате"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
     </div>
    </div>
@@ -2924,19 +2922,41 @@ async function forward(m,r){
   if(error)throw error;closeModal();note("appMsg","Переслано");loadConversations&&loadConversations();
  }catch(e){showError("appMsg",e)}
 }
-// ---- поиск по чату
+// ---- поиск по чату (как в Telegram: строка над сообщениями,
+//      счётчик совпадений и стрелки вверх/вниз)
 const sb=document.createElement("button");sb.type="button";sb.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';sb.setAttribute("aria-label","Поиск по чату");sb.title="Поиск по чату";document.querySelector(".headactions").prepend(sb);
-sb.onclick=()=>{
- if(!currentChat)return;const id=currentChat,g=currentType==="group";
- openModal('<h2>Поиск</h2><input id="srchQ" placeholder="Слово или фраза" autocomplete="off"><div class="message-menu" id="srchRes"></div>');
- let t;$("srchQ").oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{
-  const q=$("srchQ").value.trim(),box=$("srchRes");box.innerHTML="";if(q.length<2)return;
-  const {data,error}=await supabaseClient.from(g?"group_messages":"messages").select("id,content,created_at").eq(g?"group_id":"conversation_id",id).ilike("content","%"+q.replace(/[\\%_]/g,"\\$&")+"%").order("created_at",{ascending:false}).limit(30);
-  if(error){box.textContent=error.message;return}
-  if(!data.length){box.textContent="Ничего не найдено";return}
-  data.forEach(m=>{const b=document.createElement("button");b.type="button";b.textContent=new Date(m.created_at).toLocaleDateString("ru-RU")+" · "+m.content.slice(0,70);b.onclick=()=>{closeModal();if(!flash(m.id))window.vybeJump(m.id)};box.append(b)});
- },350)};$("srchQ").focus();
-};
+const findBar=document.createElement("div");findBar.id="chatFind";findBar.className="hidden";
+findBar.innerHTML='<input id="cfQ" placeholder="Поиск по чату" autocomplete="off">'
+ +'<span class="cf-count" id="cfCount"></span>'
+ +'<button type="button" id="cfPrev" aria-label="Предыдущее совпадение" title="Старее"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>'
+ +'<button type="button" id="cfNext" aria-label="Следующее совпадение" title="Новее"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>'
+ +'<button type="button" id="cfClose" aria-label="Закрыть поиск"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>';
+$("messages").before(findBar);
+const cfQ=$("cfQ"),cfCount=$("cfCount"),cf={ids:[],i:-1,t:null,hold:0};
+const cfShow=on=>{findBar.classList.toggle("hidden",!on);if(on)setTimeout(()=>cfQ.focus(),30);else{cf.ids=[];cf.i=-1;cfCount.textContent="";cfQ.value=""}};
+const cfJump=async()=>{if(cf.i<0||cf.i>=cf.ids.length)return;cf.hold=Date.now()+1200;const id=cf.ids[cf.i];if(!flash(id))await window.vybeJump&&window.vybeJump(id)};
+const cfMove=d=>{if(!cf.ids.length)return;cf.i=Math.min(cf.ids.length-1,Math.max(0,cf.i+d));cfCount.textContent=(cf.i+1)+"/"+cf.ids.length;cfJump()};
+const cfRun=async()=>{const q=cfQ.value.trim();cf.ids=[];cf.i=-1;cfCount.textContent="";
+ if(q.length<2||!currentChat)return;
+ const et=currentType==="saved"?(window._savedBackendType||localStorage.getItem("vybe_saved_type_"+(user&&user.id))||"group"):currentType;
+ const g=et==="group";
+ const {data,error}=await supabaseClient.from(g?"group_messages":"messages").select("id").eq(g?"group_id":"conversation_id",currentChat).ilike("content","%"+q.replace(/[\\%_]/g,"\\$&")+"%").order("created_at",{ascending:true}).limit(200);
+ if(error||!currentChat)return;
+ cf.ids=(data||[]).map(m=>String(m.id));
+ if(!cf.ids.length){cfCount.textContent="0";return}
+ cf.i=0;cfCount.textContent="1/"+cf.ids.length;cfJump()};
+cfQ.oninput=()=>{clearTimeout(cf.t);cf.t=setTimeout(cfRun,300)};
+cfQ.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();cfMove(e.shiftKey?-1:1)}else if(e.key==="Escape"){e.preventDefault();cfShow(false)}};
+$("cfPrev").onclick=()=>cfMove(-1);$("cfNext").onclick=()=>cfMove(1);$("cfClose").onclick=()=>cfShow(false);
+sb.onclick=()=>{if(!currentChat)return;cfShow(findBar.classList.contains("hidden"))};
+// счётчик следует за прокруткой: показывает совпадение у верха экрана
+const msgBox=$("messages");let cfScrollT=null;
+msgBox.addEventListener("scroll",()=>{clearTimeout(cfScrollT);cfScrollT=setTimeout(()=>{
+ if(!cf.ids.length||Date.now()<cf.hold)return;
+ const top=msgBox.scrollTop+50;let cur=-1;
+ for(let k=0;k<cf.ids.length;k++){const el=msgBox.querySelector('[data-message-id="'+CSS.escape(cf.ids[k])+'"]');if(el&&el.offsetTop<=top)cur=k}
+ if(cur>=0&&cur!==cf.i){cf.i=cur;cfCount.textContent=(cf.i+1)+"/"+cf.ids.length}
+},150)},{passive:true});
 // ---- файлы и обычное видео
 $("photoInput").addEventListener("change",async e=>{
  const f=e.target.files[0];if(!f||f.type.startsWith("image/"))return;
@@ -4020,6 +4040,14 @@ input,select,textarea{background:var(--bg)}
 .headactions button{width:36px;height:36px;min-width:36px;padding:0;border-radius:50%;background:none;color:var(--mut);display:grid;place-items:center;transition:background-color .15s,color .15s,transform .15s}
 .headactions button:hover{background:var(--secondary);color:var(--fg)}
 .headactions button svg.icon{width:20px;height:20px;stroke-width:1.8}
+#chatFind{display:flex;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--bg);flex-shrink:0}
+#chatFind.hidden{display:none}
+#chatFind input{flex:1;min-width:0;height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);font-size:13px}
+#chatFind input:focus{outline:none;border-color:var(--pri)}
+#chatFind .cf-count{font-size:12px;color:var(--mut);min-width:36px;text-align:center;white-space:nowrap}
+#chatFind button{width:30px;height:30px;padding:0;border-radius:8px;background:none;color:var(--mut);display:grid;place-items:center;flex-shrink:0}
+#chatFind button:hover{background:var(--secondary);color:var(--fg)}
+#chatFind button svg.icon{width:16px;height:16px}
 #pinBar{margin:0 30px;padding:15px 0;gap:12px;border-bottom:1px solid var(--line);color:var(--mut);font-size:11px}
 #pinBar::before{content:"";width:3px;height:30px;flex-shrink:0;border-radius:2px;background:var(--pri)}
 #pinBar span::before{content:"Закреплённое сообщение";display:block;font-size:11px;font-weight:550;color:var(--pri);margin-bottom:2px}
@@ -4027,7 +4055,7 @@ input,select,textarea{background:var(--bg)}
 
 /* Сообщения */
 .messages{gap:14px;padding:12px max(15px,calc((100% - 850px) / 2)) 26px}
-.bubble{max-width:min(73%,560px);padding:12px 15px 8px;border-radius:12px 12px 12px 3px;background:var(--card);column-gap:10px}
+.bubble{max-width:min(64%,460px);padding:11px 13px 8px;border-radius:12px 12px 12px 3px;background:var(--card);column-gap:10px}
 .message-row.mine .bubble{background:var(--mine,var(--outgoing));color:var(--outTxt,var(--fg));border-radius:12px 12px 3px 12px}
 .message-row .bubble .bubble-text{font-size:var(--ts,13px);line-height:1.65}
 .bubble img.message-photo{border-radius:9px}
@@ -4040,7 +4068,7 @@ input,select,textarea{background:var(--bg)}
 .message-row[data-day]::before{content:attr(data-day);justify-self:center;margin:14px 0 20px;font-size:10px;color:var(--mut);border:1px solid var(--line);border-radius:20px;padding:5px 13px}
 .message-row[data-day] .bubble{justify-self:start}
 .message-row.mine[data-day] .bubble{justify-self:end}
-.message-row[data-day] .bubble{max-width:min(73%,560px)}
+.message-row[data-day] .bubble{max-width:min(64%,460px)}
 
 /* Ввод сообщения */
 .send{margin:0 12px calc(10px + env(safe-area-inset-bottom,0px));padding:8px;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px}
@@ -4082,7 +4110,7 @@ body.light .message-row.bigemo .bubble{box-shadow:none}
  .chatheadname{font-size:13px}
  #pinBar{margin:0 16px}
  .messages{padding:12px 15px 15px}
- .bubble,.message-row[data-day] .bubble{max-width:87%}
+ .bubble,.message-row[data-day] .bubble{max-width:80%}
 }
 </style>
 <script>
@@ -4911,7 +4939,7 @@ async function openSettingsHub(){
 }
 window.openSettings=openSettingsHub;
 $("settingsButton").onclick=()=>openSettingsHub().catch(e=>showError("appMsg",e));
-{const fsb=$("floatSettingsBtn");if(fsb)fsb.onclick=()=>openSettingsHub().catch(e=>showError("appMsg",e));}
+
 // Страховка: любой клик по «Готово» (.sx-done) гарантированно закрывает
 // настройки — даже если делегированный обработчик не сработал.
 document.addEventListener("click",e=>{
@@ -5583,7 +5611,7 @@ html.vybe-desktop-overlay .window-controls{display:flex}
 html.vybe-window-maximized .window-controls .winbtn[data-win="maximize"]{font-size:0}
 html.vybe-window-maximized .window-controls .winbtn[data-win="maximize"]::after{content:"❐";font-size:13px}
 html.vybe-collapsed .layout{display:block}
-html.vybe-collapsed .panel,html.vybe-collapsed #pinBar,html.vybe-collapsed .messages,html.vybe-collapsed .send,html.vybe-collapsed .photo-preview,html.vybe-collapsed #scrollJump,html.vybe-collapsed .quick,html.vybe-collapsed #replyBar,html.vybe-collapsed #recBar,html.vybe-collapsed #emoPanel{display:none!important}
+html.vybe-collapsed .panel,html.vybe-collapsed #pinBar,html.vybe-collapsed #chatFind,html.vybe-collapsed .messages,html.vybe-collapsed .send,html.vybe-collapsed .photo-preview,html.vybe-collapsed #scrollJump,html.vybe-collapsed .quick,html.vybe-collapsed #replyBar,html.vybe-collapsed #recBar,html.vybe-collapsed #emoPanel{display:none!important}
 html.vybe-collapsed .rail{display:none!important}
 html.vybe-collapsed .chat{display:block;height:100%;min-height:0}
 html.vybe-collapsed .chathead{position:static;min-height:0;height:100%;padding:0;border:0;justify-content:center;gap:0}
