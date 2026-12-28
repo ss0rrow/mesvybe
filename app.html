@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612292100">
+<meta name="vybe-build" content="202612292200">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -255,6 +255,25 @@ svg.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;str
 }
 .rx:hover{background:color-mix(in srgb,var(--fg) 8%,transparent);transform:scale(1.08)}
 .rx:active{transform:scale(.94)}
+
+/* Плавающее меню сообщения (как в Telegram): карточка у пузыря,
+   реакции сверху, действия с иконками. */
+.vybe-pop{position:fixed;z-index:10001;min-width:210px;max-width:300px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 34px rgb(0 0 0/.5);padding:8px;animation:popIn .16s cubic-bezier(.2,.8,.2,1)}
+@keyframes popIn{from{opacity:0;transform:scale(.92) translateY(6px)}to{opacity:1;transform:none}}
+.vybe-pop .rx-row{margin:0 0 4px;padding:2px 4px;background:transparent;border:0;justify-content:space-around}
+.vybe-pop .rx{width:40px;height:40px}
+.vybe-pop .pop-list{display:flex;flex-direction:column}
+.vybe-pop .pop-act{display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;border:0;border-radius:12px;background:none;text-align:left;font-size:14.5px;color:var(--fg);transition:background .12s}
+.vybe-pop .pop-act svg{width:21px;height:21px;color:var(--mut);flex-shrink:0}
+.vybe-pop .pop-act:hover,.vybe-pop .pop-act:active{background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.vybe-pop .pop-act.danger,.vybe-pop .pop-act.danger svg{color:var(--danger)}
+@media(prefers-reduced-motion:reduce){.vybe-pop{animation:none}}
+
+/* Переключатели настроек: компактный список, авторы, кнопка «вниз» */
+html.compact-chats .chatitem{padding:6px 10px;gap:10px}
+html.compact-chats .chatitem .avatar{width:36px;height:36px}
+html.no-authors .message-author{display:none}
+html.no-tobtn #toBottom{display:none!important}
 
 /* Настройки / профиль */
 .member-choice,.profile-preview,.settings-avatar-row{
@@ -832,7 +851,7 @@ function openModal(html,saveFn){
  $("modalSave").disabled=false;$("modalSave").textContent="Сохранить";
  $("modalSave").onclick=saveFn||null;
 }
-function closeModal(){$("modal").style.display="none";$("modalContent").innerHTML="";applyTheme(profile?.theme||"system")}
+function closeModal(){$("modal").style.display="none";$("modalContent").innerHTML="";applyTheme(profile?.theme||"system");if(window.vybePopClose)window.vybePopClose()}
 $("modalCancel").onclick=closeModal;
 $("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal()});
 // Escape закрывает верхний слой: сначала внутренний «Назад» настроек,
@@ -1668,8 +1687,8 @@ async function createMessageRow(m,type,token,fingerprint){
 
  const rc=document.createElement("div");rc.className="reacts";bubble.appendChild(rc);
  let holdTimer=null,held=false;
- const showMenu=()=>{held=true;messageMenu(m,type,own)};
- bubble.addEventListener("contextmenu",e=>{e.preventDefault();showMenu()});
+ const showMenu=ev=>{held=true;messageMenu(m,type,own,ev&&typeof ev.clientX==="number"?{x:ev.clientX,y:ev.clientY}:bubble)};
+ bubble.addEventListener("contextmenu",e=>{e.preventDefault();showMenu(e)});
  bubble.addEventListener("pointerdown",e=>{
   if(e.pointerType==="mouse"&&e.button!==0)return;
   held=false;holdTimer=setTimeout(showMenu,550);
@@ -1777,15 +1796,59 @@ async function loadMessages(){
  }
 }
 
-function messageMenu(m,type,own){
- let html='<h2>Сообщение</h2><div class="rx-row">'+["👍","❤️","😂","😮","😢","🔥"].map(e=>'<button type="button" class="rx" data-e="'+e+'">'+e+'</button>').join("")+'</div><div class="message-menu"><button id="menuReply">↩️ Ответить</button><button id="menuSelect">☑️ Выбрать</button><button id="menuPin">📌 Закрепить</button><button id="menuFwd">↪️ Переслать</button>'+(m.content?'<button id="menuCopy">📋 Копировать</button>':"");
- if(own&&m.content&&!m.media_type)html+='<button id="menuEdit">✏️ Изменить сообщение</button>';
- if(own)html+='<button id="menuDeleteAll" class="danger">Удалить у всех</button>';
- html+='<button id="menuDeleteMe">Удалить у себя</button></div>';
- openModal(html);vybeMenuExtras(m,type);
- if(own&&m.content&&!m.media_type)$("menuEdit").onclick=()=>{closeModal();editMessage(m,type)};
- if(own)$("menuDeleteAll").onclick=()=>{closeModal();deleteMessage(m,type,true)};
- $("menuDeleteMe").onclick=()=>{closeModal();deleteMessage(m,type,false)};
+const POP_IC={
+ reply:'<path d="M9 17 4 12l5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
+ select:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8 12 3 3 5-6"/>',
+ pin:'<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+ fwd:'<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+ copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+ edit:'<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+ del:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'
+};
+function messageMenu(m,type,own,anchor){
+ window.vybePopClose&&window.vybePopClose();
+ const icn=p=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+ const act=(id,icon,label,danger)=>'<button type="button" class="pop-act'+(danger?" danger":"")+'" id="'+id+'">'+icn(icon)+'<span>'+label+'</span></button>';
+ const pop=document.createElement("div");pop.id="vybePop";pop.className="vybe-pop";
+ pop.innerHTML='<div class="rx-row">'+["👍","❤️","😂","😮","😢","🔥"].map(e=>'<button type="button" class="rx" data-e="'+e+'">'+e+'</button>').join("")+'</div><div class="pop-list">'
+  +act("menuReply",POP_IC.reply,"Ответить")
+  +(m.content?act("menuCopy",POP_IC.copy,"Копировать"):"")
+  +act("menuPin",POP_IC.pin,"Закрепить")
+  +act("menuFwd",POP_IC.fwd,"Переслать")
+  +act("menuSelect",POP_IC.select,"Выбрать")
+  +(own&&m.content&&!m.media_type?act("menuEdit",POP_IC.edit,"Изменить"):"")
+  +(own?act("menuDeleteAll",POP_IC.del,"Удалить у всех",true):"")
+  +act("menuDeleteMe",POP_IC.del,"Удалить у себя")
+  +'</div>';
+ document.body.appendChild(pop);
+ const pw=pop.offsetWidth,ph=pop.offsetHeight,mbox=$("messages");
+ let x,y,anchorBottom=0;
+ if(anchor&&typeof anchor.x==="number"){x=anchor.x;y=anchor.y}
+ else if(anchor&&anchor.getBoundingClientRect){const b=anchor.getBoundingClientRect();x=b.left+b.width/2;y=b.top-10;anchorBottom=b.bottom}
+ else{x=innerWidth/2;y=innerHeight/2}
+ x=Math.min(Math.max(8,x-pw/2),Math.max(8,innerWidth-pw-8));
+ y=(y-ph-12<8)?(anchorBottom?anchorBottom+10:y+16):y-ph-12;
+ y=Math.min(Math.max(8,y),Math.max(8,innerHeight-ph-8));
+ pop.style.left=x+"px";pop.style.top=y+"px";
+ const onDoc=e=>{if(!pop.contains(e.target))close()};
+ const onKey=e=>{if(e.key==="Escape"){e.stopPropagation();e.preventDefault();close()}};
+ function cleanup(){
+  document.removeEventListener("pointerdown",onDoc,true);
+  document.removeEventListener("keydown",onKey,true);
+  if(mbox)mbox.removeEventListener("scroll",close);
+  window.removeEventListener("resize",close);
+ }
+ function close(){if(pop.parentNode)pop.remove();cleanup()}
+ pop._close=close;window.vybePopClose=close;
+ document.addEventListener("pointerdown",onDoc,true);
+ document.addEventListener("keydown",onKey,true);
+ if(mbox)mbox.addEventListener("scroll",close,{passive:true});
+ window.addEventListener("resize",close);
+ pop.addEventListener("click",e=>e.stopPropagation());
+ if(own&&m.content&&!m.media_type)$("menuEdit").onclick=()=>{close();editMessage(m,type)};
+ if(own)$("menuDeleteAll").onclick=()=>{close();deleteMessage(m,type,true)};
+ $("menuDeleteMe").onclick=()=>{close();deleteMessage(m,type,false)};
+ vybeMenuExtras(m,type);
 }
 
 async function editMessage(m,type){
@@ -1808,7 +1871,7 @@ async function editMessage(m,type){
 }
 
 async function deleteMessage(m,type,all){
- if(!confirm(all?"Удалить сообщение у всех участников?":"Скрыть сообщение только у себя?"))return;
+ if(localStorage.getItem("vybe_s_delcf")!=="0"&&!confirm(all?"Удалить сообщение у всех участников?":"Скрыть сообщение только у себя?"))return;
  try{
   const effectiveType = (type === "saved")
     ? (window._savedBackendType || localStorage.getItem("vybe_saved_type_" + (user&&user.id)) || "group")
@@ -4612,7 +4675,9 @@ Object.assign(PAGES,{
   const body=document.createElement("div");
   body.append(group(
    toggleRow("Вибрация","haptic",true,null,I.vibrate,"sand"),
-   toggleRow("Уменьшить анимации","motion",false,v=>document.documentElement.classList.toggle("reduce-motion",v),I.motion,"slate")
+   toggleRow("Уменьшить анимации","motion",false,v=>document.documentElement.classList.toggle("reduce-motion",v),I.motion,"slate"),
+   toggleRow("Кнопка «вниз»","tobtn",true,v=>document.documentElement.classList.toggle("no-tobtn",!v),I.down,"blue"),
+   toggleRow("Спрашивать перед удалением","delcf",true,null,I.trash,"clay")
   ));
   body.append(hintEl("Вибрация срабатывает при ответе свайпом и работает не на всех устройствах."));
   const dr=document.createElement("button");dr.type="button";dr.className="sx-row";
@@ -4642,7 +4707,8 @@ Object.assign(I,{
  refresh:ic('<path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/>'),
  copy:ic('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
  hash:ic('<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>'),
- tick:ic('<path d="m5 12 5 5L20 7"/>')
+ tick:ic('<path d="m5 12 5 5L20 7"/>'),
+ down:ic('<path d="M12 5v14M19 12l-7 7-7-7"/>')
 });
 const dndUntil=()=>+localStorage.getItem(SK("dnd"))||0;
 // «Не беспокоить»: либо таймер (1ч/8ч/до утра), либо постоянный переключатель.
@@ -4700,7 +4766,9 @@ Object.assign(PAGES,{
   const body=document.createElement("div");
   body.append(group(
    toggleRow("Счётчик в заголовке","count",true,v=>document.documentElement.classList.toggle("no-count",!v),I.hash,"clay"),
-   toggleRow("Показывать панель быстрых сообщений","quickon",true,()=>window.vybeQuickBuild&&window.vybeQuickBuild(),I.zap,"sage")
+   toggleRow("Показывать панель быстрых сообщений","quickon",true,()=>window.vybeQuickBuild&&window.vybeQuickBuild(),I.zap,"sage"),
+   toggleRow("Компактный список чатов","compactlist",false,v=>document.documentElement.classList.toggle("compact-chats",v),I.chat,"blue"),
+   toggleRow("Имена авторов в группах","authors",true,v=>document.documentElement.classList.toggle("no-authors",!v),I.users,"sand")
   ));
   body.append(hintEl("Счётчик рядом с заголовком «Сообщения» показывает все непрочитанные сообщения."));
   body.append(secEl("Фразы быстрых ответов"));
@@ -4903,6 +4971,9 @@ Object.assign(PAGES,{
  }
 });
 if(!getS("count",true))document.documentElement.classList.add("no-count");
+if(getS("compactlist",false))document.documentElement.classList.add("compact-chats");
+if(!getS("authors",true))document.documentElement.classList.add("no-authors");
+if(!getS("tobtn",true))document.documentElement.classList.add("no-tobtn");
 window.vybeSettingsBack=()=>{if(!$("sx")||cur==="main")return false;const par=PARENT[cur];if(par==="__close"){closeModal();return true}go(par||"main",-1);return true};
 window.vybeSettingsLevel=()=>{if(!$("sx"))return 0;let n=0,c=cur;while(c&&c!=="main"&&n<5){n++;c=PARENT[c]||"main"}return n};
 function go(name,dir){
