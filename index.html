@@ -141,7 +141,7 @@ svg.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;str
 .message-row.mine{justify-content:flex-end}
 .message-row.pending .bubble{opacity:.85}
 .message-row.pending .time{opacity:.5}
-.bubble{width:fit-content;max-width:min(78%,420px);min-width:0;padding:8px 14px;border-radius:18px 18px 18px 6px;background:var(--card);overflow-wrap:anywhere;user-select:none;-webkit-user-select:none}
+.bubble{width:fit-content;max-width:min(70%,380px);min-width:0;padding:8px 14px;border-radius:18px 18px 18px 6px;background:var(--card);overflow-wrap:anywhere;user-select:none;-webkit-user-select:none}
 .message-row.mine .bubble{background:var(--pri);color:var(--on);border-radius:18px 18px 6px 18px}
 .bubble-text{white-space:pre-wrap;user-select:text}
 .bubble img.message-photo{display:block;max-width:100%;max-height:300px;object-fit:contain;border-radius:14px;cursor:pointer;margin:0 -6px 4px}
@@ -397,7 +397,8 @@ button:not(:disabled):active{transform:scale(.93)}
 
 .floating-compact .messages{padding:8px!important;gap:4px;width:100%;max-width:100%;overflow-x:hidden;box-sizing:border-box}
 .floating-compact .message-row{max-width:100%;overflow:hidden}
-.floating-compact .bubble{max-width:76%;padding:5px 9px;border-radius:12px 12px 12px 4px;word-break:break-word;overflow-wrap:anywhere}
+.floating-compact .bubble{max-width:70%;padding:4px 8px;border-radius:12px 12px 12px 4px;word-break:break-word;overflow-wrap:anywhere}
+.floating-compact .message-row[data-day] .bubble{max-width:70%}
 .floating-compact .message-row.mine .bubble{border-radius:12px 12px 4px 12px}
 .floating-compact .message-row .bubble .bubble-text{font-size:12px}
 .floating-compact .bubble img.message-photo{max-height:160px}
@@ -2933,8 +2934,8 @@ findBar.innerHTML='<input id="cfQ" placeholder="Поиск по чату" autoco
  +'<button type="button" id="cfClose" aria-label="Закрыть поиск"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>';
 $("messages").before(findBar);
 const cfQ=$("cfQ"),cfCount=$("cfCount"),cf={ids:[],i:-1,t:null,hold:0};
-const cfShow=on=>{findBar.classList.toggle("hidden",!on);if(on)setTimeout(()=>cfQ.focus(),30);else{cf.ids=[];cf.i=-1;cfCount.textContent="";cfQ.value=""}};
-const cfJump=async()=>{if(cf.i<0||cf.i>=cf.ids.length)return;cf.hold=Date.now()+1200;const id=cf.ids[cf.i];if(!flash(id))await window.vybeJump&&window.vybeJump(id)};
+const cfShow=on=>{findBar.classList.toggle("hidden",!on);if(on)setTimeout(()=>cfQ.focus(),30);else{cf.ids=[];cf.i=-1;cfCount.textContent="";cfQ.value="";msgBox&&msgBox.querySelectorAll(".search-cur").forEach(r=>r.classList.remove("search-cur"))}};
+const cfJump=async()=>{if(cf.i<0||cf.i>=cf.ids.length)return;cf.hold=Date.now()+1200;const id=cf.ids[cf.i];if(!flash(id))await window.vybeJump&&window.vybeJump(id);cfMark()};
 const cfMove=d=>{if(!cf.ids.length)return;cf.i=Math.min(cf.ids.length-1,Math.max(0,cf.i+d));cfCount.textContent=(cf.i+1)+"/"+cf.ids.length;cfJump()};
 const cfRun=async()=>{const q=cfQ.value.trim();cf.ids=[];cf.i=-1;cfCount.textContent="";
  if(q.length<2||!currentChat)return;
@@ -2951,6 +2952,10 @@ $("cfPrev").onclick=()=>cfMove(-1);$("cfNext").onclick=()=>cfMove(1);$("cfClose"
 sb.onclick=()=>{if(!currentChat)return;cfShow(findBar.classList.contains("hidden"))};
 // счётчик следует за прокруткой: показывает совпадение у верха экрана
 const msgBox=$("messages");let cfScrollT=null;
+const cfMark=()=>{msgBox.querySelectorAll(".search-cur").forEach(r=>r.classList.remove("search-cur"));if(cf.i<0||cf.i>=cf.ids.length)return;const el=msgBox.querySelector('[data-message-id="'+CSS.escape(cf.ids[cf.i])+'"]');if(el)el.classList.add("search-cur")};
+// подсветка должна переживать пересоздание строк при realtime-обновлениях
+let cfMarkRaf=0;
+new MutationObserver(()=>{if(!cf.ids.length)return;cancelAnimationFrame(cfMarkRaf);cfMarkRaf=requestAnimationFrame(cfMark)}).observe(msgBox,{childList:true});
 msgBox.addEventListener("scroll",()=>{clearTimeout(cfScrollT);cfScrollT=setTimeout(()=>{
  if(!cf.ids.length||Date.now()<cf.hold)return;
  const top=msgBox.scrollTop+50;let cur=-1;
@@ -3261,6 +3266,7 @@ panel.addEventListener("click",e=>{
 #messages .message-row{touch-action:pan-y}
 .message-row.swiping{position:relative}
 .message-row.swiping .bubble{position:relative;z-index:1;will-change:transform}
+#messages.swiping-active,#messages.swiping-active *{user-select:none!important;-webkit-user-select:none!important}
 .sw-ico{position:absolute;right:6px;top:50%;margin-top:-15px;width:30px;height:30px;border-radius:50%;background:var(--card);color:var(--fg);display:grid;place-items:center;opacity:0;pointer-events:none}
 .sw-ico svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style>
@@ -3486,6 +3492,7 @@ function replyTextOf(row){
 function startDrag(){
  sw.on=true;
  sw.row.classList.add("swiping");
+ box.classList.add("swiping-active");
  // отменяем долгое нажатие, чтобы не открылось меню
  sw.bubble.dispatchEvent(new Event("pointercancel"));
  const ico=document.createElement("span");ico.className="sw-ico";
@@ -3495,9 +3502,13 @@ function startDrag(){
  try{box.setPointerCapture(sw.id)}catch(e){}
 }
 box.addEventListener("pointerdown",e=>{
- if(e.pointerType==="mouse")return;
  const row=e.target.closest(".message-row[data-message-id]");
  if(!row||e.target.closest("video,audio,.vbar,input,textarea"))return;
+ if(e.pointerType==="mouse"){
+  if(e.button!==0)return;
+  // не начинаем свайп с интерактивных элементов — сохраняем клики
+  if(e.target.closest("button,a,img,.reacts,.quote,.sw-ico"))return;
+ }
  sw={row,id:e.pointerId,x:e.clientX,y:e.clientY,on:false,fired:false,bubble:row.querySelector(".bubble"),ico:null};
 },{passive:true});
 box.addEventListener("pointermove",e=>{
@@ -3521,7 +3532,7 @@ function endSwipe(commit){
  const b=s.bubble;
  b.style.transition=reduce?"none":"transform .22s cubic-bezier(.2,.8,.2,1)";b.style.transform="";
  if(s.ico)s.ico.remove();
- setTimeout(()=>{b.style.transition="";s.row.classList.remove("swiping")},240);
+ setTimeout(()=>{b.style.transition="";s.row.classList.remove("swiping");box.classList.remove("swiping-active")},240);
  try{box.releasePointerCapture(s.id)}catch(e){}
  if(commit&&s.fired)window.vybeSetReply(s.row.dataset.messageId,replyTextOf(s.row));
 }
@@ -4048,6 +4059,8 @@ input,select,textarea{background:var(--bg)}
 #chatFind button{width:30px;height:30px;padding:0;border-radius:8px;background:none;color:var(--mut);display:grid;place-items:center;flex-shrink:0}
 #chatFind button:hover{background:var(--secondary);color:var(--fg)}
 #chatFind button svg.icon{width:16px;height:16px}
+.message-row.search-cur{background:color-mix(in srgb,var(--pri) 10%,transparent);border-radius:12px}
+.message-row.search-cur .bubble{box-shadow:0 0 0 2px var(--pri)}
 #pinBar{margin:0 30px;padding:15px 0;gap:12px;border-bottom:1px solid var(--line);color:var(--mut);font-size:11px}
 #pinBar::before{content:"";width:3px;height:30px;flex-shrink:0;border-radius:2px;background:var(--pri)}
 #pinBar span::before{content:"Закреплённое сообщение";display:block;font-size:11px;font-weight:550;color:var(--pri);margin-bottom:2px}
@@ -4055,7 +4068,7 @@ input,select,textarea{background:var(--bg)}
 
 /* Сообщения */
 .messages{gap:14px;padding:12px max(15px,calc((100% - 850px) / 2)) 26px}
-.bubble{max-width:min(64%,460px);padding:11px 13px 8px;border-radius:12px 12px 12px 3px;background:var(--card);column-gap:10px}
+.bubble{max-width:min(56%,400px);padding:9px 12px 7px;border-radius:12px 12px 12px 3px;background:var(--card);column-gap:10px}
 .message-row.mine .bubble{background:var(--mine,var(--outgoing));color:var(--outTxt,var(--fg));border-radius:12px 12px 3px 12px}
 .message-row .bubble .bubble-text{font-size:var(--ts,13px);line-height:1.65}
 .bubble img.message-photo{border-radius:9px}
@@ -4068,7 +4081,7 @@ input,select,textarea{background:var(--bg)}
 .message-row[data-day]::before{content:attr(data-day);justify-self:center;margin:14px 0 20px;font-size:10px;color:var(--mut);border:1px solid var(--line);border-radius:20px;padding:5px 13px}
 .message-row[data-day] .bubble{justify-self:start}
 .message-row.mine[data-day] .bubble{justify-self:end}
-.message-row[data-day] .bubble{max-width:min(64%,460px)}
+.message-row[data-day] .bubble{max-width:min(56%,400px)}
 
 /* Ввод сообщения */
 .send{margin:0 12px calc(10px + env(safe-area-inset-bottom,0px));padding:8px;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px}
@@ -4110,7 +4123,7 @@ body.light .message-row.bigemo .bubble{box-shadow:none}
  .chatheadname{font-size:13px}
  #pinBar{margin:0 16px}
  .messages{padding:12px 15px 15px}
- .bubble,.message-row[data-day] .bubble{max-width:80%}
+ .bubble,.message-row[data-day] .bubble{max-width:74%}
 }
 </style>
 <script>
