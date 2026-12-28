@@ -52,15 +52,19 @@ function looksLikeAppHtml(html) {
     /<html[\s>]/i.test(html) && html.indexOf('</body>') > -1;
 }
 
-// ОТЛАДКА: кэш из userData временно отключён — всегда грузим
-// свежий new-app.html из сборки (www/ внутри app.asar).
 function startAppFile() {
+  try {
+    const bb = vybeBuildOf(fs.readFileSync(BUNDLED_APP_FILE(), 'utf8'));
+    const cf = CACHED_APP_FILE();
+    if (fs.existsSync(cf) && fs.statSync(cf).size > 20000) {
+      const cb = vybeBuildOf(fs.readFileSync(cf, 'utf8'));
+      if (cb && (!bb || cb > bb)) return cf;
+    }
+  } catch (e) {}
   return BUNDLED_APP_FILE();
 }
 
 async function checkRemoteAppUpdate() {
-  // ОТЛАДКА: удалённая проверка/подмена выключена — см. startAppFile.
-  return;
   if (remoteCheckDone) return;
   remoteCheckDone = true;
   try {

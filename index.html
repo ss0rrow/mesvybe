@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612272200">
+<meta name="vybe-build" content="202612291300">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -424,11 +424,17 @@ button:not(:disabled):active{transform:scale(.93)}
    брейкпоинт (max-width:900px) и компактный режим всегда оставляют
    на экране именно переписку, если чат выбран. Кнопка «Назад»
    (.backbtn в шапке) возвращает к списку чатов для смены диалога. */
-.floating-compact .layout{grid-template-columns:minmax(0,1fr)}
-.floating-compact .rail{display:none}
+.floating-compact .layout{grid-template-columns:52px minmax(0,1fr)}
+.floating-compact .layout.chat-open{grid-template-columns:52px minmax(0,1fr)}
+.floating-compact .rail{display:flex;padding-top:calc(8px + env(safe-area-inset-top,0px));padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));gap:8px}
+.floating-compact .rail .wm{font-size:20px;margin-bottom:8px}
+.floating-compact .rail button{width:34px;height:34px}
+.floating-compact .rail .me{width:30px;height:30px;font-size:11px}
+.floating-compact .rail .bottom{gap:10px}
 .floating-compact .chat{display:none}
 .floating-compact .layout.chat-open .panel{display:none}
 .floating-compact .layout.chat-open .chat{display:flex}
+.floating-compact .layout.chat-open .rail{display:flex}
 .floating-compact .backbtn{display:grid}
 /* Анти-артефакт GPU: в плавающем окне отключаем will-change у пузырей —
    при смене размера/композитинга окна он растягивал текстуру чата
@@ -5566,7 +5572,8 @@ html.vybe-desktop-overlay .window-controls{display:flex}
 html.vybe-window-maximized .window-controls .winbtn[data-win="maximize"]{font-size:0}
 html.vybe-window-maximized .window-controls .winbtn[data-win="maximize"]::after{content:"❐";font-size:13px}
 html.vybe-collapsed .layout{display:block}
-html.vybe-collapsed .panel,html.vybe-collapsed #pinBar,html.vybe-collapsed .messages,html.vybe-collapsed .send,html.vybe-collapsed .photo-preview,html.vybe-collapsed #scrollJump{display:none!important}
+html.vybe-collapsed .panel,html.vybe-collapsed #pinBar,html.vybe-collapsed .messages,html.vybe-collapsed .send,html.vybe-collapsed .photo-preview,html.vybe-collapsed #scrollJump,html.vybe-collapsed .quick,html.vybe-collapsed #replyBar,html.vybe-collapsed #recBar,html.vybe-collapsed #emoPanel{display:none!important}
+html.vybe-collapsed .rail{display:none!important}
 html.vybe-collapsed .chat{display:block;height:100%;min-height:0}
 html.vybe-collapsed .chathead{position:static;min-height:0;height:100%;padding:0;border:0;justify-content:center;gap:0}
 html.vybe-collapsed .chathead .avatar{width:42px;height:42px}
