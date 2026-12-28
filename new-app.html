@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612291800">
+<meta name="vybe-build" content="202612292100">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -832,7 +832,7 @@ function openModal(html,saveFn){
  $("modalSave").disabled=false;$("modalSave").textContent="Сохранить";
  $("modalSave").onclick=saveFn||null;
 }
-function closeModal(){$("modal").style.display="none";applyTheme(profile?.theme||"system")}
+function closeModal(){$("modal").style.display="none";$("modalContent").innerHTML="";applyTheme(profile?.theme||"system")}
 $("modalCancel").onclick=closeModal;
 $("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal()});
 // Escape закрывает верхний слой: сначала внутренний «Назад» настроек,
@@ -4022,7 +4022,8 @@ input,select,textarea{background:var(--bg)}
 #selBar{display:flex;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--bg);flex-shrink:0}
 #selBar.hidden{display:none}
 #selBar .sel-count{flex:1;min-width:0;font-size:13px;font-weight:600;color:var(--pri);padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#selBar button{width:32px;height:32px;padding:0;border-radius:8px;background:none;color:var(--mut);display:grid;place-items:center;flex-shrink:0;font-size:15px}
+#selBar button{width:36px;height:36px;padding:0;border-radius:10px;background:none;color:var(--mut);display:grid;place-items:center;flex-shrink:0}
+#selBar button svg.icon{width:19px;height:19px}
 #selBar button:hover{background:var(--secondary);color:var(--fg)}
 #selBar button:disabled{opacity:.35}
 .message-row.sel-on{background:color-mix(in srgb,var(--pri) 12%,transparent)}
@@ -4174,7 +4175,7 @@ markDays();
 .sx{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 .sx-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:12px 10px 8px;flex-shrink:0}
 .sx-title{font-weight:650;font-size:17px;text-align:center;letter-spacing:-.2px}
-.sx-back,.sx-done{background:none;color:var(--pri);padding:7px 10px;font-size:15px;display:flex;align-items:center;gap:2px}
+.sx-back,.sx-done{background:none;color:var(--pri);padding:8px 14px;min-height:40px;font-size:15px;display:flex;align-items:center;gap:4px;flex-shrink:0}
 .sx-back{justify-self:start}
 .sx-done{justify-self:end;font-weight:600}
 .sx-back svg{width:20px;height:20px}
@@ -4189,7 +4190,7 @@ markDays();
 .sx-hint{margin:2px 6px 14px;font-size:12px;color:var(--mut);line-height:1.45}
 .sx-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:10px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-align:left;font-size:15px}
 @media(hover:hover){.sx-row:hover{background:var(--secondary)}}
-.sx-ico{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex-shrink:0;color:var(--fg);background:var(--secondary)}
+.sx-ico{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex-shrink:0;color:var(--fg);background:var(--secondary)!important}
 .sx-ico svg{width:18px;height:18px}
 .sx-label{flex:1;min-width:0}
 .sx-sub{display:block;color:var(--mut);font-size:12px;margin-top:2px;line-height:1.35}
@@ -5666,7 +5667,8 @@ html.vybe-desktop .panelhead :is(button,a,input,textarea,select,label,[data-no-d
 html.vybe-collapsed .chathead .avatar{-webkit-app-region:drag;cursor:default}
 html.vybe-desktop:not(.vybe-desktop-overlay) .chathead{padding-top:calc(34px + env(safe-area-inset-top,0px))}
 html.vybe-desktop-overlay .chathead{padding-top:calc(8px + env(safe-area-inset-top,0px))}
-html.vybe-desktop-overlay .window-controls{display:flex}
+/* В оверлее кнопки окна не показываем: свернуть/закрыть можно только через Alt+V,
+   а «−» и «×» в плавающем чате только мешали. */
 html.vybe-window-maximized .window-controls .winbtn[data-win="maximize"]{font-size:0}
 html.vybe-window-maximized .window-controls .winbtn[data-win="maximize"]::after{content:"❐";font-size:13px}
 html.vybe-collapsed .layout{display:block}
@@ -5779,11 +5781,12 @@ upd();
 (()=>{
 const box=$("messages");
 const bar=document.createElement("div");bar.id="selBar";bar.className="hidden";
+const svgIc=p=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
 bar.innerHTML='<span class="sel-count"></span>'
- +'<button type="button" data-s="fwd" title="Переслать">↪️</button>'
- +'<button type="button" data-s="copy" title="Копировать">📋</button>'
- +'<button type="button" data-s="del" title="Удалить">🗑</button>'
- +'<button type="button" data-s="x" title="Отмена">✕</button>';
+ +'<button type="button" data-s="fwd" title="Переслать">'+svgIc('<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>')+'</button>'
+ +'<button type="button" data-s="copy" title="Копировать">'+svgIc('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>')+'</button>'
+ +'<button type="button" data-s="del" title="Удалить">'+svgIc('<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>')+'</button>'
+ +'<button type="button" data-s="x" title="Отмена">'+svgIc('<path d="M18 6 6 18M6 6l12 12"/>')+'</button>';
 box.before(bar);
 let on=false;const ids=new Set();
 const allRows=()=>[...box.querySelectorAll(".message-row[data-message-id]")];
