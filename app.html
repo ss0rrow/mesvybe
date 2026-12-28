@@ -1346,6 +1346,7 @@ function addChatItem(el,item){
  if(item.type === "saved") name.innerHTML = "★ Избранное";
  const preview=document.createElement("div");preview.className="chatpreview";preview.textContent=item.preview||"Нет сообщений";
  info.append(name,preview);div.append(av,info);
+ div.addEventListener("contextmenu",e=>{if(window.vybeChatMenu)window.vybeChatMenu(div,e)});
  div.onclick=()=>{
    if(item.type === "saved") openSaved();
    else if(item.type==="dm") showConversation(item.id,item.friendId,item.name,item.avatar);
@@ -2467,6 +2468,65 @@ async function act(id,type,remove){
   alert("Не получилось: " + msg + hint);
  }
 }
+// ---- меню чата по ПКМ (как в Telegram): закрепить, архив, удалить, блок
+window.vybeChatAct=act;
+window.vybeChatMenu=(row,e)=>{
+ e.preventDefault();e.stopPropagation();
+ window.vybePopClose&&window.vybePopClose();
+ const type=row.dataset.type,id=row.dataset.chatId,fid=row.dataset.friendId||"";
+ const name=((row.querySelector(".chatname")||{}).textContent||"Чат").trim();
+ const saved=isSavedChat(id,type),archived=isArchived(type,id),k=type+id,grp=type==="group";
+ const lk=n=>{try{return (JSON.parse(localStorage.getItem("vybe_"+n+"_"+(user&&user.id))||"[]")||[]).includes(k)}catch(e){return false}};
+ const icn=p=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+ const pinI='<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>';
+ const act2=(bid,icon,label,danger)=>'<button type="button" class="pop-act'+(danger?" danger":"")+'" id="'+bid+'">'+icn(icon)+'<span>'+label+'</span></button>';
+ const pop=document.createElement("div");pop.id="vybePop";pop.className="vybe-pop";
+ pop.innerHTML='<div class="pop-list">'
+  +(saved?"":grp?act2("cmInfo",'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',"Участники группы")
+        :act2("cmInfo",'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',"Профиль"))
+  +act2("cmPin",pinI,lk("p")?"Открепить чат":"Закрепить чат")
+  +act2("cmMute",'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/><path d="m2 2 20 20"/>',lk("m")?"Включить уведомления":"Отключить уведомления")
+  +(saved?"":act2("cmArch",'<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/>',archived?"Вернуть из архива":"В архив"))
+  +(saved?"":act2("cmClear",'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',"Очистить чат"))
+  +(saved||grp?"":act2("cmBlock",'<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',"Заблокировать"))
+  +(saved?"":act2("cmDel",'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',"Удалить чат",true))
+  +'</div>';
+ document.body.appendChild(pop);
+ const pw=pop.offsetWidth,ph=pop.offsetHeight;
+ const x=Math.min(Math.max(8,e.clientX-pw/2),Math.max(8,innerWidth-pw-8));
+ let y=e.clientY-ph-12;if(y<8)y=e.clientY+16;
+ y=Math.min(Math.max(8,y),Math.max(8,innerHeight-ph-8));
+ pop.style.left=x+"px";pop.style.top=y+"px";
+ const onDoc=ev=>{if(!pop.contains(ev.target))close()};
+ const onKey=ev=>{if(ev.key==="Escape"){ev.stopPropagation();ev.preventDefault();close()}};
+ function cleanup(){document.removeEventListener("pointerdown",onDoc,true);document.removeEventListener("keydown",onKey,true);window.removeEventListener("resize",close)}
+ function close(){if(pop.parentNode)pop.remove();cleanup()}
+ pop._close=close;window.vybePopClose=close;
+ document.addEventListener("pointerdown",onDoc,true);
+ document.addEventListener("keydown",onKey,true);
+ window.addEventListener("resize",close);
+ pop.addEventListener("click",ev=>ev.stopPropagation());
+ const by=id=>pop.querySelector("#"+id);
+ const info=by("cmInfo");if(info)info.onclick=()=>{close();if(grp)showGroupMembers(id);else if(fid)showUserProfile(fid)};
+ by("cmPin").onclick=()=>{close();vybeTog("p",k);note("appMsg",lk("p")?"Чат закреплён":"Чат откреплён")};
+ by("cmMute").onclick=()=>{close();vybeTog("m",k);note("appMsg",lk("m")?"Уведомления отключены":"Уведомления включены")};
+ const arch=by("cmArch");
+ if(arch)arch.onclick=()=>{const was=archived;close();toggleArchive(type,id);showLobby();loadConversations();note("appMsg",was?"Чат возвращён из архива":"Чат перемещён в архив")};
+ const clr=by("cmClear");
+ if(clr)clr.onclick=()=>{close();vybeChatAct(id,type,false)};
+ const blk=by("cmBlock");
+ if(blk)blk.onclick=async()=>{close();
+  try{
+   const {data:was}=await supabaseClient.from("user_blocks").select("id").eq("blocker_id",user.id).eq("blocked_id",fid).maybeSingle();
+   const {error}=was?await supabaseClient.from("user_blocks").delete().eq("blocker_id",user.id).eq("blocked_id",fid)
+                  :await supabaseClient.from("user_blocks").insert({blocker_id:user.id,blocked_id:fid});
+   if(error)throw error;
+   loadConversations();note("appMsg",was?"Пользователь разблокирован":"Пользователь заблокирован");
+  }catch(err){showError("appMsg",err)}
+ };
+ const del=by("cmDel");
+ if(del)del.onclick=()=>{close();vybeChatAct(id,type,true)};
+};
 more.onclick=()=>{
  if(!currentChat)return;
  const id=currentChat, type=currentType;
