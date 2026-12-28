@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612291300">
+<meta name="vybe-build" content="202612291400">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2526,7 +2526,12 @@ async function tick(){
   const next={};
   for(const row of [...document.querySelectorAll("#conversations .chatitem")]){
    const {type,chatId}=row.dataset,k=type+chatId;
-   const table=type==="dm"?"messages":"group_messages",column=type==="dm"?"conversation_id":"group_id";
+   // «Избранное»-заглушка (chatId="saved") и прочие невалидные id
+   // не должны уходить в базу — group_id=eq.saved давал 400 каждые 5с.
+   if(!chatId||chatId==="saved"||String(chatId).length<30)continue;
+   // «Избранное» живёт в group или dm backend — считаем по реальной таблице.
+   const eff=type==="saved"?(window._savedBackendType||localStorage.getItem("vybe_saved_type_"+(user&&user.id))||"group"):type;
+   const table=eff==="group"?"group_messages":"messages",column=eff==="group"?"group_id":"conversation_id";
    const open=currentType===type&&String(currentChat)===chatId&&(innerWidth>900||document.querySelector(".layout").classList.contains("chat-open"));
    if(first||open){
     const {data,error}=await supabaseClient.from(table).select("created_at").eq(column,chatId).order("created_at",{ascending:false}).limit(1);
@@ -2546,6 +2551,12 @@ setInterval(tick,5000);
 
 /* Кнопка «Назад» Android: фото → окно → чат → список */
 (()=>{
+// В плавающем окне (Электрон-оверлей / Android-флост) этой истории
+// не место: здесь нет системной кнопки «назад», а chat-open —
+// штатное состояние, не «экран». Любой stray popstate иначе выкидывал
+// пользователя из чата в лобби и сохранял vybe_screen=lobby — после
+// чего чат переставал восстанавливаться вообще.
+if(/[?&]floating=/.test(location.search))return;
 const layout=document.querySelector(".layout"),modal=document.getElementById("modal"),box=document.getElementById("photoLightbox");
 let depth=0,skipping=false;
 const chatOpen=()=>innerWidth<=900&&layout.classList.contains("chat-open");
