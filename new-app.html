@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612291600">
+<meta name="vybe-build" content="202612291700">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1514,6 +1514,7 @@ function setChatUI(id,name,avatar,type){
  {const _mbox=$("messages");if(_mbox)_mbox.innerHTML='<div class="empty">Загрузка сообщений…</div>'}
  vybeWatchMessages();
  currentChat=id;currentType=type;currentGroup=type==="group"?id:null;
+ try{window.vybeSelStop&&window.vybeSelStop()}catch(e){}
  $("chatTitle").textContent=name;
  if(type !== "saved"){
    $("chatAvatar").innerHTML=avatarHTML(avatar,name);
@@ -1678,6 +1679,7 @@ async function createMessageRow(m,type,token,fingerprint){
   if(held){e.preventDefault();e.stopPropagation();held=false}
  });
  row.appendChild(bubble);
+ row._vybeM=m;
  return row;
 }
 
@@ -1776,7 +1778,7 @@ async function loadMessages(){
 }
 
 function messageMenu(m,type,own){
- let html='<h2>Сообщение</h2><div class="rx-row">'+["👍","❤️","😂","😮","😢","🔥"].map(e=>'<button type="button" class="rx" data-e="'+e+'">'+e+'</button>').join("")+'</div><div class="message-menu"><button id="menuReply">↩️ Ответить</button><button id="menuPin">📌 Закрепить</button><button id="menuFwd">↪️ Переслать</button>'+(m.content?'<button id="menuCopy">📋 Копировать</button>':"");
+ let html='<h2>Сообщение</h2><div class="rx-row">'+["👍","❤️","😂","😮","😢","🔥"].map(e=>'<button type="button" class="rx" data-e="'+e+'">'+e+'</button>').join("")+'</div><div class="message-menu"><button id="menuReply">↩️ Ответить</button><button id="menuSelect">☑️ Выбрать</button><button id="menuPin">📌 Закрепить</button><button id="menuFwd">↪️ Переслать</button>'+(m.content?'<button id="menuCopy">📋 Копировать</button>':"");
  if(own&&m.content&&!m.media_type)html+='<button id="menuEdit">✏️ Изменить сообщение</button>';
  if(own)html+='<button id="menuDeleteAll" class="danger">Удалить у всех</button>';
  html+='<button id="menuDeleteMe">Удалить у себя</button></div>';
@@ -1984,56 +1986,13 @@ async function permanentBan(targetId,username){
 /* Новый экран профиля: использует только существующие поля профиля. */
 async function showUserProfile(id){
  try{
-  const p=await getProfile(id,true);const own=id===user.id;
-  let blocked=false,blockingMe=false;
-  if(!own){blocked=await isBlockedByMe(id);blockingMe=await isBlockingMe(id)}
-  let friendButton="",rel=null;
-  if(!own){
-   const rows=await friendRows(id);
-   rel=rows.find(r=>r.status==="accepted")||rows.find(r=>r.status==="pending");
-   const accepted=rel?.status==="accepted",outgoing=rel&&!accepted&&rel.sender_id===user.id;
-   const label=accepted?"Удалить из друзей":outgoing?"Заявка отправлена":rel?"Принять заявку":"Добавить в друзья";
-   friendButton=`<button class="${accepted?"profile-action-danger":"profile-action-secondary"}" id="profileFriend" type="button" ${outgoing?"disabled":""}>${label}</button>`;
+  // Единое окно: свой профиль и чужой рендерятся внутри hub-настроек.
+  if(id===user.id){
+   if(window.vybeOpenMyProfile)await window.vybeOpenMyProfile();
+   else if(window.openSettings)window.openSettings();
+   return;
   }
-  const banButton=user.id===OWNER_ID&&!own
-   ?'<button class="profile-action-danger" id="profileBan" type="button">⛔ Вечный бан</button>':'';
-  const actions=own
-   ?'<button class="primary" id="editOwnProfile" type="button" style="width:100%">⚙ Настроить профиль</button>'
-   :`<button class="primary" id="profileWrite" type="button" style="width:100%" ${blockingMe?'disabled':''}>${blockingMe?'Пользователь запретил вам писать':'✉ Написать сообщение'}</button>
-     ${friendButton}
-     <button class="profile-action-secondary" id="profileBlock" type="button">${blocked?'Разблокировать пользователя':'Заблокировать пользователя'}</button>${banButton}`;
-  openModal(`
-   <div class="profile-screen">
-    <div class="profile-cover"><div class="profile-cover-glow"></div></div>
-    <div class="profile-main">
-     <div class="profile-avatar-wrap">
-      <div class="avatar profile-avatar click-avatar" id="profileAvatar">${avatarHTML(p.avatar_url,p.username)}</div>
-     </div>
-     <div class="profile-name">${escapeText(p.username)}</div>
-     <div class="profile-handle">@${escapeText(p.username)}</div>
-     <div class="profile-chip"><span class="profile-chip-dot"></span> Пользователь VYBE</div>
-     <div class="profile-divider"></div>
-     <div class="profile-actions">${actions}</div>
-    </div>
-   </div>
-  `);
-  $("profileAvatar").onclick=()=>openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username));
-  if(own)$("editOwnProfile").onclick=()=>openSettings();
-  else{
-   $("profileWrite").onclick=()=>{closeModal();openChat(p.id,p.username)};
-   $("profileFriend").onclick=async()=>{
-    const btn=$("profileFriend");
-    try{
-     if(rel?.status==="accepted"){
-      if(!confirm("Удалить из друзей?"))return;
-      btn.disabled=true;await removeFriendRows(id);await refreshAll();note("appMsg","Удалён из друзей.");
-     }else{btn.disabled=true;await sendRequest(id)}
-     await showUserProfile(id);
-    }catch(e){btn.disabled=false;showError("appMsg",e)}
-   };
-   $("profileBlock").onclick=()=>toggleBlock(id,blocked);
-   if(user.id===OWNER_ID)$("profileBan").onclick=()=>permanentBan(id,p.username);
-  }
+  if(window.vybeOpenUserProfile)await window.vybeOpenUserProfile(id);
  }catch(e){showError("appMsg",e)}
 }
 
@@ -2602,6 +2561,7 @@ const mk=(id,t)=>(t==="group"?"group:":"dm:")+id;
 window.vybeMenuExtras=(m,type)=>{vybeMenuMore(m,type);
  $("menuReply").onclick=async()=>{closeModal();let n="";try{n=(await getProfile(m.sender_id)).username}catch(e){}
   reply={id:m.id,text:(n?n+": ":"")+(m.content||"📷 Фото").slice(0,80)};bar.firstChild.textContent="↩️ "+reply.text;bar.classList.remove("hidden");$("messageInput").focus()};
+ $("menuSelect").onclick=()=>{closeModal();window.vybeSelStart&&window.vybeSelStart(String(m.id))};
  const c=$("menuCopy");if(c)c.onclick=()=>{navigator.clipboard?.writeText(m.content);closeModal()};
  document.querySelectorAll(".rx").forEach(b=>b.onclick=()=>{closeModal();toggle(m.id,type,b.dataset.e)});
 };
@@ -4059,6 +4019,15 @@ input,select,textarea{background:var(--bg)}
 #chatFind button{width:30px;height:30px;padding:0;border-radius:8px;background:none;color:var(--mut);display:grid;place-items:center;flex-shrink:0}
 #chatFind button:hover{background:var(--secondary);color:var(--fg)}
 #chatFind button svg.icon{width:16px;height:16px}
+#selBar{display:flex;align-items:center;gap:4px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--bg);flex-shrink:0}
+#selBar.hidden{display:none}
+#selBar .sel-count{flex:1;min-width:0;font-size:13px;font-weight:600;color:var(--pri);padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#selBar button{width:32px;height:32px;padding:0;border-radius:8px;background:none;color:var(--mut);display:grid;place-items:center;flex-shrink:0;font-size:15px}
+#selBar button:hover{background:var(--secondary);color:var(--fg)}
+#selBar button:disabled{opacity:.35}
+.message-row.sel-on{background:color-mix(in srgb,var(--pri) 12%,transparent)}
+.message-row.sel-on .bubble{position:relative;box-shadow:0 0 0 2px var(--pri)}
+.message-row.sel-on .bubble::after{content:"✓";position:absolute;top:-8px;inset-inline-start:-8px;width:20px;height:20px;border-radius:50%;background:var(--pri);color:var(--on);font-size:12px;font-weight:700;display:grid;place-items:center;box-shadow:0 1px 4px rgb(0 0 0/.35)}
 .message-row.search-cur{background:color-mix(in srgb,var(--pri) 10%,transparent);border-radius:12px}
 .message-row.search-cur .bubble{box-shadow:0 0 0 2px var(--pri)}
 #pinBar{margin:0 30px;padding:15px 0;gap:12px;border-bottom:1px solid var(--line);color:var(--mut);font-size:11px}
@@ -4136,7 +4105,7 @@ const rail=document.createElement("nav");rail.className="rail";rail.setAttribute
 rail.innerHTML='<span class="wm">v.</span>'+
  '<button type="button" class="sel" data-r="chats" aria-label="Чаты">'+ic('<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/>')+'</button>'+
  '<button type="button" data-r="saved" aria-label="Избранное">'+ic('<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>')+'</button>'+
- '<div class="bottom"><button type="button" data-r="settings" aria-label="Настройки">'+ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>')+'</button><span class="me" id="railMe" data-r="settings" role="button" tabindex="0" aria-label="Профиль">?</span></div>';
+ '<div class="bottom"><button type="button" data-r="settings" aria-label="Настройки">'+ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>')+'</button><span class="me" id="railMe" data-r="me" role="button" tabindex="0" aria-label="Мой профиль">?</span></div>';
 layout.prepend(rail);
 rail.addEventListener("click",e=>{
  const b=e.target.closest("[data-r]");if(!b)return;
@@ -4144,6 +4113,7 @@ rail.addEventListener("click",e=>{
  if(r==="chats"){layout.classList.remove("chat-open");const c=document.querySelector(".chips button");if(c)c.click();$("conversations").scrollTop=0}
  else if(r==="saved"){const it=document.querySelector('#conversations .chatitem[data-type="saved"]');if(it)it.click();else if(window.openSaved)window.openSaved()}
  else if(r==="settings")$("settingsButton").click();
+ else if(r==="me"){if(window.vybeOpenMyProfile)window.vybeOpenMyProfile().catch(e=>showError("appMsg",e))}
 });
 const me=$("myName"),railMe=$("railMe");
 const initials=()=>{const n=(me.textContent||"").trim();railMe.textContent=(n.split(/\s+/).map(w=>w[0]).join("").slice(0,2)||"?").toUpperCase()};
@@ -4237,6 +4207,8 @@ markDays();
 .modalbox .sx-field input{border:0;border-radius:0;background:transparent;padding:12px 0;text-align:left}
 .modalbox .sx-field input:focus{border:0}
 .sx-hero{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 22px}
+.up-name{font-size:18px;font-weight:700}
+.up-handle{color:var(--mut);font-size:13px;margin-top:-6px}
 .sx-hero .avatar{width:96px;height:96px}
 .sx-link{background:none;color:var(--pri);padding:4px 8px;font-weight:600;font-size:14px}
 .sx-primary{display:block;width:100%;margin:0 0 10px;height:48px;border-radius:12px;background:var(--pri);color:var(--on);font-weight:650}
@@ -4927,7 +4899,7 @@ Object.assign(PAGES,{
  }
 });
 if(!getS("count",true))document.documentElement.classList.add("no-count");
-window.vybeSettingsBack=()=>{if(!$("sx")||cur==="main")return false;go(PARENT[cur]||"main",-1);return true};
+window.vybeSettingsBack=()=>{if(!$("sx")||cur==="main")return false;const par=PARENT[cur];if(par==="__close"){closeModal();return true}go(par||"main",-1);return true};
 window.vybeSettingsLevel=()=>{if(!$("sx"))return 0;let n=0,c=cur;while(c&&c!=="main"&&n<5){n++;c=PARENT[c]||"main"}return n};
 function go(name,dir){
  const sx=$("sx");if(!sx)return;
@@ -4945,10 +4917,10 @@ function go(name,dir){
  if(dir&&!reduce)holder.animate([{opacity:0,transform:"translateX("+dir*28+"px)"},{opacity:1,transform:"none"}],{duration:220,easing:"cubic-bezier(.2,.8,.2,1)"});
 }
 
-async function openSettingsHub(){
+async function openSettingsHub(start){
  p=await getProfile(user.id,true);
  openModal('<div class="sx" id="sx"></div>');
- go("main",0);
+ go(start||"main",0);
 }
 window.openSettings=openSettingsHub;
 $("settingsButton").onclick=()=>openSettingsHub().catch(e=>showError("appMsg",e));
@@ -4965,7 +4937,7 @@ $("modalContent").addEventListener("click",e=>{
  const sx=$("sx");if(!sx||!sx.contains(e.target))return;
  const b=e.target.closest("[data-go],[data-act]");if(!b)return;
  if(b.dataset.go)go(b.dataset.go,1);
- else if(b.dataset.act==="back")go(PARENT[cur]||"main",-1);
+ else if(b.dataset.act==="back"){const par=PARENT[cur];if(par==="__close")closeModal();else go(par||"main",-1)}
  else if(b.dataset.act==="done")closeModal();
  else if(b.dataset.act==="logout"){if(confirm("Точно выйти из аккаунта?")){Promise.resolve().then(()=>logout()).catch(err=>showError("appMsg",err))}}
 });
@@ -5016,6 +4988,77 @@ function frame(ps){
  div.before(card);handle.remove();if(chip)chip.remove();
 }
 new MutationObserver(()=>{const ps=$("modalContent").querySelector(".profile-screen");if(ps)frame(ps)}).observe($("modalContent"),{childList:true,subtree:true});
+
+/* ---------- Единое окно: свой профиль и профиль пользователя ---------- */
+function userPage(id){
+ const body=document.createElement("div");
+ body.innerHTML='<div class="sx-hero"><div class="avatar" id="upAva"></div><div class="up-name" id="upName"></div><div class="up-handle" id="upHandle"></div></div><div class="sx-hint" id="upHint">Загрузка…</div>';
+ return {title:"Профиль",back:"Назад",body,after(){loadUserPage(body,id)}};
+}
+async function loadUserPage(body,id){
+ const ava=body.querySelector("#upAva"),nm=body.querySelector("#upName"),hd=body.querySelector("#upHandle"),hint=body.querySelector("#upHint");
+ body.querySelectorAll(".up-act").forEach(x=>x.remove());
+ try{
+  const p=await getProfile(id,true);const own=id===user.id;
+  ava.innerHTML=avatarHTML(p.avatar_url,p.username);
+  nm.textContent=p.username;hd.textContent="@"+p.username;
+  ava.onclick=()=>openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username));
+  const act=document.createElement("div");act.className="sx-group up-act";act.style.marginTop="12px";
+  const btn=(cls,txt)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.innerHTML='<span class="sx-label"></span>';b.querySelector(".sx-label").textContent=txt;return b};
+  if(own){
+   const e=btn("sx-primary","Редактировать профиль");e.onclick=()=>go("profile",1);act.append(e);
+  }else{
+   const blocked=await isBlockedByMe(id),blockingMe=await isBlockingMe(id);
+   const w=btn("sx-primary","✉ Написать сообщение");
+   if(blockingMe){w.disabled=true;w.querySelector(".sx-label").textContent="Пользователь запретил вам писать"}
+   w.onclick=()=>{closeModal();openChat(p.id,p.username)};
+   act.append(w);
+   const rows=await friendRows(id);
+   const rel=rows.find(r=>r.status==="accepted")||rows.find(r=>r.status==="pending");
+   const accepted=rel?.status==="accepted",outgoing=rel&&!accepted&&rel.sender_id===user.id;
+   const label=accepted?"Удалить из друзей":outgoing?"Заявка отправлена":rel?"Принять заявку":"Добавить в друзья";
+   const fb=btn("sx-row"+(accepted?" sx-danger":""),label);
+   fb.disabled=!!outgoing;
+   fb.onclick=async()=>{fb.disabled=true;try{
+    if(rel?.status==="accepted"){if(!confirm("Удалить из друзей?")){fb.disabled=false;return}await removeFriendRows(id);await refreshAll();note("appMsg","Удалён из друзей.")}
+    else await sendRequest(id);
+    await loadUserPage(body,id);
+   }catch(e){fb.disabled=false;showError("appMsg",e)}};
+   act.append(fb);
+   const bl=btn("sx-row sx-danger",blocked?"Разблокировать пользователя":"Заблокировать пользователя");
+   bl.onclick=async()=>{bl.disabled=true;try{await toggleBlock(id,blocked)}catch(e){bl.disabled=false;showError("appMsg",e)}};
+   act.append(bl);
+   if(user.id===OWNER_ID){const bn=btn("sx-row sx-danger","⛔ Вечный бан");bn.onclick=()=>permanentBan(id,p.username);act.append(bn)}
+  }
+  hint.textContent="";body.append(act);
+ }catch(e){hint.textContent=e.message||"Не удалось загрузить профиль."}
+}
+PAGES.me=()=>{
+ const body=document.createElement("div");
+ body.innerHTML='<div class="sx-hero"><div class="avatar" id="meAva"></div><div class="up-name" id="meName"></div><div class="up-handle" id="meHandle"></div></div>';
+ return {title:"Мой профиль",back:"Назад",body,after(){
+  body.querySelector("#meName").textContent=p.username;
+  body.querySelector("#meHandle").textContent="@"+p.username;
+  const ava=body.querySelector("#meAva");ava.innerHTML=avatarHTML(p.avatar_url,p.username);
+  ava.onclick=()=>openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username));
+  const g=document.createElement("div");g.className="sx-group";g.style.marginTop="12px";
+  const mk=(txt,fn,prim)=>{const b=document.createElement("button");b.type="button";b.className=prim?"sx-primary":"sx-row";if(prim)b.textContent=txt;else{b.innerHTML='<span class="sx-label"></span>';b.querySelector(".sx-label").textContent=txt}b.onclick=fn;return b};
+  g.append(mk("Редактировать профиль",()=>go("profile",1),true));
+  g.append(mk("Настройки",()=>go("main",1)));
+  body.append(g);
+ }};
+};
+window.vybeOpenMyProfile=async()=>{
+ const was=!!$("sx"),from=cur;
+ PARENT.me=was?from:"__close";
+ if(!was)await openSettingsHub("me");else go("me",0);
+};
+window.vybeOpenUserProfile=async id=>{
+ const was=!!$("sx"),from=cur;
+ if(!PAGES["u:"+id])PARENT["u:"+id]=was?from:"__close";
+ PAGES["u:"+id]=()=>userPage(id);
+ if(!was)await openSettingsHub("u:"+id);else go("u:"+id,0);
+};
 })();
 </script>
 <style id="round3">
@@ -5726,6 +5769,62 @@ upd();
    },150);
   });
  }
+})();
+</script>
+<script>
+/* ---------- Выделение сообщений (режим выбора, как в Telegram) ---------- */
+(()=>{
+const box=$("messages");
+const bar=document.createElement("div");bar.id="selBar";bar.className="hidden";
+bar.innerHTML='<span class="sel-count"></span>'
+ +'<button type="button" data-s="fwd" title="Переслать">↪️</button>'
+ +'<button type="button" data-s="copy" title="Копировать">📋</button>'
+ +'<button type="button" data-s="del" title="Удалить">🗑</button>'
+ +'<button type="button" data-s="x" title="Отмена">✕</button>';
+box.before(bar);
+let on=false;const ids=new Set();
+const allRows=()=>[...box.querySelectorAll(".message-row[data-message-id]")];
+const sync=()=>{
+ allRows().forEach(r=>r.classList.toggle("sel-on",ids.has(r.dataset.messageId)));
+ bar.querySelector(".sel-count").textContent=ids.size?ids.size+" выбрано":"Выберите сообщения";
+ ["fwd","copy","del"].forEach(a=>{const b=bar.querySelector('[data-s="'+a+'"]');if(b)b.disabled=!ids.size});
+};
+const stop=()=>{if(!on)return;on=false;ids.clear();bar.classList.add("hidden");box.classList.remove("sel-mode");allRows().forEach(r=>r.classList.remove("sel-on"))};
+window.vybeSelStop=stop;
+window.vybeSelStart=id=>{on=true;ids.clear();if(id)ids.add(id);bar.classList.remove("hidden");box.classList.add("sel-mode");sync()};
+box.addEventListener("click",e=>{
+ if(!on)return;
+ const r=e.target.closest(".message-row[data-message-id]");
+ if(!r)return;
+ if(e.target.closest("button,a,input,textarea,video,audio,.reacts,.sw-ico,.quote"))return;
+ e.preventDefault();e.stopPropagation();
+ const id=r.dataset.messageId;
+ if(ids.has(id))ids.delete(id);else ids.add(id);
+ sync();
+},true);
+document.addEventListener("keydown",e=>{if(on&&e.key==="Escape")stop()});
+bar.addEventListener("click",e=>{
+ const b=e.target.closest("[data-s]");if(!b||b.disabled)return;
+ const act=b.dataset.s;
+ if(act==="x"){stop();return}
+ const items=[...ids].map(id=>{const r=box.querySelector('.message-row[data-message-id="'+CSS.escape(id)+'"]');return r&&r._vybeM?{id,m:r._vybeM,row:r}:null}).filter(Boolean);
+ if(!items.length){note("appMsg","Эти сообщения не загружены — выдели другие.");return}
+ if(act==="copy"){
+  const txt=items.map(x=>{const t=x.row.querySelector(".bubble-text");return t?t.textContent:""}).filter(Boolean).join("\n");
+  if(txt)navigator.clipboard?.writeText(txt).then(()=>note("appMsg","Скопировано")).catch(()=>note("appMsg","Не удалось скопировать"));
+  return;
+ }
+ if(act==="del"){
+  const et=currentType==="saved"?(window._savedBackendType||localStorage.getItem("vybe_saved_type_"+(user&&user.id))||"group"):currentType;
+  if(!confirm("Удалить "+items.length+" сообщ.?"))return;
+  (async()=>{for(const x of items){try{await deleteMessage(x.m,et,x.m.sender_id===user.id)}catch(e){}}stop();await loadMessages()})();
+  return;
+ }
+ if(act==="fwd"){
+  openModal('<h2>Переслать в…</h2><div class="message-menu" id="fwdList"></div>');
+  document.querySelectorAll("#conversations .chatitem").forEach(r=>{const b=document.createElement("button");b.type="button";b.textContent=r.querySelector(".chatname").textContent;b.onclick=async()=>{closeModal();for(const x of items){try{await forward(x.m,r)}catch(e){}}note("appMsg","Переслано");stop()};$("fwdList").append(b)});
+ }
+});
 })();
 </script>
 </body>
