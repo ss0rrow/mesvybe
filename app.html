@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612292500">
+<meta name="vybe-build" content="202612292700">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1272,21 +1272,8 @@ async function loadConversations(){
 
  try{
 
- // Избранное — всегда первый
- if(!filter || "избранное".includes(filter) || "saved".includes(filter) || "favorite".includes(filter)){
-  if(!showArchived){
-   const realSavedId = localStorage.getItem("vybe_saved_id_" + user.id) || SAVED_KEY;
-   items.push({
-     id: realSavedId,
-     name: "Избранное",
-     avatar: null,
-     type: "saved",
-     friendId: user.id,
-     preview: "Сохранённые сообщения",
-     special: true
-   });
-  }
- }
+ // «Избранное» в списке чатов не показываем — оно открывается
+ // только по звёздочке в левом рейле (data-r="saved").
 
  const {data:dm,error}=await vybeDbTimeout(supabaseClient.from("conversations").select("id,user1_id,user2_id")
   .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`),12000,"conversations");
@@ -2004,10 +1991,40 @@ function clearPendingPhoto(){
  $("pendingPhotoThumb").src="";$("pendingPhotoName").textContent="";
  if(pendingPhotoUrl){URL.revokeObjectURL(pendingPhotoUrl);pendingPhotoUrl=null}
 }
-$("attachButton").onclick=()=>$("photoInput").click();
+$("attachButton").onclick=e=>{
+ e.stopPropagation();
+ window.vybePopClose&&window.vybePopClose();
+ const pi=$("photoInput"),icn=p=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+ const pop=document.createElement("div");pop.id="vybePop";pop.className="vybe-pop";
+ pop.innerHTML='<div class="pop-list">'
+  +'<button type="button" class="pop-act" data-a="img">'+icn('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>')+'<span>Фото</span></button>'
+  +'<button type="button" class="pop-act" data-a="vid">'+icn('<path d="m22 8-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2"/>')+'<span>Видео</span></button>'
+  +'<button type="button" class="pop-act" data-a="file">'+icn('<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/>')+'<span>Файл</span></button>'
+  +'</div>';
+ document.body.appendChild(pop);
+ const r=$("attachButton").getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
+ pop.style.left=Math.min(Math.max(8,r.left-pw+44),Math.max(8,innerWidth-pw-8))+"px";
+ pop.style.top=Math.max(8,r.top-ph-10)+"px";
+ const onDoc=ev=>{if(!pop.contains(ev.target))close()};
+ const onKey=ev=>{if(ev.key==="Escape"){ev.stopPropagation();close()}};
+ function cleanup(){document.removeEventListener("pointerdown",onDoc,true);document.removeEventListener("keydown",onKey,true);window.removeEventListener("resize",close)}
+ function close(){if(pop.parentNode)pop.remove();cleanup()}
+ pop._close=close;window.vybePopClose=close;
+ document.addEventListener("pointerdown",onDoc,true);
+ document.addEventListener("keydown",onKey,true);
+ window.addEventListener("resize",close);
+ pop.addEventListener("click",ev=>ev.stopPropagation());
+ pop.addEventListener("click",ev=>{
+  const b=ev.target.closest("[data-a]");if(!b)return;
+  const a=b.dataset.a;close();
+  pi.multiple=(a==="img");
+  pi.accept=a==="img"?"image/*":a==="vid"?"video/*":"*/*";
+  pi.click();
+ });
+};
 $("photoInput").onchange=()=>{
  const file=$("photoInput").files[0];if(!file)return;
- if(!file.type.startsWith("image/")){note("appMsg","Можно отправлять только изображения.");$("photoInput").value="";return}
+ if(!file.type.startsWith("image/"))return; // видео/файлы обрабатывает capture-обработчик ниже
  if(file.size>8*1024*1024){note("appMsg","Фото должно быть меньше 8 МБ.");$("photoInput").value="";return}
  if(!currentChat){note("appMsg","Сначала открой чат.");$("photoInput").value="";return}
  if(pendingPhotoUrl)URL.revokeObjectURL(pendingPhotoUrl);
@@ -2200,16 +2217,22 @@ async function showGroupMembers(groupId=currentChat){
  try{
   const {data,error}=await supabaseClient.from("group_members").select("user_id,role").eq("group_id",groupId);
   if(error)throw error;
+  // Админом может быть только владелец группы: понижаем всех «admin» до member.
+  supabaseClient.from("group_members").update({role:"member"}).eq("group_id",groupId).eq("role","admin").then(()=>{});
+  const {data:g,error:ge}=await supabaseClient.from("chat_groups").select("created_by,avatar_url,name").eq("id",groupId).single();
+  if(ge)throw ge;const owner=g?.created_by===user.id;
   let html="<h2>Участники группы</h2>";
   for(const m of data||[]){
    const p=await getProfile(m.user_id);
-   html+=`<div class="item"><span class="name profile-link" data-profile="${escapeText(p.id)}">${escapeText(p.username)} <span class="muted">${escapeText(m.role)}</span></span></div>`;
+   html+=`<div class="item"><span class="name profile-link" data-profile="${escapeText(p.id)}">${escapeText(p.username)} <span class="muted">${escapeText(m.role)}</span></span>`
+    +(owner&&m.user_id!==user.id?`<button type="button" class="smallbtn" data-gmakeowner="${escapeText(m.user_id)}" title="Передать права владельца">👑</button><button type="button" class="smallbtn" data-gkick="${escapeText(m.user_id)}" title="Исключить из группы">✕</button>`:"")
+    +`</div>`;
   }
-  const {data:g,error:ge}=await supabaseClient.from("chat_groups").select("created_by,avatar_url,name").eq("id",groupId).single();
-  if(ge)throw ge;const owner=g?.created_by===user.id;
   if(owner){
+   html+='<p>Название группы</p><div style="display:flex;gap:8px"><input id="groupNameInput" value="'+escapeText(g.name)+'" style="flex:1;min-width:0"><button id="saveGroupName" class="primary" type="button">Сохранить</button></div>';
    html+='<p>Аватар группы</p><input id="groupAvatarFile" type="file" accept="image/*">';
    html+='<button id="saveGroupAvatar" class="primary" type="button" style="width:100%;margin-top:8px">Изменить аватар группы</button>';
+   html+='<button id="delGroup" type="button" style="width:100%;margin-top:14px;color:var(--danger);border:1px solid var(--line);border-radius:12px;padding:10px;background:none">Удалить группу</button>';
    html+='<p>Добавить друга:</p>';
    for(const f of friendsCache)if(!(data||[]).some(x=>x.user_id===f.id))
     html+=`<div class="member-choice"><input type="checkbox" value="${escapeText(f.id)}"><label>${escapeText(f.username)}</label></div>`;
@@ -2224,6 +2247,10 @@ async function showGroupMembers(groupId=currentChat){
   }:null);
   $("modalContent").querySelectorAll("[data-profile]").forEach(el=>el.onclick=()=>showUserProfile(el.dataset.profile));
   if(owner){
+   $("saveGroupName").onclick=async()=>{
+    const v=$("groupNameInput").value.trim();if(!v)return;
+    try{const {error}=await supabaseClient.from("chat_groups").update({name:v}).eq("id",groupId);if(error)throw error;closeModal();await loadConversations()}catch(e){showError("appMsg",e)}
+   };
    $("saveGroupAvatar").onclick=async()=>{
     const file=$("groupAvatarFile").files[0];if(!file){note("appMsg","Сначала выбери изображение.");return}
     if(!file.type.startsWith("image/")||file.size>5*1024*1024){note("appMsg","Нужно изображение размером до 5 МБ.");return}
@@ -2238,6 +2265,33 @@ async function showGroupMembers(groupId=currentChat){
      closeModal();await loadConversations();await showGroup(groupId,g.name,url);
     }catch(e){showError("appMsg",e)}
    };
+   $("delGroup").onclick=async()=>{
+    if(!confirm("Удалить группу для всех участников? Действие необратимо."))return;
+    try{
+     await supabaseClient.from("group_members").delete().eq("group_id",groupId);
+     const {error}=await supabaseClient.from("chat_groups").delete().eq("id",groupId);if(error)throw error;
+     closeModal();await loadConversations();showLobby();
+    }catch(e){showError("appMsg",e)}
+   };
+   $("modalContent").querySelectorAll("[data-gkick]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Исключить участника из группы?"))return;
+    try{
+     const {error}=await supabaseClient.from("group_members").delete().eq("group_id",groupId).eq("user_id",b.dataset.gkick);
+     if(error)throw error;showGroupMembers(groupId);
+    }catch(e){showError("appMsg",e)}
+   });
+   $("modalContent").querySelectorAll("[data-gmakeowner]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Передать права владельца этой группе? Вы потеряете их."))return;
+    try{
+     const {error:del}=await supabaseClient.from("group_members").delete().eq("group_id",groupId).eq("user_id",user.id);
+     if(del)throw del;
+     const {error}=await supabaseClient.from("group_members").insert({group_id:groupId,user_id:b.dataset.gmakeowner,role:"owner"});
+     if(error)throw error;
+     const {error:up}=await supabaseClient.from("chat_groups").update({created_by:b.dataset.gmakeowner}).eq("id",groupId);
+     if(up)throw up;
+     closeModal();await loadConversations();
+    }catch(e){showError("appMsg",e)}
+   });
   }
  }catch(e){showError("appMsg",e)}
 }
@@ -2335,15 +2389,44 @@ new MutationObserver(()=>panel.classList.toggle("noreq",!$("requests").querySele
   chips.append(b);
 });
 function story(name,av,fn){const b=el("button","story");b.type="button";const n=el("span","");n.textContent=name;b.append(av,n);b.onclick=fn;return b}
+/* Свои истории («Мой вайб»): фото-истории хранятся локально на устройстве. */
+const skey=()=>"vybe_stories_"+(user&&user.id);
+const getMyStories=()=>{try{const a=JSON.parse(localStorage.getItem(skey()));return Array.isArray(a)?a:[]}catch(e){return[]}};
+const setMyStories=a=>{try{localStorage.setItem(skey(),JSON.stringify(a.slice(0,10)))}catch(e){}};
+const storyFile=document.createElement("input");storyFile.type="file";storyFile.accept="image/*";storyFile.className="hidden";document.body.append(storyFile);
+storyFile.onchange=async()=>{
+ const f=storyFile.files[0];storyFile.value="";if(!f||!f.type.startsWith("image/"))return;
+ try{
+  const url=URL.createObjectURL(f),img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("img"));i.src=url});
+  URL.revokeObjectURL(url);
+  const k=Math.min(1,1080/Math.max(img.width,img.height)),c=document.createElement("canvas");
+  c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  const a=getMyStories();a.unshift({img:c.toDataURL("image/jpeg",.8),ts:Date.now()});setMyStories(a);
+  drawStories();note("appMsg","История добавлена");
+ }catch(e){showError("appMsg",e)}
+};
+window.vybeMyStory=()=>{
+ const a=getMyStories();
+ if(!a.length){storyFile.click();return}
+ openModal('<h2>Мой вайб</h2><div id="stWrap" style="text-align:center"></div><div class="muted" id="stInfo" style="margin-top:8px"></div><div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="smallbtn" id="stPrev">←</button><button type="button" class="smallbtn" id="stNext">→</button><button type="button" class="smallbtn" id="stAdd">Добавить</button><button type="button" class="smallbtn" id="stDel">Удалить</button></div>');
+ let i=0;const W=$("stWrap"),I=$("stInfo");
+ const paint=()=>{W.innerHTML='<img src="'+a[i].img+'" style="max-width:100%;max-height:50dvh;border-radius:14px" alt="">';I.textContent=(i+1)+"/"+a.length+" · "+new Date(a[i].ts).toLocaleString("ru-RU")};
+ $("stPrev").onclick=()=>{i=(i-1+a.length)%a.length;paint()};$("stNext").onclick=()=>{i=(i+1)%a.length;paint()};
+ $("stAdd").onclick=()=>storyFile.click();
+ $("stDel").onclick=()=>{a.splice(i,1);setMyStories(a);drawStories();if(!a.length){closeModal();return}i=Math.min(i,a.length-1);paint()};
+ paint();
+};
 function drawStories(){
  stories.innerHTML="";
- stories.append(story("Мой вайб",el("div","avatar","+"),()=>$("settingsButton").click()));
+ const ownAv=el("div","avatar","+");if(getMyStories().length)ownAv.style.boxShadow="0 0 0 2px var(--pri)";
+ stories.append(story("Мой вайб",ownAv,()=>window.vybeMyStory()));
  friendsCache.forEach(p=>stories.append(story(p.username,avatarElement(p.avatar_url,p.username),()=>openChat(p.id,p.username))));
 }
 new MutationObserver(drawStories).observe($("friends"),{childList:true});drawStories();
 const search=$("chatSearch");search.placeholder="Поиск людей и чатов";
 let t;search.addEventListener("input",()=>{$("searchInput").value=search.value;clearTimeout(t);t=setTimeout(searchUsers,350)});
-const gear=$("settingsButton");gear.textContent="⚙";gear.setAttribute("aria-label","Настройки");document.querySelector(".head-right").append(gear);
+const gear=$("settingsButton");gear.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';gear.setAttribute("aria-label","Настройки");document.querySelector(".head-right").append(gear);
 const quick=el("div","quick");$("sendForm").before(quick);
 const QD=["Привет!","Го!","Позже напишу","🔥"];
 window.vybeQuickList=()=>{try{const a=JSON.parse(localStorage.getItem("vybe_s_quick"));if(Array.isArray(a)){const r=a.map(x=>String(x).trim()).filter(Boolean).slice(0,6);if(r.length)return r}}catch(e){}return QD};
@@ -2391,7 +2474,7 @@ new MutationObserver(()=>{
  const wait=()=>{if((messageLoadBusy||!box.firstElementChild)&&n++<30){timer=setTimeout(wait,100);return}bottom();box.classList.remove("opening")};
  timer=setTimeout(wait,150);
 }).observe($("chatTitle"),{childList:true,subtree:true,characterData:true});
-const more=document.createElement("button");more.type="button";more.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>';more.setAttribute("aria-label","Действия с чатом");more.title="Действия с чатом";
+const more=document.createElement("button");more.type="button";more.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>';more.setAttribute("aria-label","Действия с чатом");more.title="Действия с чатом";
 document.querySelector(".headactions").append(more);
 async function act(id,type,remove){
  // Избранное нельзя удалить целиком
@@ -2958,7 +3041,9 @@ setInterval(async()=>{
 })();
 </script>
 <style>
-#conversations{display:flex;flex-direction:column}.chatitem{flex-shrink:0}.mk{margin-left:6px;font-size:12px}
+#conversations{display:flex;flex-direction:column}.chatitem{flex-shrink:0}.mk{margin-left:6px;font-size:12px;display:inline-flex;gap:3px;vertical-align:-2px}
+.mk .icon{width:13px;height:13px}
+.chatitem.pinned{background:color-mix(in srgb,var(--pri) 7%,transparent)}
 #pinBar{display:flex;align-items:center;gap:8px;padding:6px 16px;border-bottom:1px solid var(--line);font-size:13px;flex-shrink:0}
 #pinBar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}#pinBar button{padding:4px 10px}
 </style>
@@ -2972,12 +3057,19 @@ const has=(n,k)=>get(n).includes(k);
 window.vybeLbl=(k,n)=>has(n,k)?(n==="p"?"📌 Открепить чат":"🔔 Включить уведомления"):(n==="p"?"📌 Закрепить чат":"🔕 Заглушить чат");
 window.vybeTog=(n,k)=>{const a=get(n),i=a.indexOf(k);if(i<0)a.push(k);else a.splice(i,1);localStorage.setItem(lk(n),JSON.stringify(a));decorate()};
 function decorate(){
+ const pinSvg='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>';
+ const muteSvg='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>';
  document.querySelectorAll("#conversations .chatitem").forEach(r=>{
-  const k=r.dataset.type+r.dataset.chatId,t=(has("p",k)?"📌":"")+(has("m",k)?"🔕":"");
-  r.style.order=has("p",k)?-1:0;
+  const k=r.dataset.type+r.dataset.chatId,pn=has("p",k),mn=has("m",k);
+  r.classList.toggle("pinned",pn);
+  r.style.order=pn?-1:0;
   const nm=r.querySelector(".chatname");if(!nm)return;let m=r.querySelector(".mk");
+  const t=(pn?pinSvg:"")+(mn?muteSvg:"");
+  // innerHTML не сравниваем с t — браузер нормализует разметку, и проверка
+  // всегда false → бесконечный цикл через MutationObserver на #conversations.
   if(!m&&t){m=document.createElement("span");m.className="mk";nm.append(m)}
-  if(m&&m.textContent!==t)m.textContent=t;
+  if(m&&m._t!==t){m.innerHTML=t;m._t=t}
+  if(!t&&m)m.remove();
  });
 }
 // ---- уведомления
