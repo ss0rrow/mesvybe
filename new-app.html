@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612293000">
+<meta name="vybe-build" content="202612293100">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -910,6 +910,14 @@ async function startApp(u){
  starting=true;
  try{
   user=u;
+  // Колонка display_name: кэш + фоновая перепроверка под авторизацией.
+  // Пока её нет — интерфейс работает как раньше (pname → username).
+  window.VYBE_DN=localStorage.getItem("vybe_dn_col")==="1";
+  supabaseClient.from("profiles").select("display_name").limit(1).then(({error})=>{
+   const ok=!error;
+   if(ok!==window.VYBE_DN){window.VYBE_DN=ok;ok?localStorage.setItem("vybe_dn_col","1"):localStorage.removeItem("vybe_dn_col");
+    try{profileCache={};if(ok)vybeRefreshOwnProfile(u.id)}catch(e){}}
+  }).catch(()=>{});
   // Мгновенный интерфейс из кэша: имя, тема и оболочка приложения
   // рисуются сразу, свежие данные подтягиваются фоном параллельно.
   const cached=vybeReadProfile(u.id);
@@ -1015,14 +1023,8 @@ async function init(){
   supabaseClient.auth.onAuthStateChange((event,session)=>{
    if(event==="PASSWORD_RECOVERY"&&session){user=session.user;showRecovery()}
   });
-  // Колонка display_name может отсутствовать, пока не выполнен ALTER TABLE.
-  // Пробуем один раз и кэшируем результат — все select'ы собираются через profSel().
-  window.VYBE_DN=localStorage.getItem("vybe_dn_col")==="1";
-  supabaseClient.from("profiles").select("display_name").limit(1).then(({error})=>{
-   const ok=!error;
-   if(ok!==window.VYBE_DN){window.VYBE_DN=ok;ok?localStorage.setItem("vybe_dn_col","1"):localStorage.removeItem("vybe_dn_col");
-    try{profileCache={};if(ok&&user&&user.id)vybeRefreshOwnProfile(user.id)}catch(e){}}
-  }).catch(()=>{});
+  // Пробу колонки display_name делаем после входа (в startApp) —
+  // до авторизации RLS не пускает даже limit 1.
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
   if(data.session)await startApp(data.session.user);
