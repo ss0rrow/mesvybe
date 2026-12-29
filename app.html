@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612292900">
+<meta name="vybe-build" content="202612293000">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -2411,38 +2411,8 @@ new MutationObserver(()=>panel.classList.toggle("noreq",!$("requests").querySele
   chips.append(b);
 });
 function story(name,av,fn){const b=el("button","story");b.type="button";const n=el("span","");n.textContent=name;b.append(av,n);b.onclick=fn;return b}
-/* Свои истории («Мой вайб»): фото-истории хранятся локально на устройстве. */
-const skey=()=>"vybe_stories_"+(user&&user.id);
-const getMyStories=()=>{try{const a=JSON.parse(localStorage.getItem(skey()));return Array.isArray(a)?a:[]}catch(e){return[]}};
-const setMyStories=a=>{try{localStorage.setItem(skey(),JSON.stringify(a.slice(0,10)))}catch(e){}};
-const storyFile=document.createElement("input");storyFile.type="file";storyFile.accept="image/*";storyFile.className="hidden";document.body.append(storyFile);
-storyFile.onchange=async()=>{
- const f=storyFile.files[0];storyFile.value="";if(!f||!f.type.startsWith("image/"))return;
- try{
-  const url=URL.createObjectURL(f),img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error("img"));i.src=url});
-  URL.revokeObjectURL(url);
-  const k=Math.min(1,1080/Math.max(img.width,img.height)),c=document.createElement("canvas");
-  c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
-  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-  const a=getMyStories();a.unshift({img:c.toDataURL("image/jpeg",.8),ts:Date.now()});setMyStories(a);
-  drawStories();note("appMsg","История добавлена");
- }catch(e){showError("appMsg",e)}
-};
-window.vybeMyStory=()=>{
- const a=getMyStories();
- if(!a.length){storyFile.click();return}
- openModal('<h2>Мой вайб</h2><div id="stWrap" style="text-align:center"></div><div class="muted" id="stInfo" style="margin-top:8px"></div><div style="display:flex;gap:8px;margin-top:12px"><button type="button" class="smallbtn" id="stPrev">←</button><button type="button" class="smallbtn" id="stNext">→</button><button type="button" class="smallbtn" id="stAdd">Добавить</button><button type="button" class="smallbtn" id="stDel">Удалить</button></div>');
- let i=0;const W=$("stWrap"),I=$("stInfo");
- const paint=()=>{W.innerHTML='<img src="'+a[i].img+'" style="max-width:100%;max-height:50dvh;border-radius:14px" alt="">';I.textContent=(i+1)+"/"+a.length+" · "+new Date(a[i].ts).toLocaleString("ru-RU")};
- $("stPrev").onclick=()=>{i=(i-1+a.length)%a.length;paint()};$("stNext").onclick=()=>{i=(i+1)%a.length;paint()};
- $("stAdd").onclick=()=>storyFile.click();
- $("stDel").onclick=()=>{a.splice(i,1);setMyStories(a);drawStories();if(!a.length){closeModal();return}i=Math.min(i,a.length-1);paint()};
- paint();
-};
 function drawStories(){
  stories.innerHTML="";
- const ownAv=el("div","avatar","+");if(getMyStories().length)ownAv.style.boxShadow="0 0 0 2px var(--pri)";
- stories.append(story("Мой вайб",ownAv,()=>window.vybeMyStory()));
  friendsCache.forEach(p=>stories.append(story(pname(p),avatarElement(p.avatar_url,pname(p)),()=>openChat(p.id,pname(p)))));
 }
 new MutationObserver(drawStories).observe($("friends"),{childList:true});drawStories();
