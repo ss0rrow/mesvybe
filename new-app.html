@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612292300">
+<meta name="vybe-build" content="202612292400">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -825,7 +825,11 @@ const THEME_PRESETS={
  emerald:{t:"Изумруд",v:{"--bg":"#0a1512","--card":"#102019","--secondary":"#173026","--line":"#23483a","--pri":"#2fbf8f","--on":"#06110d","--fg":"#e2f5ec","--mut":"#7fa392","--acc":"#7bd88f","--danger":"#ff7a6b","--selected":"#1d3a2d","--outgoing":"#1f5c46","--outTxt":"#e2f5ec","--online":"#7bd88f"}},
  sunset:{t:"Закат",v:{"--bg":"#170f16","--card":"#221320","--secondary":"#2e1a2b","--line":"#4a2a3d","--pri":"#ff7a59","--on":"#241016","--fg":"#fbe9ec","--mut":"#b08d99","--acc":"#ffc46b","--danger":"#ff6b7a","--selected":"#3a2233","--outgoing":"#5b2b45","--outTxt":"#fbe9ec","--online":"#ffc46b"}},
  ocean:{t:"Океан",v:{"--bg":"#06141d","--card":"#0c2230","--secondary":"#12303f","--line":"#1e4a5e","--pri":"#3aa7d8","--on":"#04141c","--fg":"#e2f2fa","--mut":"#7fa8bd","--acc":"#5ee0b8","--danger":"#ff8f9a","--selected":"#16405a","--outgoing":"#14486b","--outTxt":"#e2f2fa","--online":"#5ee0b8"}},
- day:{t:"День",v:{"--bg":"#ffffff","--card":"#f1f3f5","--secondary":"#e4e7eb","--line":"#d5dae1","--pri":"#3390ec","--on":"#ffffff","--fg":"#1c1e21","--mut":"#6b7280","--acc":"#0b7a5c","--danger":"#e5484d","--selected":"#dcebfb","--outgoing":"#eeffde","--outTxt":"#1c1e21","--online":"#4fae62"}}
+ day:{t:"День",v:{"--bg":"#ffffff","--card":"#f1f3f5","--secondary":"#e4e7eb","--line":"#d5dae1","--pri":"#3390ec","--on":"#ffffff","--fg":"#1c1e21","--mut":"#6b7280","--acc":"#0b7a5c","--danger":"#e5484d","--selected":"#dcebfb","--outgoing":"#eeffde","--outTxt":"#1c1e21","--online":"#4fae62"}},
+ carbon:{t:"Карбон",v:{"--bg":"#0b0d10","--card":"#14171c","--secondary":"#1d2129","--line":"#2a2f3a","--pri":"#e6e6e8","--on":"#0b0d10","--fg":"#f2f2f4","--mut":"#8b909a","--acc":"#9aa0ab","--danger":"#ff5d5d","--selected":"#262a33","--outgoing":"#2b303a","--outTxt":"#f2f2f4","--online":"#7ee0a3"}},
+ rose:{t:"Роза",v:{"--bg":"#1a0f14","--card":"#261520","--secondary":"#321a2a","--line":"#4d2b40","--pri":"#ff6b9d","--on":"#2a0f1c","--fg":"#fce8f0","--mut":"#c08ba0","--acc":"#ffb86b","--danger":"#ff5d6c","--selected":"#3d2240","--outgoing":"#57294a","--outTxt":"#fce8f0","--online":"#ffb86b"}},
+ lavender:{t:"Лаванда",v:{"--bg":"#f4f2fb","--card":"#ffffff","--secondary":"#ece8f7","--line":"#d8d2ec","--pri":"#7c5cf0","--on":"#ffffff","--fg":"#2a2438","--mut":"#7a7391","--acc":"#0b9e78","--danger":"#e5484d","--selected":"#e2dbfb","--outgoing":"#e4dcfb","--outTxt":"#2a2438","--online":"#4fae62"}},
+ mono:{t:"Моно",v:{"--bg":"#101012","--card":"#19191c","--secondary":"#232327","--line":"#333338","--pri":"#d7d7db","--on":"#101012","--fg":"#ececf0","--mut":"#8f8f98","--acc":"#b9b9c2","--danger":"#ff6b6b","--selected":"#2b2b30","--outgoing":"#2e2e34","--outTxt":"#ececf0","--online":"#7ee0a3"}}
 };
 const PRESET_KEYS=["--bg","--card","--secondary","--line","--pri","--on","--fg","--mut","--acc","--danger","--selected","--outgoing","--outTxt","--online"];
 let _presetVars=[];
@@ -4338,6 +4342,8 @@ markDays();
 .up-handle{color:var(--mut);font-size:13px;margin-top:-6px}
 .sx-hero .avatar{width:104px;height:104px;box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--line)}
 .sx-link{background:none;color:var(--pri);padding:4px 8px;font-weight:600;font-size:14px}
+.up-status{font-size:13px;color:var(--mut);margin-top:2px;min-height:16px}
+.sx-row.sx-danger .sx-ico{color:var(--danger)}
 .sx-primary{display:block;width:100%;margin:0 0 10px;height:48px;border-radius:12px;background:var(--pri);color:var(--on);font-weight:650}
 .sx-body .msg{margin:12px 0 0}
 .sx-body .theme-options{margin:0 0 14px}
@@ -4768,7 +4774,9 @@ Object.assign(I,{
  copy:ic('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
  hash:ic('<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>'),
  tick:ic('<path d="m5 12 5 5L20 7"/>'),
- down:ic('<path d="M12 5v14M19 12l-7 7-7-7"/>')
+ down:ic('<path d="M12 5v14M19 12l-7 7-7-7"/>'),
+ userplus:ic('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>'),
+ userx:ic('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5m0-5-5 5"/>')
 });
 const dndUntil=()=>+localStorage.getItem(SK("dnd"))||0;
 // «Не беспокоить»: либо таймер (1ч/8ч/до утра), либо постоянный переключатель.
@@ -5127,46 +5135,46 @@ new MutationObserver(()=>{const ps=$("modalContent").querySelector(".profile-scr
 /* ---------- Единое окно: свой профиль и профиль пользователя ---------- */
 function userPage(id){
  const body=document.createElement("div");
- body.innerHTML='<div class="sx-hero"><div class="avatar" id="upAva"></div><div class="up-name" id="upName"></div><div class="up-handle" id="upHandle"></div></div><div class="sx-hint" id="upHint">Загрузка…</div>';
+ body.innerHTML='<div class="sx-hero"><div class="avatar" id="upAva"></div><div class="up-name" id="upName"></div><div class="up-handle" id="upHandle"></div><div class="up-status" id="upStatus"></div></div><div class="sx-hint" id="upHint">Загрузка…</div>';
  return {title:"Профиль",back:"Назад",body,after(){loadUserPage(body,id)}};
 }
 async function loadUserPage(body,id){
- const ava=body.querySelector("#upAva"),nm=body.querySelector("#upName"),hd=body.querySelector("#upHandle"),hint=body.querySelector("#upHint");
+ const ava=body.querySelector("#upAva"),nm=body.querySelector("#upName"),hd=body.querySelector("#upHandle"),hint=body.querySelector("#upHint"),st=body.querySelector("#upStatus");
  body.querySelectorAll(".up-act").forEach(x=>x.remove());
  try{
   const p=await getProfile(id,true);const own=id===user.id;
   ava.innerHTML=avatarHTML(p.avatar_url,p.username);
   nm.textContent=p.username;hd.textContent="@"+p.username;
   ava.onclick=()=>openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username));
+  if(st){st.textContent="";if(!own){try{const {data:ls}=await supabaseClient.from("profiles").select("last_seen").eq("id",id).maybeSingle();const t=ls&&ls.last_seen?formatLastSeen(ls.last_seen):"";if(st.isConnected)st.textContent=t}catch(e){}}}
   const act=document.createElement("div");act.className="sx-group up-act";act.style.marginTop="12px";
-  const btn=(cls,txt)=>{const b=document.createElement("button");b.type="button";b.className=cls;b.innerHTML='<span class="sx-label"></span>';b.querySelector(".sx-label").textContent=txt;return b};
+  const row=(icon,label,fn,danger)=>{const b=document.createElement("button");b.type="button";b.className="sx-row"+(danger?" sx-danger":"");b.innerHTML='<span class="sx-ico">'+icon+'</span><span class="sx-label"></span>';b.querySelector(".sx-label").textContent=label;b.onclick=fn;return b};
   if(own){
-   const e=btn("sx-primary","Редактировать профиль");e.onclick=()=>go("profile",1);act.append(e);
+   const e=document.createElement("button");e.type="button";e.className="sx-primary";e.textContent="Редактировать профиль";e.onclick=()=>go("profile",1);act.append(e);
+   act.append(row(I.sliders,"Настройки",()=>go("main",1)));
   }else{
    const blocked=await isBlockedByMe(id),blockingMe=await isBlockingMe(id);
-   const w=btn("sx-primary","✉ Написать сообщение");
-   if(blockingMe){w.disabled=true;w.querySelector(".sx-label").textContent="Пользователь запретил вам писать"}
+   const w=document.createElement("button");w.type="button";w.className="sx-primary";w.textContent="Написать сообщение";
+   if(blockingMe){w.disabled=true;w.textContent="Пользователь запретил вам писать"}
    w.onclick=()=>{closeModal();openChat(p.id,p.username)};
    act.append(w);
    const rows=await friendRows(id);
    const rel=rows.find(r=>r.status==="accepted")||rows.find(r=>r.status==="pending");
    const accepted=rel?.status==="accepted",outgoing=rel&&!accepted&&rel.sender_id===user.id;
    const label=accepted?"Удалить из друзей":outgoing?"Заявка отправлена":rel?"Принять заявку":"Добавить в друзья";
-   const fb=btn("sx-row"+(accepted?" sx-danger":""),label);
-   fb.disabled=!!outgoing;
-   fb.onclick=async()=>{fb.disabled=true;try{
+   const fb=row(accepted?I.userx:I.userplus,label,async()=>{fb.disabled=true;try{
     if(rel?.status==="accepted"){if(!confirm("Удалить из друзей?")){fb.disabled=false;return}await removeFriendRows(id);await refreshAll();note("appMsg","Удалён из друзей.")}
     else await sendRequest(id);
     await loadUserPage(body,id);
-   }catch(e){fb.disabled=false;showError("appMsg",e)}};
+   }catch(e){fb.disabled=false;showError("appMsg",e)}},accepted);
+   fb.disabled=!!outgoing;
    act.append(fb);
-   const bl=btn("sx-row sx-danger",blocked?"Разблокировать пользователя":"Заблокировать пользователя");
-   bl.onclick=async()=>{bl.disabled=true;try{await toggleBlock(id,blocked)}catch(e){bl.disabled=false;showError("appMsg",e)}};
+   const bl=row(blocked?I.check:I.lock,blocked?"Разблокировать":"Заблокировать",async()=>{bl.disabled=true;try{await toggleBlock(id,blocked)}catch(e){bl.disabled=false;showError("appMsg",e)}},blocked);
    act.append(bl);
-   if(user.id===OWNER_ID){const bn=btn("sx-row sx-danger","⛔ Вечный бан");bn.onclick=()=>permanentBan(id,p.username);act.append(bn)}
+   if(user.id===OWNER_ID){const bn=row(I.ban,"Вечный бан",()=>permanentBan(id,p.username),true);act.append(bn)}
   }
   hint.textContent="";body.append(act);
- }catch(e){hint.textContent=e.message||"Не удалось загрузить профиль."}
+ }catch(e){hint.textContent=e.message||"Не удалось загрузить профиль.";if(st)st.textContent=""}
 }
 PAGES.me=()=>{
  const body=document.createElement("div");
@@ -5177,9 +5185,9 @@ PAGES.me=()=>{
   const ava=body.querySelector("#meAva");ava.innerHTML=avatarHTML(p.avatar_url,p.username);
   ava.onclick=()=>openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username));
   const g=document.createElement("div");g.className="sx-group";g.style.marginTop="12px";
-  const mk=(txt,fn,prim)=>{const b=document.createElement("button");b.type="button";b.className=prim?"sx-primary":"sx-row";if(prim)b.textContent=txt;else{b.innerHTML='<span class="sx-label"></span>';b.querySelector(".sx-label").textContent=txt}b.onclick=fn;return b};
-  g.append(mk("Редактировать профиль",()=>go("profile",1),true));
-  g.append(mk("Настройки",()=>go("main",1)));
+  const mk=(txt,fn,prim,icon)=>{const b=document.createElement("button");b.type="button";b.className=prim?"sx-primary":"sx-row";if(prim)b.textContent=txt;else{b.innerHTML=(icon?'<span class="sx-ico">'+icon+'</span>':"")+'<span class="sx-label"></span>';b.querySelector(".sx-label").textContent=txt}b.onclick=fn;return b};
+  const e=document.createElement("button");e.type="button";e.className="sx-primary";e.textContent="Редактировать профиль";e.onclick=()=>go("profile",1);g.append(e);
+  g.append(mk("Настройки",()=>go("main",1),false,I.sliders));
   body.append(g);
  }};
 };
