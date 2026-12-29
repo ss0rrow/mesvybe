@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612292800">
+<meta name="vybe-build" content="202612292900">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -4479,12 +4479,17 @@ markDays();
 .sx-field > span{width:92px;flex-shrink:0;color:var(--mut);font-size:14px}
 .modalbox .sx-field input{border:0;border-radius:0;background:transparent;padding:12px 0;text-align:left}
 .modalbox .sx-field input:focus{border:0}
-.sx-hero{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 12px}
-.up-name{font-size:17px;font-weight:700;letter-spacing:-.2px}
-.up-handle{color:var(--mut);font-size:13px;margin-top:-4px}
-.sx-hero .avatar{width:84px;height:84px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--line)}
+.sx-hero{display:flex;flex-direction:column;align-items:center;gap:5px;padding:22px 12px 16px;margin:0 -12px 12px;border-radius:18px;background:linear-gradient(180deg,color-mix(in srgb,var(--pri) 16%,transparent),transparent 85%)}
+.up-name{font-size:18px;font-weight:700;letter-spacing:-.3px}
+.up-handle{color:var(--mut);font-size:13px;margin-top:-3px}
+.sx-hero .avatar{width:92px;height:92px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px color-mix(in srgb,var(--pri) 45%,transparent)}
+.sx-ava-wrap{position:relative}
+.sx-ava-wrap .avatar{display:block}
+.sx-ava-cam{position:absolute;right:-2px;bottom:-2px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--pri);color:var(--on);border:2px solid var(--bg);padding:0}
+.sx-ava-cam .icon{width:15px;height:15px}
 .sx-link{background:none;color:var(--pri);padding:4px 8px;font-weight:600;font-size:14px}
-.up-status{font-size:13px;color:var(--mut);margin-top:2px;min-height:16px}
+.up-status{font-size:13px;color:var(--mut);margin-top:1px;min-height:16px}
+.up-status.on{color:var(--acc)}
 .sx-row.sx-danger .sx-ico{color:var(--danger)}
 .sx-primary{display:block;width:100%;margin:0 0 10px;height:48px;border-radius:12px;background:var(--pri);color:var(--on);font-weight:650}
 .sx-body .msg{margin:12px 0 0}
@@ -4611,7 +4616,7 @@ const PAGES={
  },
  profile(){
   const body=document.createElement("div");
-  body.innerHTML='<div class="sx-hero"><div class="avatar click-avatar" id="sxAva">'+avatarHTML(p.avatar_url,pname(p))+'</div><button type="button" class="sx-link" id="sxPick">Изменить фото</button><input type="file" id="sxFile" accept="image/*" class="hidden"></div>'+
+  body.innerHTML='<div class="sx-hero"><div class="sx-ava-wrap"><div class="avatar click-avatar" id="sxAva">'+avatarHTML(p.avatar_url,pname(p))+'</div><button type="button" class="sx-ava-cam" id="sxPick" aria-label="Изменить фото" title="Изменить фото"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button></div><div class="up-name">'+escapeText(pname(p))+'</div><div class="up-handle">@'+escapeText(p.username)+'</div><input type="file" id="sxFile" accept="image/*" class="hidden"></div>'+
    '<div class="sx-group">'+
    (window.VYBE_DN?'<label class="sx-field"><span>Имя</span><input id="sxDname" maxlength="32" autocomplete="off" placeholder="Видно всем"></label>':'')+
    '<label class="sx-field"><span>Никнейм</span><input id="sxNick" maxlength="20" autocomplete="off"></label></div>'+
@@ -5294,7 +5299,7 @@ async function loadUserPage(body,id){
   ava.innerHTML=avatarHTML(p.avatar_url,pname(p));
   nm.textContent=pname(p);hd.textContent="@"+p.username;
   ava.onclick=()=>openLightbox(p.avatar_url||makeAvatarPlaceholder(pname(p)));
-  if(st){st.textContent="";if(!own){try{const {data:ls}=await supabaseClient.from("profiles").select("last_seen").eq("id",id).maybeSingle();const t=ls&&ls.last_seen?formatLastSeen(ls.last_seen):"";if(st.isConnected)st.textContent=t}catch(e){}}}
+  if(st){st.textContent="";st.classList.remove("on");if(!own){try{const {data:ls}=await supabaseClient.from("profiles").select("last_seen").eq("id",id).maybeSingle();const t=ls&&ls.last_seen?formatLastSeen(ls.last_seen):"";if(st.isConnected){st.textContent=t;if(t==="в сети")st.classList.add("on")}}catch(e){}}}
   const act=document.createElement("div");act.className="sx-group up-act";act.style.marginTop="12px";
   const row=(icon,label,fn,danger)=>{const b=document.createElement("button");b.type="button";b.className="sx-row"+(danger?" sx-danger":"");b.innerHTML='<span class="sx-ico">'+icon+'</span><span class="sx-label"></span>';b.querySelector(".sx-label").textContent=label;b.onclick=fn;return b};
   if(own){
@@ -5326,12 +5331,14 @@ async function loadUserPage(body,id){
 }
 PAGES.me=()=>{
  const body=document.createElement("div");
- body.innerHTML='<div class="sx-hero"><div class="avatar" id="meAva"></div><div class="up-name" id="meName"></div><div class="up-handle" id="meHandle"></div></div>';
+ body.innerHTML='<div class="sx-hero"><div class="sx-ava-wrap"><div class="avatar" id="meAva"></div><button type="button" class="sx-ava-cam" id="meCam" aria-label="Изменить фото" title="Изменить фото"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button></div><div class="up-name" id="meName"></div><div class="up-handle" id="meHandle"></div><div class="up-status" id="meStatus"></div></div>';
  return {title:"Мой профиль",back:"Назад",body,after(){
   body.querySelector("#meName").textContent=pname(p);
   body.querySelector("#meHandle").textContent="@"+p.username;
+  const st=body.querySelector("#meStatus");if(st)st.textContent="";
   const ava=body.querySelector("#meAva");ava.innerHTML=avatarHTML(p.avatar_url,pname(p));
   ava.onclick=()=>openLightbox(p.avatar_url||makeAvatarPlaceholder(pname(p)));
+  const cam=body.querySelector("#meCam");if(cam)cam.onclick=()=>go("profile",1);
   const g=document.createElement("div");g.className="sx-group";g.style.marginTop="12px";
   const mk=(txt,fn,prim,icon)=>{const b=document.createElement("button");b.type="button";b.className=prim?"sx-primary":"sx-row";if(prim)b.textContent=txt;else{b.innerHTML=(icon?'<span class="sx-ico">'+icon+'</span>':"")+'<span class="sx-label"></span>';b.querySelector(".sx-label").textContent=txt}b.onclick=fn;return b};
   const e=document.createElement("button");e.type="button";e.className="sx-primary";e.textContent="Редактировать профиль";e.onclick=()=>go("profile",1);g.append(e);
