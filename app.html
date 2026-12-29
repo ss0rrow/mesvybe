@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612292700">
+<meta name="vybe-build" content="202612292800">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -744,8 +744,12 @@ function vybeReadProfile(id){
 }
 function vybeSaveProfile(p){
  if(!p||!p.id)return;
- try{localStorage.setItem(vybeProfileCacheKey(p.id),JSON.stringify({id:p.id,username:p.username,avatar_url:p.avatar_url||null,theme:p.theme||"system"}))}catch(e){}
+ try{localStorage.setItem(vybeProfileCacheKey(p.id),JSON.stringify({id:p.id,username:p.username,display_name:p.display_name||null,avatar_url:p.avatar_url||null,theme:p.theme||"system"}))}catch(e){}
 }
+// Имя, которое видят все (display_name), иначе — @username.
+function pname(p){return p?(p.display_name||p.username||""):""}
+// Колонки профиля с учётом наличия display_name в базе.
+function profSel(cols){return window.VYBE_DN?cols+",display_name":cols}
 
 // Таймаут для запросов к базе: зависший fetch не должен вешать UI навсегда.
 function vybeDbTimeout(promise,ms,label){
@@ -762,9 +766,9 @@ function vybeStubProfile(id){
  if(cached)return cached;
  if(user&&id===user.id){
   const base=String(user.email||"").split("@")[0].replace(/[^A-Za-z0-9_]/g,"").slice(0,20);
-  return{id,username:base.length>=3?base:(base+"vybe").slice(0,20),avatar_url:null,theme:"system"};
+  return{id,username:base.length>=3?base:(base+"vybe").slice(0,20),display_name:null,avatar_url:null,theme:"system"};
  }
- return{id,username:"Пользователь",avatar_url:null,theme:"system"};
+ return{id,username:"Пользователь",display_name:null,avatar_url:null,theme:"system"};
 }
 
 // Если записи профиля нет (или сеть лежала при входе) — создаём её в фоне.
@@ -781,7 +785,7 @@ async function vybeEnsureOwnProfile(u){
   const base=String(u.email||"").split("@")[0].replace(/[^A-Za-z0-9_]/g,"").slice(0,20);
   let username=base.length>=3?base:(base+"vybe").slice(0,20);
   for(let i=0;i<3;i++){
-   const {error}=await supabaseClient.from("profiles").insert({id:u.id,username});
+   const {error}=await supabaseClient.from("profiles").insert({id:u.id,username,...(window.VYBE_DN?{display_name:username}:{})});
    if(!error)break;
    if(error.code==="23505"){username=(username.slice(0,15)+"_"+String(u.id).replace(/-/g,"").slice(0,4)).slice(0,20);continue}
    console.warn("Создание профиля:",error);return;
@@ -795,7 +799,7 @@ function vybeRefreshOwnProfile(id){
  getProfile(id,true).then(p=>{
   if(!user||user.id!==id)return;
   profile=p;
-  const n=$("myName");if(n)n.textContent=p.username;
+  const n=$("myName");if(n)n.textContent=pname(p);
   applyTheme(p.theme||"system");
  }).catch(()=>{});
 }
@@ -803,7 +807,7 @@ function vybeRefreshOwnProfile(id){
 async function getProfile(id,force=false){
  if(!force&&profileCache[id])return profileCache[id];
  try{
-  const {data,error}=await vybeDbTimeout(supabaseClient.from("profiles").select("id,username,avatar_url,theme").eq("id",id).maybeSingle(),10000,"profile");
+  const {data,error}=await vybeDbTimeout(supabaseClient.from("profiles").select(profSel("id,username,avatar_url,theme")).eq("id",id).maybeSingle(),10000,"profile");
   if(error)throw error;
   if(data){profileCache[id]=data;vybeSaveProfile(data);return data}
   // PGRST116/пустой ответ — записи профиля нет.
@@ -910,7 +914,7 @@ async function startApp(u){
   // рисуются сразу, свежие данные подтягиваются фоном параллельно.
   const cached=vybeReadProfile(u.id);
   profile=cached||vybeStubProfile(u.id);
-  $("myName").textContent=profile.username;
+  $("myName").textContent=pname(profile);
   applyTheme(profile.theme||"system");
   $("adminButton").classList.toggle("hidden",u.id!==OWNER_ID);
   $("auth").classList.add("hidden");$("app").classList.remove("hidden");
@@ -922,7 +926,7 @@ async function startApp(u){
   // блокировать интерфейс — getProfile отдаёт кэш или заглушку.
   const profP=getProfile(u.id,true).then(p=>{
    profile=p;
-   $("myName").textContent=p.username;
+   $("myName").textContent=pname(p);
    applyTheme(p.theme||"system");
   }).catch(e=>console.warn("Профиль из сети:",e));
   const listsP=refreshAll().catch(e=>console.warn("Списки чатов:",e));
@@ -1011,6 +1015,14 @@ async function init(){
   supabaseClient.auth.onAuthStateChange((event,session)=>{
    if(event==="PASSWORD_RECOVERY"&&session){user=session.user;showRecovery()}
   });
+  // Колонка display_name может отсутствовать, пока не выполнен ALTER TABLE.
+  // Пробуем один раз и кэшируем результат — все select'ы собираются через profSel().
+  window.VYBE_DN=localStorage.getItem("vybe_dn_col")==="1";
+  supabaseClient.from("profiles").select("display_name").limit(1).then(({error})=>{
+   const ok=!error;
+   if(ok!==window.VYBE_DN){window.VYBE_DN=ok;ok?localStorage.setItem("vybe_dn_col","1"):localStorage.removeItem("vybe_dn_col");
+    try{profileCache={};if(ok&&user&&user.id)vybeRefreshOwnProfile(user.id)}catch(e){}}
+  }).catch(()=>{});
   const {data,error}=await supabaseClient.auth.getSession();
   if(error)throw error;
   if(data.session)await startApp(data.session.user);
@@ -1158,8 +1170,8 @@ async function loadRequests(){
  for(const r of data){
   const p=profs[r.sender_id];if(!p)continue;
   const div=document.createElement("div");div.className="item";
-  const av=avatarElement(p.avatar_url,p.username);av.style.width="30px";av.style.height="30px";av.classList.add("click-avatar");av.onclick=()=>showUserProfile(p.id);
-  const name=document.createElement("span");name.className="name profile-link";name.textContent=p.username;name.onclick=()=>showUserProfile(p.id);
+  const av=avatarElement(p.avatar_url,pname(p));av.style.width="30px";av.style.height="30px";av.classList.add("click-avatar");av.onclick=()=>showUserProfile(p.id);
+  const name=document.createElement("span");name.className="name profile-link";name.textContent=pname(p);name.onclick=()=>showUserProfile(p.id);
   const btn=document.createElement("button");btn.textContent="Принять";
   btn.onclick=async()=>{
    try{
@@ -1184,9 +1196,9 @@ async function loadFriends(){
  for(const r of data){
   const id=r.sender_id===user.id?r.receiver_id:r.sender_id;const p=fprofs[id];if(!p)continue;friendsCache.push(p);
   const div=document.createElement("div");div.className="item";
-  const av=avatarElement(p.avatar_url,p.username);av.style.width="30px";av.style.height="30px";av.classList.add("click-avatar");av.onclick=()=>showUserProfile(p.id);
-  const name=document.createElement("span");name.className="name profile-link";name.textContent=p.username;name.onclick=()=>showUserProfile(p.id);
-  const btn=document.createElement("button");btn.textContent="Написать";btn.onclick=()=>openChat(id,p.username);
+  const av=avatarElement(p.avatar_url,pname(p));av.style.width="30px";av.style.height="30px";av.classList.add("click-avatar");av.onclick=()=>showUserProfile(p.id);
+  const name=document.createElement("span");name.className="name profile-link";name.textContent=pname(p);name.onclick=()=>showUserProfile(p.id);
+  const btn=document.createElement("button");btn.textContent="Написать";btn.onclick=()=>openChat(id,pname(p));
   div.append(av,name,btn);el.appendChild(div);
  }
 }
@@ -1195,15 +1207,20 @@ async function searchUsers(){
  const q=$("searchInput").value.trim(),el=$("searchResults");el.innerHTML="";
  if(!q)return;if(q.length<3){el.textContent="Введи минимум 3 символа";return}
  try{
-  const {data,error}=await supabaseClient.from("profiles").select("id,username,avatar_url").ilike("username","%"+q+"%").limit(10);
+  const sel=profSel("id,username,avatar_url");
+  const ql="%"+q.replace(/[%_*,()]/g,"")+"%";
+  const qr=window.VYBE_DN
+   ?supabaseClient.from("profiles").select(sel).or(`username.ilike.${ql},display_name.ilike.${ql}`).limit(10)
+   :supabaseClient.from("profiles").select(sel).ilike("username",ql).limit(10);
+  const {data,error}=await qr;
   if(error)throw error;
   const list=(data||[]).filter(p=>p.id!==user.id);
   if(!list.length){el.textContent="Пользователь не найден";return}
   const heading=document.createElement("div");heading.className="section";heading.textContent="РЕЗУЛЬТАТЫ ПОИСКА";el.appendChild(heading);
   for(const p of list){
    profileCache[p.id]=p;const div=document.createElement("div");div.className="item";
-   const av=avatarElement(p.avatar_url,p.username);av.style.width="32px";av.style.height="32px";av.classList.add("click-avatar");av.onclick=()=>showUserProfile(p.id);
-   const name=document.createElement("span");name.className="name profile-link";name.textContent=p.username;name.onclick=()=>showUserProfile(p.id);
+   const av=avatarElement(p.avatar_url,pname(p));av.style.width="32px";av.style.height="32px";av.classList.add("click-avatar");av.onclick=()=>showUserProfile(p.id);
+   const name=document.createElement("span");name.className="name profile-link";name.textContent=pname(p);name.onclick=()=>showUserProfile(p.id);
    const btn=document.createElement("button");btn.textContent="Добавить";btn.onclick=()=>sendRequest(p.id);
    div.append(av,name,btn);el.appendChild(div);
   }
@@ -1285,12 +1302,12 @@ async function loadConversations(){
   if(other === user.id) return null;
   let p;
   try{p=await getProfile(other)}catch(e){return null}
-  chatProfiles[c.id]={friendId:other,name:p.username};
-  if(filter&&!p.username.toLowerCase().includes(filter))return null;
+  chatProfiles[c.id]={friendId:other,name:pname(p)};
+  if(filter&&!(p.username+" "+(p.display_name||"")).toLowerCase().includes(filter))return null;
   const archived = isArchived("dm", c.id);
   if(showArchived ? !archived : archived) return null;
   const preview=await getLastPreview("messages","conversation_id",c.id);
-  return {id:c.id,name:p.username,avatar:p.avatar_url,type:"dm",friendId:other,preview};
+  return {id:c.id,name:pname(p),avatar:p.avatar_url,type:"dm",friendId:other,preview};
  }));
  for(const it of dmItems)if(it)items.push(it);
  const {data:members,error:me}=await vybeDbTimeout(supabaseClient.from("group_members").select("group_id,chat_groups(id,name,avatar_url)").eq("user_id",user.id),12000,"groups");
@@ -1487,10 +1504,10 @@ async function restoreLastChat(){
   const p=cached||await getProfile(other,true);
   if(cached)getProfile(other,true).then(np=>{
    if(currentChat!==data.id||currentType!=="dm"||currentFriend!==other)return;
-   if(chatProfiles[data.id])chatProfiles[data.id].name=np.username;
-   $("chatTitle").textContent=np.username;
+   if(chatProfiles[data.id])chatProfiles[data.id].name=pname(np);
+   $("chatTitle").textContent=pname(np);
   }).catch(()=>{});
-  await showConversation(data.id,other,p.username,p.avatar_url);
+  await showConversation(data.id,other,pname(p),p.avatar_url);
  }catch(e){console.warn("Восстановление чата:",e)}
 }
 
@@ -1649,7 +1666,7 @@ async function createMessageRow(m,type,token,fingerprint){
    const sender=await getProfile(m.sender_id);
    if(token!==messageLoadToken)return null;
    const author=document.createElement("div");
-   author.className="message-author";author.textContent=sender.username;
+   author.className="message-author";author.textContent=pname(sender);
    author.onclick=()=>showUserProfile(sender.id);
    bubble.appendChild(author);
   }catch(e){}
@@ -1713,8 +1730,9 @@ async function loadMessages(){
 
    // не ходим в базу с невалидным id "saved"
    if(!id || id === "saved" || id === SAVED_KEY){
-     const el=$("messages");
-     if(!el.querySelector(".empty")) el.innerHTML='<div class="empty">Начни переписку 💜</div>';
+     const el=$("messages"),emp=el.querySelector(".empty");
+     if(emp)emp.textContent="Начни переписку 💜";
+     else el.innerHTML='<div class="empty">Начни переписку 💜</div>';
      continue;
    }
 
@@ -1744,7 +1762,9 @@ async function loadMessages(){
    const near=el.scrollHeight-el.scrollTop-el.clientHeight<110;
 
    if(!visible.length){
-    if(!el.querySelector(".empty"))el.innerHTML='<div class="empty">Начни переписку 💜</div>';
+    const emp=el.querySelector(".empty");
+    if(emp)emp.textContent="Начни переписку 💜";
+    else el.innerHTML='<div class="empty">Начни переписку 💜</div>';
     continue;
    }
 
@@ -2112,14 +2132,15 @@ async function openSettings(){
  openModal(`
   <h2>Настройки профиля</h2>
   <div class="settings-avatar-row">
-   <div class="avatar click-avatar" id="settingsAvatarPreview">${avatarHTML(p.avatar_url,p.username)}</div>
+   <div class="avatar click-avatar" id="settingsAvatarPreview">${avatarHTML(p.avatar_url,pname(p))}</div>
    <div class="settings-avatar-copy">
-    <strong id="settingsNamePreview">${escapeText(p.username)}</strong>
-    <span>Твой профиль VYBE</span>
+    <strong id="settingsNamePreview">${escapeText(pname(p))}</strong>
+    <span>@${escapeText(p.username)}</span>
    </div>
   </div>
   <div class="profile-settings-title">ОСНОВНОЕ</div>
-  <label>Никнейм</label>
+  ${window.VYBE_DN?'<label>Имя</label><input id="settingDname" maxlength="32" value="'+escapeText(p.display_name||'')+'" placeholder="'+escapeText(p.username)+'">':''}
+  <label>Никнейм (@)</label>
   <input id="settingNick" maxlength="20" value="${escapeText(p.username)}">
   <label>Аватар профиля</label>
   <input id="settingAvatar" type="file" accept="image/*">
@@ -2139,6 +2160,7 @@ async function openSettings(){
   try{
    const username=$("settingNick").value.trim(),theme=$("settingTheme").value,file=$("settingAvatar").files[0];
    if(!/^[A-Za-z0-9_]{3,20}$/.test(username))throw new Error("Ник: 3–20 английских букв, цифр или _.");
+   const dnEl=$("settingDname"),display_name=dnEl?dnEl.value.trim().slice(0,32):undefined;
    let avatar_url=p.avatar_url;
    if(file){
     if(!file.type.startsWith("image/"))throw new Error("Выбери изображение.");
@@ -2148,11 +2170,11 @@ async function openSettings(){
     const {error:up}=await supabaseClient.storage.from("avatars").upload(path,file,{contentType:file.type,upsert:false});
     if(up)throw up;avatar_url=supabaseClient.storage.from("avatars").getPublicUrl(path).data.publicUrl;
    }
-   const {data:updated,error}=await supabaseClient.from("profiles").update({username,avatar_url,theme})
-    .eq("id",user.id).select("id,username,avatar_url,theme").single();
+   const {data:updated,error}=await supabaseClient.from("profiles").update({username,avatar_url,theme,...(display_name!==undefined?{display_name:display_name||null}:{})})
+    .eq("id",user.id).select(profSel("id,username,avatar_url,theme")).single();
    if(error){if(error.code==="23505")throw new Error("Этот никнейм уже занят.");throw error}
    if(!updated)throw new Error("База не вернула обновлённый профиль.");
-   profile=updated;profileCache[user.id]=updated;$("myName").textContent=updated.username;
+   profile=updated;profileCache[user.id]=updated;$("myName").textContent=pname(updated);
    applyTheme(updated.theme||"system");closeModal();await loadConversations();await loadFriends();
   }catch(e){note("settingsStatus",e.message||String(e));save.disabled=false;save.textContent="Сохранить"}
  });
@@ -2177,7 +2199,7 @@ async function openSettings(){
  $("settingsAvatarPreview").onclick=()=>{
   const f=$("settingAvatar").files[0];
   if(f){const reader=new FileReader();reader.onload=()=>openLightbox(reader.result);reader.readAsDataURL(f)}
-  else openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username));
+  else openLightbox(p.avatar_url||makeAvatarPlaceholder(pname(p)));
  };
  $("settingsLogout").onclick=async()=>{
   if(confirm("Точно выйти из аккаунта?")){
@@ -2224,7 +2246,7 @@ async function showGroupMembers(groupId=currentChat){
   let html="<h2>Участники группы</h2>";
   for(const m of data||[]){
    const p=await getProfile(m.user_id);
-   html+=`<div class="item"><span class="name profile-link" data-profile="${escapeText(p.id)}">${escapeText(p.username)} <span class="muted">${escapeText(m.role)}</span></span>`
+   html+=`<div class="item"><span class="name profile-link" data-profile="${escapeText(p.id)}">${escapeText(pname(p))} <span class="muted">${escapeText(m.role)}</span></span>`
     +(owner&&m.user_id!==user.id?`<button type="button" class="smallbtn" data-gmakeowner="${escapeText(m.user_id)}" title="Передать права владельца">👑</button><button type="button" class="smallbtn" data-gkick="${escapeText(m.user_id)}" title="Исключить из группы">✕</button>`:"")
     +`</div>`;
   }
@@ -2421,7 +2443,7 @@ function drawStories(){
  stories.innerHTML="";
  const ownAv=el("div","avatar","+");if(getMyStories().length)ownAv.style.boxShadow="0 0 0 2px var(--pri)";
  stories.append(story("Мой вайб",ownAv,()=>window.vybeMyStory()));
- friendsCache.forEach(p=>stories.append(story(p.username,avatarElement(p.avatar_url,p.username),()=>openChat(p.id,p.username))));
+ friendsCache.forEach(p=>stories.append(story(pname(p),avatarElement(p.avatar_url,pname(p)),()=>openChat(p.id,pname(p)))));
 }
 new MutationObserver(drawStories).observe($("friends"),{childList:true});drawStories();
 const search=$("chatSearch");search.placeholder="Поиск людей и чатов";
@@ -2780,7 +2802,7 @@ window.vybeReplyFields=()=>reply?{reply_to:String(reply.id),reply_preview:reply.
 window.vybeSetReply=(id,text)=>{reply={id,text};bar.firstChild.textContent="↩️ "+text;bar.classList.remove("hidden");$("messageInput").focus()};
 const mk=(id,t)=>(t==="group"?"group:":"dm:")+id;
 window.vybeMenuExtras=(m,type)=>{vybeMenuMore(m,type);
- $("menuReply").onclick=async()=>{closeModal();let n="";try{n=(await getProfile(m.sender_id)).username}catch(e){}
+ $("menuReply").onclick=async()=>{closeModal();let n="";try{n=pname(await getProfile(m.sender_id))}catch(e){}
   reply={id:m.id,text:(n?n+": ":"")+(m.content||"📷 Фото").slice(0,80)};bar.firstChild.textContent="↩️ "+reply.text;bar.classList.remove("hidden");$("messageInput").focus()};
  $("menuSelect").onclick=()=>{closeModal();window.vybeSelStart&&window.vybeSelStart(String(m.id))};
  const c=$("menuCopy");if(c)c.onclick=()=>{navigator.clipboard?.writeText(m.content);closeModal()};
@@ -2805,6 +2827,23 @@ async function paint(){
 }
 let pt;new MutationObserver(()=>{clearTimeout(pt);pt=setTimeout(paint,600)}).observe($("messages"),{childList:true});
 setInterval(paint,8000);
+// ---- двойной тап/клик по сообщению → лайк (как в TG) ----
+window.vybeReactToggle=toggle;
+const dblikeOn=()=>localStorage.getItem("vybe_s_dblike")!=="0";
+const likeRow=r=>{if(!dblikeOn()||!r||!currentChat)return;const id=r.dataset.messageId;if(id)toggle(id,currentType,"❤️")};
+$("messages").addEventListener("dblclick",e=>{
+ if(e.target.closest("a,button,img,video,.reacts,.message-author"))return;
+ const r=e.target.closest(".message-row[data-message-id]");if(r)likeRow(r);
+});
+let tapId="",tapT=0;
+$("messages").addEventListener("touchend",e=>{
+ if(!dblikeOn())return;
+ if(e.target.closest("a,button,img,video,.reacts,.message-author"))return;
+ const r=e.target.closest(".message-row[data-message-id]");if(!r)return;
+ const id=r.dataset.messageId,now=Date.now();
+ if(id===tapId&&now-tapT<350){tapId="";tapT=0;likeRow(r);e.preventDefault()}
+ else{tapId=id;tapT=now}
+},{passive:false});
 // печатает / в сети
 $("messageInput").addEventListener("input",()=>{if(Date.now()-lastSent<2000||!window.room||localStorage.getItem("vybe_s_typing")==="0")return;lastSent=Date.now();window.room.send({type:"broadcast",event:"typing",payload:{id:user.id,name:$("myName").textContent}})});
 window.vybeTyping=p=>{try{if(!p||p.id===user.id)return;who=currentType==="group"?p.name:"";typingUntil=Date.now()+3000;status()}catch(e){}};
@@ -4440,10 +4479,10 @@ markDays();
 .sx-field > span{width:92px;flex-shrink:0;color:var(--mut);font-size:14px}
 .modalbox .sx-field input{border:0;border-radius:0;background:transparent;padding:12px 0;text-align:left}
 .modalbox .sx-field input:focus{border:0}
-.sx-hero{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0 16px}
-.up-name{font-size:18px;font-weight:700;letter-spacing:-.2px}
+.sx-hero{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 12px}
+.up-name{font-size:17px;font-weight:700;letter-spacing:-.2px}
 .up-handle{color:var(--mut);font-size:13px;margin-top:-4px}
-.sx-hero .avatar{width:88px;height:88px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--line)}
+.sx-hero .avatar{width:84px;height:84px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--line)}
 .sx-link{background:none;color:var(--pri);padding:4px 8px;font-weight:600;font-size:14px}
 .up-status{font-size:13px;color:var(--mut);margin-top:2px;min-height:16px}
 .sx-row.sx-danger .sx-ico{color:var(--danger)}
@@ -4518,7 +4557,8 @@ Object.assign(I,{
  check:ic('<path d="M22 11.1V12a10 10 0 1 1-5.9-9.1"/><path d="m22 4-10 10-3-3"/>'),
  vibrate:ic('<path d="m2 8 2 2-2 2 2 2-2 2M22 8l-2 2 2 2-2 2 2 2"/><rect x="8" y="5" width="8" height="14" rx="1"/>'),
  motion:ic('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'),
- trash:ic('<path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>')
+ trash:ic('<path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>'),
+ heart:ic('<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/>')
 });
 let p=null,cur="main";
 
@@ -4535,7 +4575,7 @@ const note2=(id,t)=>{const e=$(id);if(e)e.textContent=t};
 async function setTheme(v,mark){
  applyTheme(v);mark(v);
  try{
-  const {data,error}=await supabaseClient.from("profiles").update({theme:v}).eq("id",user.id).select("id,username,avatar_url,theme").single();
+  const {data,error}=await supabaseClient.from("profiles").update({theme:v}).eq("id",user.id).select(profSel("id,username,avatar_url,theme")).single();
   if(error)throw error;
   if(data){profile=data;profileCache[user.id]=data;p=data}else{p.theme=v;if(profile)profile.theme=v}
  }catch(e){showError("appMsg",e)}
@@ -4545,8 +4585,8 @@ const PAGES={
  main(){
   const body=document.createElement("div");
   const card=document.createElement("button");card.type="button";card.className="sx-row sx-profile";card.dataset.go="profile";
-  card.innerHTML='<div class="avatar">'+avatarHTML(p.avatar_url,p.username)+'</div><div class="sx-label"><strong></strong><small>Профиль, ник и фото</small></div><span class="sx-chev">'+CHEV+'</span>';
-  card.querySelector("strong").textContent=p.username;
+  card.innerHTML='<div class="avatar">'+avatarHTML(p.avatar_url,pname(p))+'</div><div class="sx-label"><strong></strong><small>Профиль, ник и фото</small></div><span class="sx-chev">'+CHEV+'</span>';
+  card.querySelector("strong").textContent=pname(p);
   body.append(group(card));
   body.append(group(
    row(I.chat,"sage","Оформление чата","","chat"),
@@ -4571,17 +4611,20 @@ const PAGES={
  },
  profile(){
   const body=document.createElement("div");
-  body.innerHTML='<div class="sx-hero"><div class="avatar click-avatar" id="sxAva">'+avatarHTML(p.avatar_url,p.username)+'</div><button type="button" class="sx-link" id="sxPick">Изменить фото</button><input type="file" id="sxFile" accept="image/*" class="hidden"></div>'+
-   '<div class="sx-group"><label class="sx-field"><span>Никнейм</span><input id="sxNick" maxlength="20" autocomplete="off"></label></div>'+
-   '<div class="sx-hint">3–20 английских букв, цифр или _</div>'+
+  body.innerHTML='<div class="sx-hero"><div class="avatar click-avatar" id="sxAva">'+avatarHTML(p.avatar_url,pname(p))+'</div><button type="button" class="sx-link" id="sxPick">Изменить фото</button><input type="file" id="sxFile" accept="image/*" class="hidden"></div>'+
+   '<div class="sx-group">'+
+   (window.VYBE_DN?'<label class="sx-field"><span>Имя</span><input id="sxDname" maxlength="32" autocomplete="off" placeholder="Видно всем"></label>':'')+
+   '<label class="sx-field"><span>Никнейм</span><input id="sxNick" maxlength="20" autocomplete="off"></label></div>'+
+   '<div class="sx-hint">Ник — для поиска: 3–20 английских букв, цифр или _</div>'+
    '<div class="sx-hint" id="sxDnd" style="display:none;margin-top:10px">☾ Включён режим «Не беспокоить»: уведомления и звук сообщений отключены.</div>'+
    '<button type="button" class="sx-primary" id="sxSave">Сохранить</button><p id="settingsStatus" class="msg"></p>';
   body.querySelector("#sxNick").value=p.username;
+  const _dn=body.querySelector("#sxDname");if(_dn)_dn.value=p.display_name||"";
   return {title:"Профиль",back:"Настройки",body,after(){
    const dndEl=$("sxDnd");if(dndEl&&window.vybeDND)dndEl.style.display=window.vybeDND()?"":"none";
    const file=$("sxFile");
    $("sxPick").onclick=()=>file.click();
-   $("sxAva").onclick=()=>{const f=file.files[0];if(f){const r=new FileReader();r.onload=()=>openLightbox(r.result);r.readAsDataURL(f)}else openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username))};
+   $("sxAva").onclick=()=>{const f=file.files[0];if(f){const r=new FileReader();r.onload=()=>openLightbox(r.result);r.readAsDataURL(f)}else openLightbox(p.avatar_url||makeAvatarPlaceholder(pname(p)))};
    file.onchange=()=>{
     const f=file.files[0];if(!f)return;
     if(!f.type.startsWith("image/"))return;
@@ -4593,6 +4636,7 @@ const PAGES={
     try{
      const username=$("sxNick").value.trim(),f=file.files[0];
      if(!/^[A-Za-z0-9_]{3,20}$/.test(username))throw new Error("Ник: 3–20 английских букв, цифр или _.");
+     const _dn2=$("sxDname"),display_name=_dn2?_dn2.value.trim().slice(0,32):undefined;
      let avatar_url=p.avatar_url;
      if(f){
       if(!f.type.startsWith("image/"))throw new Error("Выбери изображение.");
@@ -4603,10 +4647,10 @@ const PAGES={
       if(up)throw up;
       avatar_url=supabaseClient.storage.from("avatars").getPublicUrl(path).data.publicUrl;
      }
-     const {data:updated,error}=await supabaseClient.from("profiles").update({username,avatar_url}).eq("id",user.id).select("id,username,avatar_url,theme").single();
+     const {data:updated,error}=await supabaseClient.from("profiles").update({username,avatar_url,...(display_name!==undefined?{display_name:display_name||null}:{})}).eq("id",user.id).select(profSel("id,username,avatar_url,theme")).single();
      if(error){if(error.code==="23505")throw new Error("Этот никнейм уже занят.");throw error}
      if(!updated)throw new Error("База не вернула обновлённый профиль.");
-     profile=updated;profileCache[user.id]=updated;p=updated;$("myName").textContent=updated.username;
+     profile=updated;profileCache[user.id]=updated;p=updated;$("myName").textContent=pname(updated);
      await loadConversations();await loadFriends();
      go("main",-1);
     }catch(e){note2("settingsStatus",e.message||String(e));btn.disabled=false;btn.textContent="Сохранить"}
@@ -4789,7 +4833,7 @@ Object.assign(PAGES,{
     for(const r of data){
      const pr=await getProfile(r.blocked_id);
      const el=document.createElement("div");el.className="sx-row";
-     el.innerHTML='<div class="avatar">'+avatarHTML(pr&&pr.avatar_url,pr&&pr.username)+'</div><span class="sx-label"></span><button type="button" class="sx-link">Разблокировать</button>';
+     el.innerHTML='<div class="avatar">'+avatarHTML(pr&&pr.avatar_url,pname(pr))+'</div><span class="sx-label"></span><button type="button" class="sx-link">Разблокировать</button>';
      el.querySelector(".sx-label").textContent=(pr&&pr.username)||"Пользователь";
      el.querySelector(".sx-link").onclick=async()=>{
       try{
@@ -4938,6 +4982,7 @@ Object.assign(PAGES,{
   body.append(group(
    toggleRow("Счётчик в заголовке","count",true,v=>document.documentElement.classList.toggle("no-count",!v),I.hash,"clay"),
    toggleRow("Показывать панель быстрых сообщений","quickon",true,()=>window.vybeQuickBuild&&window.vybeQuickBuild(),I.zap,"sage"),
+   toggleRow("Лайк двойным тапом","dublike",true,null,I.heart,"clay"),
    toggleRow("Компактный список чатов","compactlist",false,v=>document.documentElement.classList.toggle("compact-chats",v),I.chat,"blue"),
    toggleRow("Имена авторов в группах","authors",true,v=>document.documentElement.classList.toggle("no-authors",!v),I.users,"sand")
   ));
@@ -4981,7 +5026,7 @@ Object.assign(PAGES,{
  },
  about(){
   const body=document.createElement("div");
-  body.append(group(infoRow("Версия","VYBE"),infoRow("Сборка","2026.12.17-9"),infoRow("Аккаунт",p&&p.username||"")));
+  body.append(group(infoRow("Версия","VYBE"),infoRow("Сборка","2026.12.17-9"),infoRow("Аккаунт",p&&pname(p)||"")));
   const idr=document.createElement("button");idr.type="button";idr.className="sx-row";
   idr.innerHTML='<span class="sx-ico" style="background:var(--avatar-slate)">'+I.copy+'</span><span class="sx-label">Скопировать ID аккаунта</span><span class="sx-val"></span>';
   idr.onclick=async()=>{
@@ -5191,7 +5236,7 @@ $("modalContent").addEventListener("click",e=>{
 /* ---------- Создание группы ---------- */
 function createGroupNew(){
  if(!friendsCache.length){alert("Сначала добавь друзей.");return}
- const rows=friendsCache.map(f=>'<label class="gc-row" data-n="'+escapeText(String(f.username).toLowerCase())+'"><div class="avatar">'+avatarHTML(f.avatar_url,f.username)+'</div><span class="gc-n">'+escapeText(f.username)+'</span><input type="checkbox" value="'+escapeText(f.id)+'"></label>').join("");
+ const rows=friendsCache.map(f=>'<label class="gc-row" data-n="'+escapeText(String(pname(f)+" "+f.username).toLowerCase())+'"><div class="avatar">'+avatarHTML(f.avatar_url,pname(f))+'</div><span class="gc-n">'+escapeText(pname(f))+'</span><input type="checkbox" value="'+escapeText(f.id)+'"></label>').join("");
  openModal('<h2>Новая группа</h2>'+
   '<div class="gc-name"><div class="gc-ico">'+I.users+'</div><input id="groupNameInput" maxlength="40" placeholder="Название группы" autocomplete="off"></div>'+
   '<div class="gc-head"><span>Участники</span><span id="gcCount">Выбрано: 0</span></div>'+
@@ -5246,9 +5291,9 @@ async function loadUserPage(body,id){
  body.querySelectorAll(".up-act").forEach(x=>x.remove());
  try{
   const p=await getProfile(id,true);const own=id===user.id;
-  ava.innerHTML=avatarHTML(p.avatar_url,p.username);
-  nm.textContent=p.username;hd.textContent="@"+p.username;
-  ava.onclick=()=>openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username));
+  ava.innerHTML=avatarHTML(p.avatar_url,pname(p));
+  nm.textContent=pname(p);hd.textContent="@"+p.username;
+  ava.onclick=()=>openLightbox(p.avatar_url||makeAvatarPlaceholder(pname(p)));
   if(st){st.textContent="";if(!own){try{const {data:ls}=await supabaseClient.from("profiles").select("last_seen").eq("id",id).maybeSingle();const t=ls&&ls.last_seen?formatLastSeen(ls.last_seen):"";if(st.isConnected)st.textContent=t}catch(e){}}}
   const act=document.createElement("div");act.className="sx-group up-act";act.style.marginTop="12px";
   const row=(icon,label,fn,danger)=>{const b=document.createElement("button");b.type="button";b.className="sx-row"+(danger?" sx-danger":"");b.innerHTML='<span class="sx-ico">'+icon+'</span><span class="sx-label"></span>';b.querySelector(".sx-label").textContent=label;b.onclick=fn;return b};
@@ -5259,7 +5304,7 @@ async function loadUserPage(body,id){
    const blocked=await isBlockedByMe(id),blockingMe=await isBlockingMe(id);
    const w=document.createElement("button");w.type="button";w.className="sx-primary";w.textContent="Написать сообщение";
    if(blockingMe){w.disabled=true;w.textContent="Пользователь запретил вам писать"}
-   w.onclick=()=>{closeModal();openChat(p.id,p.username)};
+   w.onclick=()=>{closeModal();openChat(p.id,pname(p))};
    act.append(w);
    const rows=await friendRows(id);
    const rel=rows.find(r=>r.status==="accepted")||rows.find(r=>r.status==="pending");
@@ -5283,10 +5328,10 @@ PAGES.me=()=>{
  const body=document.createElement("div");
  body.innerHTML='<div class="sx-hero"><div class="avatar" id="meAva"></div><div class="up-name" id="meName"></div><div class="up-handle" id="meHandle"></div></div>';
  return {title:"Мой профиль",back:"Назад",body,after(){
-  body.querySelector("#meName").textContent=p.username;
+  body.querySelector("#meName").textContent=pname(p);
   body.querySelector("#meHandle").textContent="@"+p.username;
-  const ava=body.querySelector("#meAva");ava.innerHTML=avatarHTML(p.avatar_url,p.username);
-  ava.onclick=()=>openLightbox(p.avatar_url||makeAvatarPlaceholder(p.username));
+  const ava=body.querySelector("#meAva");ava.innerHTML=avatarHTML(p.avatar_url,pname(p));
+  ava.onclick=()=>openLightbox(p.avatar_url||makeAvatarPlaceholder(pname(p)));
   const g=document.createElement("div");g.className="sx-group";g.style.marginTop="12px";
   const mk=(txt,fn,prim,icon)=>{const b=document.createElement("button");b.type="button";b.className=prim?"sx-primary":"sx-row";if(prim)b.textContent=txt;else{b.innerHTML=(icon?'<span class="sx-ico">'+icon+'</span>':"")+'<span class="sx-label"></span>';b.querySelector(".sx-label").textContent=txt}b.onclick=fn;return b};
   const e=document.createElement("button");e.type="button";e.className="sx-primary";e.textContent="Редактировать профиль";e.onclick=()=>go("profile",1);g.append(e);
@@ -5698,7 +5743,7 @@ function vybeMaybeNotify(m,type,chatId){
  const extra={chatId:String(chatId),chatType:type==="group"?"group":"dm"};
  const pop=localStorage.getItem("vybe_s_notif")!=="0";
  const sendNotify=(t,b)=>{if(pop)vybeSystemNotify(t,b,extra)};
- const senderName=p=>(p&&p.username)||"VYBE";
+ const senderName=p=>(p&&pname(p))||"VYBE";
  if(type==="group"){
   // В группах заголовок: «Название группы · Имя отправителя»
   Promise.all([
@@ -5723,7 +5768,7 @@ async function vybeOpenChatByRef(type,id){
    if(data){
     const other=data.user1_id===user.id?data.user2_id:data.user1_id;
     const p=await getProfile(other);
-    await showConversation(data.id,other,p.username,p.avatar_url);
+    await showConversation(data.id,other,pname(p),p.avatar_url);
    }
   }
  }catch(e){console.warn("open chat from notification:",e)}
