@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#101317">
 <title>vybe</title>
-<meta name="vybe-build" content="202612292400">
+<meta name="vybe-build" content="202612292500">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
@@ -1875,8 +1875,8 @@ async function editMessage(m,type){
  });
 }
 
-async function deleteMessage(m,type,all){
- if(localStorage.getItem("vybe_s_delcf")!=="0"&&!confirm(all?"Удалить сообщение у всех участников?":"Скрыть сообщение только у себя?"))return;
+async function deleteMessage(m,type,all,noConfirm){
+ if(!noConfirm&&localStorage.getItem("vybe_s_delcf")!=="0"&&!confirm(all?"Удалить сообщение у всех участников?":"Скрыть сообщение только у себя?"))return;
  try{
   const effectiveType = (type === "saved")
     ? (window._savedBackendType || localStorage.getItem("vybe_saved_type_" + (user&&user.id)) || "group")
@@ -2533,33 +2533,44 @@ window.vybeChatMenu=(row,e)=>{
 };
 more.onclick=()=>{
  if(!currentChat)return;
- const id=currentChat, type=currentType;
- const saved = isSavedChat(id, type);
- const archived = isArchived(type, id);
- let html = '<h2>Чат</h2><div class="message-menu">' +
-  '<button type="button" id="pinChat">'+vybeLbl(type+id,"p")+'</button>' +
-  '<button type="button" id="muteChat">'+vybeLbl(type+id,"m")+'</button>';
- if(!saved){
-   html += '<button type="button" id="archiveChat">'+(archived?"Вернуть из архива":"В архив")+'</button>';
- }
- html += '<button type="button" id="clearAll">Очистить чат'+(saved?"":" у всех")+'</button>';
- if(!saved){
-   html += '<button type="button" class="danger" id="removeAll">Удалить чат у всех</button>';
- }
- html += '</div>';
- openModal(html);
- const pinBtn = $("pinChat"), muteBtn = $("muteChat"), clearBtn = $("clearAll"), removeBtn = $("removeAll"), archBtn = $("archiveChat");
- if(pinBtn) pinBtn.onclick = ()=>{ vybeTog("p", type+id); closeModal(); };
- if(muteBtn) muteBtn.onclick = ()=>{ vybeTog("m", type+id); closeModal(); };
- if(clearBtn) clearBtn.onclick = ()=> act(id, type, false);
- if(removeBtn) removeBtn.onclick = ()=> act(id, type, true);
- if(archBtn) archBtn.onclick = ()=>{
-   toggleArchive(type, id);
-   closeModal();
-   showLobby();
-   loadConversations();
-   note("appMsg", archived ? "Чат возвращён из архива" : "Чат перемещён в архив");
- };
+ const id=currentChat,type=currentType,k=type+id;
+ const saved=isSavedChat(id,type),archived=isArchived(type,id);
+ window.vybePopClose&&window.vybePopClose();
+ const st=n=>{try{return (JSON.parse(localStorage.getItem("vybe_"+n+"_"+(user&&user.id))||"[]")||[]).includes(k)}catch(e){return false}};
+ const icn=p=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+ const pinI='<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>';
+ const bellI='<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>';
+ const archI='<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8"/><path d="M10 12h4"/>';
+ const trashI='<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>';
+ const act2=(bid,icon,label,danger)=>'<button type="button" class="pop-act'+(danger?" danger":"")+'" id="'+bid+'">'+icn(icon)+'<span>'+label+'</span></button>';
+ const pop=document.createElement("div");pop.id="vybePop";pop.className="vybe-pop";
+ pop.innerHTML='<div class="pop-list">'
+  +act2("cmPin",pinI,st("p")?"Открепить чат":"Закрепить чат")
+  +act2("cmMute",bellI,st("m")?"Включить уведомления":"Отключить уведомления")
+  +(saved?"":act2("cmArch",archI,archived?"Вернуть из архива":"В архив"))
+  +act2("cmClear",trashI,"Очистить чат"+(saved?"":" у всех"))
+  +(saved?"":act2("cmDel",trashI,"Удалить чат у всех",true))
+  +'</div>';
+ document.body.appendChild(pop);
+ const r=more.getBoundingClientRect(),pw=pop.offsetWidth,ph=pop.offsetHeight;
+ const x=Math.min(Math.max(8,r.right-pw),Math.max(8,innerWidth-pw-8));
+ let y=r.bottom+6;if(y+ph>innerHeight-8)y=r.top-ph-6;
+ pop.style.left=x+"px";pop.style.top=Math.max(8,y)+"px";
+ const onDoc=ev=>{if(!pop.contains(ev.target))close()};
+ const onKey=ev=>{if(ev.key==="Escape"){ev.stopPropagation();ev.preventDefault();close()}};
+ function cleanup(){document.removeEventListener("pointerdown",onDoc,true);document.removeEventListener("keydown",onKey,true);window.removeEventListener("resize",close)}
+ function close(){if(pop.parentNode)pop.remove();cleanup()}
+ pop._close=close;window.vybePopClose=close;
+ document.addEventListener("pointerdown",onDoc,true);
+ document.addEventListener("keydown",onKey,true);
+ window.addEventListener("resize",close);
+ pop.addEventListener("click",ev=>ev.stopPropagation());
+ const by=q=>pop.querySelector(q);
+ by("#cmPin").onclick=()=>{close();vybeTog("p",k)};
+ by("#cmMute").onclick=()=>{close();vybeTog("m",k)};
+ const a2=by("#cmArch");if(a2)a2.onclick=()=>{close();toggleArchive(type,id);showLobby();loadConversations();note("appMsg",archived?"Чат возвращён из архива":"Чат перемещён в архив")};
+ by("#cmClear").onclick=()=>{close();act(id,type,false)};
+ const d2=by("#cmDel");if(d2)d2.onclick=()=>{close();act(id,type,true)};
 };
 })();
 </script>
@@ -4337,10 +4348,10 @@ markDays();
 .sx-field > span{width:92px;flex-shrink:0;color:var(--mut);font-size:14px}
 .modalbox .sx-field input{border:0;border-radius:0;background:transparent;padding:12px 0;text-align:left}
 .modalbox .sx-field input:focus{border:0}
-.sx-hero{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0 22px}
-.up-name{font-size:20px;font-weight:750;letter-spacing:-.3px}
-.up-handle{color:var(--mut);font-size:13px;margin-top:-6px}
-.sx-hero .avatar{width:104px;height:104px;box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--line)}
+.sx-hero{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0 16px}
+.up-name{font-size:18px;font-weight:700;letter-spacing:-.2px}
+.up-handle{color:var(--mut);font-size:13px;margin-top:-4px}
+.sx-hero .avatar{width:88px;height:88px;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--line)}
 .sx-link{background:none;color:var(--pri);padding:4px 8px;font-weight:600;font-size:14px}
 .up-status{font-size:13px;color:var(--mut);margin-top:2px;min-height:16px}
 .sx-row.sx-danger .sx-ico{color:var(--danger)}
@@ -5961,8 +5972,9 @@ bar.addEventListener("click",e=>{
  }
  if(act==="del"){
   const et=currentType==="saved"?(window._savedBackendType||localStorage.getItem("vybe_saved_type_"+(user&&user.id))||"group"):currentType;
-  if(!confirm("Удалить "+items.length+" сообщ.?"))return;
-  (async()=>{for(const x of items){try{await deleteMessage(x.m,et,x.m.sender_id===user.id)}catch(e){}}stop();await loadMessages()})();
+  // Один confirm на всю пачку — deleteMessage вызываем с noConfirm.
+  if(localStorage.getItem("vybe_s_delcf")!=="0"&&!confirm("Удалить "+items.length+" сообщ.?"))return;
+  (async()=>{for(const x of items){try{await deleteMessage(x.m,et,x.m.sender_id===user.id,true)}catch(e){}}stop();await loadMessages()})();
   return;
  }
  if(act==="fwd"){
